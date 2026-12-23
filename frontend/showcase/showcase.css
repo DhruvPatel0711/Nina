@@ -1,0 +1,28 @@
+/* Only the page around the components. Their own styles are in src/ui.css. */
+.show { max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 24px; }
+.show .top, .show .wide { grid-column: 1 / -1; }
+.show .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; }
+.show h1 { font: 600 44px/1.1 var(--read); }
+.show article { min-width: 0; }
+.show article > header { margin-bottom: 14px; }
+.show article h2 { font-size: 19px; }
+.show article > header p, .top p { color: var(--quiet); max-width: 72ch; }
+.choices { display: flex; flex-wrap: wrap; gap: 12px; }
+.choices > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.choices i { width: 14px; height: 14px; border-radius: 50%; }
+.choices i + i { margin-left: -9px; }
+.choices button[aria-pressed=true] { border-color: var(--accent); background: var(--tint); font-weight: 600; }
+.stage > .split { height: 640px; border: 1px solid var(--line); border-radius: 14px; background: var(--page); overflow: hidden; }
+.pad { padding: 24px; display: grid; gap: 18px; max-width: 760px; margin-inline: auto; }
+.asked { font-weight: 600; }
+.stack { display: grid; gap: 16px; }
+.nav-stage { height: 260px; display: flex; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pair > div { height: 420px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+@media (max-width: 48rem) {
+  .show { grid-template-columns: minmax(0, 1fr); padding: 20px 14px 60px; gap: 36px; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .pad { padding: 16px; }
+  .nav-stage { height: auto; }
+  .nav-stage .sidebar { flex: 1; }
+}

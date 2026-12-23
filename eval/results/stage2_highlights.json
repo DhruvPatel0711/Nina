@@ -1,0 +1,11 @@
+{
+  "what": "Share of each cited snippet's 4-letter groups that pdf.js finds inside its box, on two dev papers. Below 0.7 counts as a miss.",
+  "date": "2026-12-23",
+  "split": "dev",
+  "papers": {
+    "2409.12237v2": {"boxes": 277, "median": 1.0, "missed": 3, "missed_kind": "formulas", "control_wrong_place_missed": "277 of 277"},
+    "2411.05391v4": {"boxes": 101, "median": 1.0, "missed": 0, "control_wrong_place_missed": "100 of 101"}
+  },
+  "first_source_on_another_page_than_the_text": {"2409.12237v2": "33 of 63 passages", "2411.05391v4": "6 of 13 passages"},
+  "passages_that_span_pages": {"2409.12237v2": "9 of 63", "2411.05391v4": "4 of 13"}
+}

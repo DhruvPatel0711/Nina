@@ -1,0 +1,37 @@
+# Nina's design rules
+
+Nina is for reading papers and checking answers against them. The interface stays quiet so that one thing stands out: the evidence.
+
+## Colour
+
+Tokens are at the top of `src/ui.css`. Change a colour there and nowhere else.
+
+- **Marker (`--mark`)** is only for evidence: the words marked on a page and the number of the open passage. Never use it for decoration, status or buttons. It works because it is rare.
+- **Accent (`--accent`)** is for what can be pressed or is selected, and for finished import steps.
+- **Bad (`--bad`)** is for failures, always with an icon and words.
+- Paper pages stay white in dark mode. They are shown as printed.
+- Text has a contrast of at least 4.5:1 and control edges 3:1, in every palette and both modes.
+
+There are three palettes, each a pair of accent and marker: Fern, Harbour and Mulberry.
+
+## Type
+
+- A serif stack (Charter, Sitka Text, Georgia) is for words to read: answers and passages. It uses lining figures in answers, because results are often numbers.
+- The system sans is for controls and labels.
+- No web fonts. Nina is local and loads nothing from the network.
+
+## Layout
+
+- Wide: navigation, answer, paper, side by side. The divider moves between 30% and 70%.
+- Up to 60rem: the paper covers the answer. The answer takes no focus until the paper closes, and focus returns to the citation that opened it.
+- Phone: navigation is a bar at the bottom, and targets are 44 px.
+
+## Honesty in the interface
+
+- A refusal calls passages "closest", never "sources".
+- Progress shows only the stages the engine reports. No made-up percentages or time left.
+- A control that does nothing yet is left out. The list is in `docs/ui/interactions.md`.
+
+## Motion
+
+200 ms or less, transform, opacity and clip-path only. The marker sweep plays once when a passage opens, to lead the eye to it. Reduced motion turns all of it off.
