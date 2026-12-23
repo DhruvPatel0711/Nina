@@ -110,6 +110,12 @@ class Service:
         found = queue.status(self.store, job_id)
         return found if found and self.store.document(found["doc_id"]).access.allows(user_id) else None
 
+    def refresh(self) -> None:
+        """Queue finished papers that the current embedding model has not indexed. Parsed pages are reused."""
+        for r in self.store.db.execute("""SELECT doc_id FROM jobs j WHERE state = 'done' AND NOT EXISTS
+                (SELECT 1 FROM chunks c WHERE c.doc_id = j.doc_id AND c.embed_model = ?)""", (self.models.embed_model,)).fetchall():
+            queue.enqueue(self.store, r["doc_id"])
+
     def work(self) -> bool:
         return queue.run_all(self.store, self.stages())
 

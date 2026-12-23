@@ -1,10 +1,10 @@
 """Find passages in steps that can be switched on one at a time. The app, the evaluation and the trace all run this code."""
 import time
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from engine.core.contracts import DataClass, Evidence, Record
-from engine.core.models import ModelClient
+from engine.core.models import ModelClient, ModelError
 from engine.core.store import Store
 
 REWRITE = """You prepare a search over research papers. Rewrite the user's question as two different search queries.
@@ -54,8 +54,11 @@ def search(store: Store, models: ModelClient, query: str, user_id: str, data_cla
 
     if plan.rewrite:
         start = time.perf_counter()
-        said = Queries.model_validate(models.chat(REWRITE, query, Queries.model_json_schema(), data_class, "rewrite")).queries
-        queries += [q for q in said if q.strip()][:2]
+        try:
+            said = Queries.model_validate(models.chat(REWRITE, query, Queries.model_json_schema(), data_class, "rewrite")).queries
+            queries += [q for q in said if q.strip()][:2]
+        except (ModelError, ValidationError):
+            pass  # The user's own words are enough to search. A small model sometimes writes on until its limit.
         steps.append(Step(name="rewrite", seconds=time.perf_counter() - start, hits=[], queries=queries))
     lists = []
     for n, q in enumerate(queries):

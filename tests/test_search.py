@@ -1,6 +1,7 @@
 import pytest
 
 from engine.core.contracts import DataClass
+from engine.core.models import ModelError
 from engine.core.store import Store
 from engine.rag.search import Plan, fuse, search
 from fakes import add, make_service
@@ -75,3 +76,14 @@ def test_word_search_runs_the_match_once_not_once_for_each_chunk(nina):
         return next(r["detail"] for r in nina.store.db.execute(f"EXPLAIN QUERY PLAN {sql}") if "words VIRTUAL TABLE" in r["detail"])
     assert "=" not in full_text_step(query)
     assert "=" in full_text_step(query.replace("+rowid", "rowid"))  # Control: the slow version is recognised.
+
+
+def test_a_failed_rewording_searches_with_the_users_own_words(nina, monkeypatch):
+    add(nina, PAPER)
+
+    def ramble(*args, **kwargs):
+        raise ModelError("the model's reply was not valid JSON (stopped by: length)")
+    monkeypatch.setattr(nina.models, "chat", ramble)
+    steps = run(nina, "What does the heron eat?", words=True, rewrite=True)
+    assert steps[0].queries == ["What does the heron eat?"]
+    assert steps[-1].hits[0].chunk.text.startswith("Birds")

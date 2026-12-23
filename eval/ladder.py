@@ -10,8 +10,8 @@ import sys
 import time
 
 from engine.core.contracts import DataClass
-from engine.core.models import ModelClient
-from engine.rag.search import Plan, search
+from engine.core.models import ModelClient, ModelError
+from engine.rag.search import REWRITE, Plan, Queries, search
 from eval.corpus import USER, WORK, build, questions
 from eval.runs import gain, interval, load, save
 
@@ -24,11 +24,13 @@ RUNGS = {
     # Hybrid won, so everything below is added to it.
     "hybrid-rerank": (NOMIC, False, Plan(words=True, rerank=True)),
     "hybrid-context": (NOMIC, True, Plan(words=True)),
-    "hybrid-rewrite": (NOMIC, False, Plan(words=True, rewrite=True)),
     "vector-qwen3": (QWEN, False, Plan()),
     "hybrid-qwen3": (QWEN, False, Plan(words=True)),
     "vector-gemma": (GEMMA, False, Plan()),
     "hybrid-gemma": (GEMMA, False, Plan(words=True)),
+    # embeddinggemma won, so what follows is added to that.
+    "gemma-rewrite": (GEMMA, False, Plan(words=True, rewrite=True)),
+    "gemma-rerank": (GEMMA, False, Plan(words=True, rerank=True)),
 }
 MEASURES = ("section@5", "paper@5", "section_mrr")
 
@@ -62,6 +64,14 @@ def run(name: str, split: str, limit: int | None = None) -> None:
     store = build(embed_model, context)
     models = ModelClient(embed_model=embed_model, cache=WORK / "calls.db")
     asked = dict(list(questions(split).items())[:limit])
+    if plan.rewrite:  # All rewording first. By turns, Ollama loads both models again for every question, about 20 s each.
+        for n, info in enumerate(asked.values()):
+            try:
+                models.chat(REWRITE, info["query"], Queries.model_json_schema(), DataClass.PUBLIC, "rewrite")
+            except ModelError as ex:  # The search then uses the question as it is.
+                print(name, "not reworded:", ex, flush=True)
+            if n % 50 == 0:
+                print(name, "reworded", n, flush=True)
     scores, seconds, found = {}, [], {}
     for n, (q, info) in enumerate(asked.items()):
         models.calls.clear()

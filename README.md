@@ -17,7 +17,7 @@ To ask questions about a PDF, install [Ollama](https://ollama.com) and get the t
 
 ```powershell
 ollama pull qwen3:4b
-ollama pull nomic-embed-text
+ollama pull embeddinggemma
 uv run python -m engine ingest paper.pdf
 uv run python -m engine ask "What does the paper measure?"
 ```

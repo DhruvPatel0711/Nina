@@ -194,3 +194,21 @@ def test_trace_shows_the_place_of_each_passage_in_each_step(nina, monkeypatch):
     assert [p.places[2:] for p in got.trace.passages] == [[2, 1], [1, 2], [3, None]]
     assert [p.chunk_id for p in got.trace.passages[:2]] == [e.chunk.chunk_id for e in got.evidence]
     assert got.trace.passages[0].page in (2, 6) and got.trace.passages[2].places[1] is None  # "Rocks" shares no word.
+
+
+def test_a_new_embedding_model_reindexes_old_papers_without_parsing_again(tmp_path):
+    old = make_service(tmp_path)
+    old.models.embed_model = "nomic-embed-text"
+    add(old, PAPER)
+    old.close()
+
+    def no_parse(*_):
+        raise AssertionError("parsed again")
+    new = make_service(tmp_path, parse=no_parse)
+    assert new.search("heron", "ana") == []
+    new.refresh()
+    new.work()
+    assert new.search("heron", "ana")
+    new.refresh()
+    assert new.documents("ana")[0]["state"] == "done"  # Nothing left to do, so nothing is queued.
+    new.close()

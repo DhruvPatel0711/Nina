@@ -70,7 +70,7 @@ class ModelClient:
     name, hint, extra = "Ollama", "Is it running?", {"keep_alive": "15m"}
 
     def __init__(self, base_url: str = "http://127.0.0.1:11434", chat_model: str = "qwen3:4b",
-                 embed_model: str = "nomic-embed-text", cache: Path | None = None):
+                 embed_model: str = "embeddinggemma", cache: Path | None = None):
         # "ollama" counts as local only while it is this machine and not one of Ollama's hosted models.
         if urlsplit(base_url).hostname not in ("127.0.0.1", "localhost", "::1"):
             raise PrivacyError("the Ollama address must be on this machine")

@@ -37,6 +37,7 @@ def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
             try:
                 service = open_service()
                 try:
+                    service.refresh()
                     while not stop.wait(0.5):
                         service.work()
                 finally:

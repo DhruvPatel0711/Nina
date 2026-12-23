@@ -9,14 +9,16 @@ from eval.runs import RESULTS, load, sham
 # (run, the configuration it is compared with, what it adds). The order is the ladder of docs/specs/03-evaluation.md.
 LADDER = [("vector", None, "Search by meaning"), ("words", "vector", "Search by words (BM25)"), ("hybrid", "vector", "Meaning and words together"),
           ("hybrid-rerank", "hybrid", "Then rerank the first 30"), ("hybrid-context", "hybrid", "Paper title before each passage"),
-          ("hybrid-rewrite", "hybrid", "Two reworded questions as well"),
-          ("hybrid-qwen3", "hybrid", "Embedding model qwen3-embedding:0.6b"), ("hybrid-gemma", "hybrid", "Embedding model embeddinggemma")]
+          ("hybrid-qwen3", "hybrid", "Embedding model qwen3-embedding:0.6b"), ("hybrid-gemma", "hybrid", "Embedding model embeddinggemma"),
+          ("gemma-rewrite", "hybrid-gemma", "Two reworded questions as well"), ("gemma-rerank", "hybrid-gemma", "Rerank, with embeddinggemma")]
 
 # Set by hand after reading the numbers, and explained in docs/DECISIONS.md. A run without a decision shows as open.
 DECISIONS: dict[str, tuple[str, str]] = {"vector": ("start", "the search of stages 1 and 2"),
              "words": ("dropped", "good, but weaker than both together"),
              "hybrid": ("kept", "better than either search alone"),
-             "hybrid-context": ("dropped", "the interval includes zero")}
+             "hybrid-context": ("dropped", "the interval includes zero"),
+             "hybrid-qwen3": ("dropped", "no gain"),
+             "hybrid-gemma": ("kept", "a small gain, to be confirmed on the test questions")}
 LIMITS = [
     "The questions were written from these papers by a language model, so they repeat the papers' words. That helps word search.",
     "Questions that common search models could not find were removed by the benchmark's makers. All scores here are flattering.",
