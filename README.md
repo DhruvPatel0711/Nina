@@ -17,10 +17,10 @@ One run on 173 public benchmark questions about 20 papers that were not used for
 
 - The local model `qwen3:4b` answered 1 of 50 questions it should have refused, and refused 6 of 50 it should have answered.
 - **One check of the gate failed:** with `nomic-embed-text`, both together were no better than words alone. The lead of the search in the app over words alone is not proven either. [Decision 39](docs/DECISIONS.md) says why both were kept.
-- A reranker, reworded questions, paper titles before passages and a third embedding model gave no proven gain and were dropped.
+- A reranker, reworded questions, paper titles before passages and a third embedding model gave no proven gain on the 702 questions used for choosing, and were dropped.
 - The questions were written from the papers by a language model, so the scores are flattering. Finding the right section does not make the answer correct, and no person has checked the answers.
 
-All runs are in `eval/results/stage3`. To repeat the search tests: `uv run python -m eval.ladder run hybrid-gemma`.
+All runs are in `eval/results/stage3`. `uv run --no-sync python -m eval.ladder run hybrid-gemma` repeats a search run on the questions used for choosing. The test run in the table is not repeated.
 
 ## Start
 

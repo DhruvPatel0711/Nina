@@ -12,7 +12,7 @@ Research papers are the main use case because the test data is research papers. 
 
 1. **Ask and check.** Click a citation and the PDF opens at the page with the passage highlighted.
 2. **Honest refusal.** Ask something the papers do not cover. Nina says so and shows the closest passages it found.
-3. **See why.** A trace shows what each search step found, what the reranker moved, and the time and tokens used.
+3. **See why.** A trace shows what each search step found, where it placed each passage, and the time and tokens used.
 4. **Memory that changes.** Tell Nina a new fact. The old one is closed, not lost, and a timeline shows both with their sources.
 5. **Real forgetting.** Delete a paper and see a receipt of what was removed from each store. Ask again and Nina abstains.
 
@@ -25,7 +25,7 @@ Each stage ends with something that runs, a saved result, and a short talk-throu
 One PDF in, cited answer out, through the API and a command line.
 
 - Docling adapter, chunker that keeps page and box, SQLite store with sqlite-vec, job queue that resumes, vector search, answer with citations or abstention.
-- One model client that enforces the privacy rule. It starts with local `qwen3:4b` and `nomic-embed-text`, so no key is needed.
+- One model client that enforces the privacy rule. It started with local `qwen3:4b` and `nomic-embed-text`, so no key is needed. Stage 3 changed the second to `embeddinggemma`.
 - Tests run on GitHub on every push.
 
 **Gate:** a paper goes from upload to a cited answer. Ingesting it twice creates no duplicates. A killed import resumes. Every citation points to text that exists on that page.

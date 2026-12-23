@@ -59,7 +59,7 @@ A backup is a SQLite online backup plus the file store. The restore test must re
 
 **Choice: sqlite-vec.** The API, worker and MCP server are separate processes, and Qdrant's local mode locks its folder. Vectors also live in the same file as the text and access rules, so one transaction can delete all of them. Both stores compare every vector here, so equal recall says nothing about quality.
 
-**Limits:** search time grows with the number of vectors, and sqlite-vec has not reached version 1. Keep it behind an interface. Run Qdrant as a server if the median passes 200 ms.
+**Limits:** search time grows with the number of vectors, and sqlite-vec has not reached version 1. Keep it behind an interface. Run Qdrant as a server if the median passes 200 ms. Measured on 2026-12-23 with 9,636 vectors: 73 ms at the median for the vector query alone, over 60 questions. A whole search takes about 250 ms, mostly to turn the question into a vector.
 
 ### Parser: Docling on CPU
 
