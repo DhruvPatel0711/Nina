@@ -7,7 +7,7 @@ from pathlib import Path
 PATTERNS = {
     "local user path": re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+\w+", re.I),
     "email address": re.compile(r"\b[\w.+-]+@(?!users\.noreply\.github\.com|anthropic\.com|git\b)[\w-]+\.(?:com|org|net|in|io|cn)\b"),
-    "token": re.compile(r"\b(?:hf_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|gsk_[A-Za-z0-9]{20,}|AIza[\w-]{30,}|sk-[\w-]{20,})"),
+    "token": re.compile(r"\b(?:hf_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|gsk_[A-Za-z0-9]{20,}|AIza[\w-]{30,}|AQ\.[\w-]{30,}|21st_sk_\w{20,}|sk-[\w-]{20,})"),
 }
 ALLOWED_DATA = {"data/manifest.json"}
 MAX_BYTES = 2_000_000

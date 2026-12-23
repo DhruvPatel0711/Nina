@@ -7,15 +7,17 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from engine.core.contracts import Access, Answer, Chunk, DataClass, Document, Evidence, ParseResult, Record, stable_id
-from engine.core.models import ModelClient
+from engine.core.models import Call, ModelClient
 from engine.core.store import DIMENSIONS, Store
 from engine.docs import parse as docling
 from engine.docs.chunk import CHUNKER, chunk
 from engine.jobs import queue
 from engine.rag import answer as rag
+from engine.rag.search import Plan, Step, search
 
 STORAGE = Path(__file__).parents[1] / "storage"
 MAX_BYTES = 100_000_000
+PLAN = Plan()  # The steps that earned their place: docs/DECISIONS.md.
 CHUNKS = TypeAdapter(list[Chunk])
 
 
@@ -23,10 +25,34 @@ class BadFile(ValueError):
     pass
 
 
+class TraceStep(Record):
+    name: str
+    seconds: float
+    found: int
+    queries: list[str]
+
+
+class Seen(Record):
+    """A passage the search considered, and its place in each step, from 1. None: that step did not return it."""
+    chunk_id: str
+    doc_id: str
+    page: int
+    text: str
+    places: list[int | None]
+
+
+class Trace(Record):
+    steps: list[TraceStep]
+    passages: list[Seen]  # The best few of every step, in the final order.
+    calls: list[Call]
+    seconds: float
+
+
 class AskResult(Record):
     answer: Answer
     evidence: list[Evidence]  # The passages the model saw, shown also when it abstains.
     cited: list[int]  # Positions in evidence, from 1, of the passages the answer used, in the model's order.
+    trace: Trace
 
 
 class Service:
@@ -96,9 +122,33 @@ class Service:
 
     # A question is treated as private, because it may repeat what private documents say.
     def search(self, query: str, user_id: str, k: int = rag.PASSAGES) -> list[Evidence]:
-        return rag.search(self.store, self.models, query, user_id, DataClass.PRIVATE, k)
+        return self._steps(query, user_id)[-1].hits[:k]
+
+    def _steps(self, query: str, user_id: str) -> list[Step]:
+        return search(self.store, self.models, query, user_id, DataClass.PRIVATE, PLAN)
 
     def ask(self, question: str, user_id: str) -> AskResult:
-        context = rag.assemble(question, user_id, self.search(question, user_id))
+        start = time.perf_counter()
+        self.models.calls.clear()
+        steps = self._steps(question, user_id)
+        context = rag.assemble(question, user_id, steps[-1].hits[:rag.PASSAGES])
         answer, cited = rag.answer(self.models, context)
-        return AskResult(answer=answer, evidence=context.evidence, cited=cited)
+        trace = Trace(steps=[TraceStep(name=s.name, seconds=s.seconds, found=len(s.hits), queries=s.queries) for s in steps],
+                      passages=seen(steps), calls=list(self.models.calls), seconds=time.perf_counter() - start)
+        return AskResult(answer=answer, evidence=context.evidence, cited=cited, trace=trace)
+
+
+def seen(steps: list[Step]) -> list[Seen]:
+    places = [{e.chunk.chunk_id: n for n, e in enumerate(s.hits, 1)} for s in steps]
+    best = {e.chunk.chunk_id: e.chunk for s in reversed(steps) for e in s.hits[:rag.PASSAGES]}
+    order = sorted(best, key=lambda c: places[-1].get(c, len(best) + 1000))
+    return [Seen(chunk_id=c, doc_id=best[c].sources[0].doc_id, page=main_page(best[c]), text=best[c].text[:200],
+                 places=[p.get(c) for p in places]) for c in order]
+
+
+def main_page(chunk: Chunk) -> int:
+    """The page that holds most of the passage, as in the interface: the first source is often a heading on an earlier page."""
+    size: dict[int, int] = {}
+    for s in chunk.sources:
+        size[s.locator.page] = size.get(s.locator.page, 0) + len(s.snippet)
+    return max(size, key=size.get)

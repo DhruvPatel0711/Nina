@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import time
 import uuid
@@ -29,6 +30,9 @@ CREATE TABLE IF NOT EXISTS chunks(
 CREATE INDEX IF NOT EXISTS chunks_doc ON chunks(doc_id);
 CREATE VIRTUAL TABLE IF NOT EXISTS vectors USING vec0(id INTEGER PRIMARY KEY, e FLOAT[{DIMENSIONS}] distance_metric=cosine);
 """
+# The chunks a user may see. Both searches use it inside the query, so nothing else is ranked.
+VISIBLE = """SELECT c.id FROM chunks c JOIN documents d USING(doc_id) WHERE c.embed_model = ? AND (d.owner_id = ?
+  OR EXISTS (SELECT 1 FROM json_each(d.access, '$.shared_with') WHERE value = ?))"""
 
 
 def now() -> str:
@@ -48,6 +52,10 @@ class Store:
         self._use_wal()
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.executescript(SCHEMA)
+        if not self.db.execute("SELECT 1 FROM sqlite_master WHERE name = 'words'").fetchone():
+            with self.transaction():  # Also fills it for papers indexed before full-text search existed.
+                self.db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(text, tokenize='porter unicode61')")
+                self.db.execute("INSERT INTO words(rowid, text) SELECT id, text FROM chunks WHERE id NOT IN (SELECT rowid FROM words)")
 
     def _use_wal(self):
         """SQLite ignores its own timeout during this switch, so two processes opening a new database need a retry."""
@@ -119,28 +127,44 @@ class Store:
 
     # Index
 
-    def replace_chunks(self, doc_id: str, embed_model: str, chunks: list[Chunk], vectors: list[bytes]) -> None:
-        """Swap a document's whole index in one step, so a search never sees half of it."""
+    def replace_chunks(self, doc_id: str, embed_model: str, chunks: list[Chunk], vectors: list[bytes],
+                       indexed: list[str] | None = None) -> None:
+        """Swap a document's whole index in one step, so a search never sees half of it.
+
+        indexed: the text to search if it differs from the text to show, as with added context.
+        """
         with self.transaction():
             old = self.db.execute("SELECT id FROM chunks WHERE doc_id = ?", (doc_id,)).fetchall()
             self.db.executemany("DELETE FROM vectors WHERE id = ?", [(r["id"],) for r in old])
+            self.db.executemany("DELETE FROM words WHERE rowid = ?", [(r["id"],) for r in old])
             self.db.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
-            for chunk, vector in zip(chunks, vectors, strict=True):
+            for chunk, vector, text in zip(chunks, vectors, indexed or [c.text for c in chunks], strict=True):
                 row = self.db.execute("INSERT INTO chunks(chunk_id, doc_id, embed_model, text, sources) VALUES (?,?,?,?,?)",
                                       (chunk.chunk_id, doc_id, embed_model, chunk.text,
                                        json.dumps([s.model_dump(mode="json") for s in chunk.sources])))
                 self.db.execute("INSERT INTO vectors(id, e) VALUES (?,?)", (row.lastrowid, vector))
+                self.db.execute("INSERT INTO words(rowid, text) VALUES (?,?)", (row.lastrowid, text))
 
-    def search(self, vector: bytes, embed_model: str, user_id: str, k: int) -> list[Evidence]:
-        """Nearest chunks among those this user may see. The filter runs inside the vector search, before ranking."""
-        rows = self.db.execute("""
-            WITH hits AS (
-              SELECT id, distance FROM vectors WHERE e MATCH ? AND k = ? AND id IN (
-                SELECT c.id FROM chunks c JOIN documents d USING(doc_id) WHERE c.embed_model = ? AND (d.owner_id = ?
-                  OR EXISTS (SELECT 1 FROM json_each(d.access, '$.shared_with') WHERE value = ?))))
-            SELECT c.chunk_id, c.text, c.sources, d.access, hits.distance
-            FROM hits JOIN chunks c USING(id) JOIN documents d USING(doc_id) ORDER BY hits.distance, c.id""",
-                               (vector, k, embed_model, user_id, user_id)).fetchall()
+    def nearest(self, vector: bytes, embed_model: str, user_id: str, k: int) -> list[Evidence]:
+        """The k chunks closest in meaning, among those this user may see."""
+        return self._evidence("vector", f"""SELECT id, 1 - distance AS score FROM vectors
+            WHERE e MATCH ? AND k = ? AND id IN ({VISIBLE})""", (vector, k, embed_model, user_id, user_id))
+
+    def matching(self, query: str, embed_model: str, user_id: str, k: int) -> list[Evidence]:
+        """The k chunks that share the rarest words with the query (BM25), among those this user may see.
+
+        shortcut: SQLite counts how rare a word is over all users' chunks; give each user a table if accounts are added.
+        """
+        # The plus keeps SQLite from running the whole match again for each chunk the user may see.
+        # Quoted, so no word is read as search syntax. OR, because no passage holds every word of a question.
+        words = " OR ".join(f'"{w}"' for w in dict.fromkeys(re.findall(r"\w+", query.lower())))
+        return self._evidence("words", f"""SELECT rowid AS id, -bm25(words) AS score FROM words
+            WHERE words MATCH ? AND +rowid IN ({VISIBLE}) ORDER BY bm25(words) LIMIT ?""",
+                              (words, embed_model, user_id, user_id, k)) if words else []
+
+    def _evidence(self, retriever: str, hits: str, values: tuple) -> list[Evidence]:
+        rows = self.db.execute(f"""WITH hits AS ({hits}) SELECT c.chunk_id, c.text, c.sources, d.access, hits.score
+            FROM hits JOIN chunks c USING(id) JOIN documents d USING(doc_id) ORDER BY hits.score DESC, c.id""", values).fetchall()
         return [Evidence(chunk=Chunk(chunk_id=r["chunk_id"], text=r["text"], sources=json.loads(r["sources"]),
                                      access=Access.model_validate_json(r["access"])),
-                         score=1 - r["distance"], retriever="vector") for r in rows]
+                         score=r["score"], retriever=retriever) for r in rows]

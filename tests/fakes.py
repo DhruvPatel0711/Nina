@@ -28,7 +28,7 @@ class FakeModels(ModelClient):
             out.append(struct.pack("<768f", *v))
         return out
 
-    def chat(self, system, user, schema, data_class):
+    def chat(self, system, user, schema, data_class, task="answer"):
         self.prompts.append(user)
         return self.reply
 

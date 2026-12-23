@@ -1,0 +1,51 @@
+"""Collect the saved runs into one file for the results page: python -m eval.report"""
+import json
+import sys
+
+from eval.ladder import RUNGS, compare, score
+from eval.corpus import questions
+from eval.runs import RESULTS, load, sham
+
+# (run, the configuration it is compared with, what it adds). The order is the ladder of docs/specs/03-evaluation.md.
+LADDER = [("vector", None, "Search by meaning"), ("words", "vector", "Search by words (BM25) instead"), ("hybrid", "vector", "Meaning and words together"),
+          ("vector-rerank", "vector", "Rerank the first 30"), ("hybrid-rerank", "vector", "Meaning and words, reranked"),
+          ("vector-context", "vector", "Paper title before each passage"), ("hybrid-context", "vector", "Title, meaning and words"),
+          ("vector-rewrite", "vector", "Two reworded questions"),
+          ("vector-qwen3", "vector", "qwen3-embedding:0.6b"), ("vector-gemma", "vector", "embeddinggemma")]
+
+# Set by hand after reading the numbers, and explained in docs/DECISIONS.md. A run without a decision shows as open.
+DECISIONS: dict[str, tuple[str, str]] = {"vector": ("start", "the search of stages 1 and 2")}
+LIMITS = [
+    "The questions were written from these papers by a language model, so they repeat the papers' words. That helps word search.",
+    "Questions that common search models could not find were removed by the benchmark's makers. All scores here are flattering.",
+    "Each question names one right section, but other sections may hold the same answer. The real score may be higher.",
+    "The benchmark's own clean sections were searched here, not the PDFs as Nina reads them.",
+    "Finding the right section does not make the answer correct.",
+]
+
+
+def main() -> int:
+    rows = []
+    for name, base, label in LADDER:
+        if not (RESULTS / f"{name}.json").exists():
+            continue
+        run = load(name)
+        rows.append({"run": name, "label": label, "embed_model": RUNGS[name][0], "against": base,
+                     "decision": DECISIONS.get(name, ("open", ""))[0], "why": DECISIONS.get(name, ("open", ""))[1],
+                     **{m: run["summary"][m] for m in ("section@5", "paper@5", "section_mrr")}, "seconds": run["seconds"]["median"],
+                     "gain": compare(name, base) if base else None})
+        g = rows[-1]["gain"]
+        print(f"{name:16}", rows[-1]["section@5"]["mean"], g and {m: (v["mean"], v["low"], v["high"], v["keep"], v["better"], v["worse"]) for m, v in g.items()}, rows[-1]["seconds"])
+    answers = [{k: a[k] for k in ("model", "summary")} for f in sorted(RESULTS.glob("answers-*.json")) for a in [json.loads(f.read_text(encoding="utf-8"))]]
+    info = questions("dev")
+    paper = {q: i["doc"] for q, i in info.items()}
+    a, b = ({q: score(r, "section@5") for q, r in load(n)["scores"].items()} for n in ("words", "vector"))
+    out = {"split": "dev", "questions": rows[0]["section@5"]["questions"], "papers": rows[0]["section@5"]["papers"], "search": rows,
+           "control": {"gold_of_another_paper": load("vector")["control_gold_of_another_paper"], "sham": sham(a, b, paper)}, "answers": answers, "limits": LIMITS}
+    (RESULTS / "summary.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print("control", out["control"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

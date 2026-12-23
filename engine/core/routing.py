@@ -1,7 +1,7 @@
 """Privacy rule for model providers, enforced in code rather than by habit."""
 from engine.core.contracts import DataClass
 
-LOCAL = frozenset({"ollama"})
+LOCAL = frozenset({"ollama", "in_process"})  # in_process: weights loaded from disk by this program.
 CLOUD = frozenset({"groq", "gemini", "kaggle", "colab"})
 
 

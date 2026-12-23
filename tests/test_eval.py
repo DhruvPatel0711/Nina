@@ -1,0 +1,59 @@
+import random
+
+import httpx
+import pytest
+
+from engine.core.contracts import DataClass
+from engine.core.models import ModelClient
+from eval.corpus import blocks
+from eval.runs import gain, interval, sham
+
+
+def test_interval_draws_papers_not_questions():
+    alike = [(f"p{p}", float(p % 2)) for p in range(20) for _ in range(10)]  # Ten equal answers for each paper.
+    single = [(f"p{i}", v) for i, (_, v) in enumerate(alike)]
+    by_paper, by_question = interval(alike), interval(single)
+    assert by_paper["mean"] == by_question["mean"] == 0.5
+    assert by_paper["high"] - by_paper["low"] > 2 * (by_question["high"] - by_question["low"])
+
+
+def test_a_real_gain_is_kept_and_a_sham_one_is_not():
+    rng = random.Random(1)
+    paper = {f"q{i}": f"p{i // 8}" for i in range(320)}
+    old = {q: float(rng.random() < 0.5) for q in paper}
+    new = {q: max(v, float(rng.random() < 0.2)) for q, v in old.items()}
+    assert gain(new, old, paper)["keep"] and not gain(old, new, paper)["keep"] and not gain(old, old, paper)["keep"]
+    assert sham(new, old, paper, trials=60)["share"] < 0.12
+    with pytest.raises(ValueError):
+        gain({"q0": 1.0}, old, paper)
+
+
+def test_benchmark_tables_are_put_where_the_text_names_them():
+    section = {"section_id": 3, "text": "## 2. Results\n\nBefore.\n\n![table_0](table_0)\n\nAfter ![img-1](img-1).",
+               "tables": {"table_0": "| a | b |\n| :--: | :--: |\n| 1 | 2 |"}}
+    got = blocks(section)
+    assert [b.kind for b in got][:4] == ["heading", "text", "table", "text"]
+    assert got[2].table == [["a", "b"], ["1", "2"]] and {b.locator.index for b in got} == {3}
+
+
+def test_cache_returns_the_first_reply_and_its_cost_but_never_keeps_private_input(tmp_path):
+    sent = []
+
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "qwen3:4b", "digest": "d"}]})
+        sent.append(request)
+        return httpx.Response(200, json={"message": {"content": f'{{"n": {len(sent)}}}'}, "prompt_eval_count": 7, "eval_count": 2})
+
+    def client():
+        m = ModelClient(cache=tmp_path / "calls.db")
+        m.http = httpx.Client(base_url="http://127.0.0.1:1", transport=httpx.MockTransport(handler))
+        return m
+    a, b = client(), client()
+    assert a.chat("s", "u", {}, DataClass.PUBLIC) == b.chat("s", "u", {}, DataClass.PUBLIC) == {"n": 1}
+    assert len(sent) == 1 and b.calls[0].cached and b.calls[0].tokens_in == 7 and b.calls[0].seconds == a.calls[0].seconds
+    b.chat("changed prompt", "u", {}, DataClass.PUBLIC)
+    assert len(sent) == 2
+    b.chat("s", "secret", {}, DataClass.PRIVATE)
+    b.chat("s", "secret", {}, DataClass.PRIVATE)
+    assert len(sent) == 4 and b"secret" not in (tmp_path / "calls.db").read_bytes()

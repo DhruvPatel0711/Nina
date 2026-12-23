@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from engine.core.contracts import DataClass
-from engine.core.models import ModelClient, ModelError
+from engine.core.models import Busy, CloudModels, ModelClient, ModelError
 from engine.core.routing import PrivacyError
 
 
@@ -41,3 +41,34 @@ def test_ollama_down_is_a_model_error():
         raise httpx.ConnectError("refused")
     with pytest.raises(ModelError, match="Is it running"):
         client(refuse).embed(["x"], "search_query", DataClass.PUBLIC)
+
+
+def cloud(monkeypatch, handler):
+    monkeypatch.setenv("GROQ_API_KEY", "test-only")
+    m = CloudModels("groq", "some-model")
+    m.http = httpx.Client(base_url="http://127.0.0.1:1", transport=httpx.MockTransport(handler), headers=m.http.headers)
+    return m
+
+
+def test_cloud_answers_public_data_only_and_embeds_nothing(monkeypatch):
+    sent = []
+    m = cloud(monkeypatch, lambda r: sent.append(r) or httpx.Response(200, json={
+        "choices": [{"message": {"content": '{"a": 1}'}}], "usage": {"prompt_tokens": 9, "completion_tokens": 4}}))
+    with pytest.raises(PrivacyError):
+        m.chat("s", "u", {}, DataClass.PRIVATE)
+    with pytest.raises(ModelError):
+        m.embed(["x"], "search_query", DataClass.PUBLIC)
+    assert not sent
+    assert m.chat("s", "u", {}, DataClass.PUBLIC) == {"a": 1} and (m.calls[0].tokens_in, m.calls[0].tokens_out) == (9, 4)
+
+
+def test_cloud_limit_says_how_long_to_wait(monkeypatch):
+    with pytest.raises(Busy) as ex:
+        cloud(monkeypatch, lambda r: httpx.Response(429, headers={"retry-after": "7.5"}, text="slow down")).chat("s", "u", {}, DataClass.PUBLIC)
+    assert ex.value.wait == 7.5
+
+
+def test_cloud_needs_a_key(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    with pytest.raises(ModelError, match="GEMINI_API_KEY"):
+        CloudModels("gemini", "m")

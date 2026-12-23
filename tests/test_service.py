@@ -9,6 +9,7 @@ import pytest
 from engine.core.contracts import DataClass
 from engine.core.store import Store
 from engine.jobs.queue import only_worker
+from engine.rag.search import Plan
 from engine.service import BadFile
 from fakes import PDF, add, make_service
 
@@ -175,3 +176,21 @@ def test_killed_import_resumes_after_the_last_finished_stage(tmp_path):
         time.sleep(0.1)
     assert s.job(job_id, "ana")["state"] == "done" and count(s, "vectors") == 2
     s.close()
+
+
+def test_passage_numbers_stay_out_of_the_answer_text(nina):
+    add(nina, PAPER)
+    nina.models.reply = {"supported": True, "answer": "Fish [1]. Share in [0, 1], see ref [12] and x[1].", "passages": [1]}
+    assert nina.ask("What does the heron eat?", "ana").answer.text == "Fish. Share in [0, 1], see ref [12] and x[1]."
+
+
+def test_trace_shows_the_place_of_each_passage_in_each_step(nina, monkeypatch):
+    add(nina, f"{PAPER}\n# Fish\nThe heron eats fish, says the heron.")
+    monkeypatch.setattr("engine.service.PLAN", Plan(words=True, rerank=True, rerank_pool=2))
+    monkeypatch.setattr(nina.models, "rerank", lambda q, texts, dc: list(range(len(texts))))  # Turns the first two round.
+    nina.models.reply = {"supported": True, "answer": "Fish.", "passages": [1]}
+    got = nina.ask("What does the heron eat?", "ana")
+    assert [s.name for s in got.trace.steps] == ["vector", "words", "fused", "reranked"]
+    assert [p.places[2:] for p in got.trace.passages] == [[2, 1], [1, 2], [3, None]]
+    assert [p.chunk_id for p in got.trace.passages[:2]] == [e.chunk.chunk_id for e in got.evidence]
+    assert got.trace.passages[0].page in (2, 6) and got.trace.passages[2].places[1] is None  # "Rocks" shares no word.

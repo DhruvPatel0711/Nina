@@ -1,0 +1,103 @@
+"""Answers on dev, with the app's own search and prompt: python -m eval.answers MODEL [MODEL ...]
+
+MODEL is an Ollama name, or groq:NAME or gemini:NAME. 50 questions whose paper was withheld, and one question from each of
+50 other papers. Every reply is cached, so a run that hits a limit goes on where it stopped.
+"""
+import json
+import random
+import re
+import statistics
+import sys
+import time
+
+from engine.core.contracts import DataClass
+from engine.core.models import Busy, CloudModels, ModelClient, ModelError
+from engine.rag import answer as rag
+from engine.rag.search import search
+from engine.service import PLAN
+from eval.corpus import GOLD, USER, WORK, build, questions
+from eval.runs import SEED, interval, save
+
+EACH = 50
+
+
+def sample() -> list[tuple[str, str, dict]]:
+    """(question ID, kind, question), the two kinds by turns, so a run that stops early still holds both."""
+    withheld = json.loads((GOLD / "dev_source_withheld_queries.json").read_text(encoding="utf-8"))["queries"]
+    rng, by_paper = random.Random(SEED), {}
+    for q, info in questions("dev").items():
+        by_paper.setdefault(info["doc"], []).append(q)
+    asked = questions("dev")
+    chosen = [rng.choice(by_paper[p]) for p in rng.sample(sorted(by_paper), EACH)]
+    return [x for a, b in zip(sorted(withheld), chosen) for x in ((a, "withheld", withheld[a]), (b, "answerable", asked[b]))]
+
+
+def client(name: str) -> ModelClient:
+    provider, _, model = name.partition(":")
+    return CloudModels(provider, model, WORK / "calls.db") if provider in ("groq", "gemini") else ModelClient(chat_model=name, cache=WORK / "calls.db")
+
+
+def run(name: str) -> None:
+    local, models = ModelClient(cache=WORK / "calls.db"), client(name)
+    store = build(local.embed_model)
+    scores, texts = {}, {}
+    for q, kind, info in sample():
+        hits = search(store, local, info["query"], USER, DataClass.PUBLIC, PLAN)[-1].hits
+        context = rag.assemble(info["query"], USER, hits[:rag.PASSAGES])
+        places = [(e.chunk.sources[0].doc_id, e.chunk.sources[0].locator.index) for e in context.evidence]
+        gold = (info.get("doc"), info.get("section"))
+        models.calls.clear()
+        try:
+            got, cited = _patient(models, context)
+        except Busy as ex:
+            print(name, "stopped by a limit:", ex)
+            break
+        except ModelError as ex:
+            scores[q] = {"kind": kind, "error": str(ex)[:80]}
+            continue
+        call = models.calls[-1]
+        scores[q] = {"kind": kind, "abstained": got.abstained, "gold_section_read": gold in places, "gold_paper_read": gold[0] in [p for p, _ in places],
+                     "cited_gold_section": any(places[n - 1] == gold for n in cited), "numbers_in_text": bool(re.search(r"\s\[\d+(?:\s*,\s*\d+)*\]|[Pp]assage \d", got.text)),
+                     "seconds": round(call.seconds, 2), "tokens_in": call.tokens_in, "tokens_out": call.tokens_out}
+        texts[q] = {"question": info["query"], "answer": got.text, "cited": cited, "passages": [e.chunk.text for e in context.evidence]}
+        print(name, len(scores), scores[q]["kind"], got.abstained, scores[q]["seconds"], flush=True)
+    file = re.sub(r"\W+", "_", name)
+    (WORK / "answers").mkdir(exist_ok=True)
+    (WORK / "answers" / f"{file}.json").write_text(json.dumps(texts), encoding="utf-8")  # Ignored by git: it holds benchmark text.
+    print(save(f"answers-{file}", {"split": "dev", "model": name, "plan": PLAN.model_dump(), "prompt": rag.PROMPT, "summary": summary(scores), "scores": scores}))
+
+
+def _patient(models: ModelClient, context):
+    """Wait for limits that end within two minutes."""
+    for _ in range(5):
+        try:
+            return rag.answer(models, context)
+        except Busy as ex:
+            if ex.wait is None or ex.wait > 120:
+                raise
+            time.sleep(ex.wait + 1)
+    return rag.answer(models, context)
+
+
+def summary(scores: dict[str, dict]) -> dict:
+    """Both mistakes. A refusal is split by whether search had found the gold section, or the model would be blamed for the search."""
+    good = {q: r for q, r in scores.items() if "error" not in r}
+
+    def rate(rows, wrong):
+        return interval([(q, float(wrong(r))) for q, r in rows.items()]) if rows else None  # One question for each paper here.
+    withheld = {q: r for q, r in good.items() if r["kind"] == "withheld"}
+    normal = {q: r for q, r in good.items() if r["kind"] == "answerable"}
+    return {"errors": len(scores) - len(good),
+            "answered_but_should_refuse": rate(withheld, lambda r: not r["abstained"]),
+            "refused_but_should_answer": rate(normal, lambda r: r["abstained"]),
+            "refused_with_gold_section_read": rate({q: r for q, r in normal.items() if r["gold_section_read"]}, lambda r: r["abstained"]),
+            "refused_with_gold_section_missed": rate({q: r for q, r in normal.items() if not r["gold_section_read"]}, lambda r: r["abstained"]),
+            "cited_gold_section_when_read": rate({q: r for q, r in normal.items() if r["gold_section_read"] and not r["abstained"]}, lambda r: r["cited_gold_section"]),
+            "numbers_in_text": sum(r["numbers_in_text"] for r in good.values()),
+            "seconds_median": statistics.median(r["seconds"] for r in good.values()) if good else None,
+            "tokens_in_median": statistics.median(r["tokens_in"] for r in good.values()) if good else None}
+
+
+if __name__ == "__main__":
+    for m in sys.argv[1:]:
+        run(m)
