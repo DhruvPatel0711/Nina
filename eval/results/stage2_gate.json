@@ -1,7 +1,7 @@
 {
  "what": "Stage 2 gate: demo moments 1 and 2 in the app, in a browser, with real papers, Docling and Ollama. Marks are measured on the screen by frontend/gate/marks.js.",
  "date": "2026-12-23",
- "code": "the commit that adds this file",
+ "code": "the commit that adds this file; runs under later_runs were made on the commit that adds them",
  "split": "dev",
  "papers": [
   "2409.12237v2",
@@ -9,6 +9,10 @@
  ],
  "chat_model": "qwen3:4b",
  "embed_model": "nomic-embed-text",
+ "versions": {
+  "docling": "2.159.1+adapter2",
+  "pdfjs": "6.5.438"
+ },
  "browser": "the Chromium pane of the Claude desktop app, driven by real clicks and keys at 1280 x 860 and an emulated 375 x 812",
  "gate": {
   "moment_1_wide": true,
@@ -92,7 +96,8 @@
     "control_missed": 3,
     "page_drawn": true
    }
-  ]
+  ],
+  "note": "The answer was incomplete: the paper's summary table is on pages 5 to 6, but search returned an appendix table for one material. The marks result stands. The wide keyboard run began with a scripted focus on the question box; the 375 px run used Tab from the start of the page."
  },
  "moment_2": {
   "question_ids": "source-withheld dev questions; each was refused with 5 closest passages",
@@ -141,6 +146,64 @@
    }
   ]
  },
+ "later_runs": {
+  "why": "a second review asked for passages with body text on more than one page, and for the answers to be read",
+  "how": "dark, 1280, unless a run says otherwise. The body-text run went by Tab from the start of the page to the open paper; its page 9 was checked in a second ask that began with a scripted focus on the question box.",
+  "runs": [
+   {
+    "what": "cited passage with body text on both pages",
+    "input": "keyboard",
+    "pages_checked": [
+     10,
+     9
+    ],
+    "boxes": 6,
+    "missed": 0,
+    "control_missed": 6,
+    "page_drawn": true,
+    "focus_back_on_citation": true
+   },
+   {
+    "what": "cited passage over two pages",
+    "input": "keyboard to ask, script to open",
+    "pages_checked": [
+     4,
+     5
+    ],
+    "boxes": 18,
+    "missed": 0,
+    "control_missed": 15,
+    "page_drawn": true
+   },
+   {
+    "what": "closest passage of a refusal, over three pages; the other-page button reached all three",
+    "input": "keyboard to ask, script to open",
+    "pages_checked": [
+     3,
+     4,
+     2
+    ],
+    "boxes": 13,
+    "missed": 0,
+    "control_missed": 13,
+    "lowest_share": 0.96,
+    "page_drawn": true
+   },
+   {
+    "what": "dev question with two citations",
+    "question_id": "8224e561-7ff0-4844-962d-b60d68e27f4c",
+    "theme": "light",
+    "input": "pointer",
+    "pages_checked": [
+     3,
+     10
+    ],
+    "boxes": 6,
+    "missed": 0,
+    "answer": "partly wrong, see failures"
+   }
+  ]
+ },
  "every_passage_of_three_refusals": {
   "how": "each passage opened by script, on its main page and on the page its other-page button leads to",
   "page_views": 25,
@@ -161,6 +224,26 @@
    "status": "open: answer quality is measured in stage 3"
   },
   {
+   "what": "The moment 1 question was answered from the wrong table, so the answer covers one material only",
+   "status": "open: search and answer quality are measured in stage 3"
+  },
+  {
+   "what": "The answer to dev question 8224e561-7ff0-4844-962d-b60d68e27f4c makes a claim the paper contradicts. Its citations open and are marked correctly, so correct marks do not mean a correct answer.",
+   "status": "open: search and answer quality are measured in stage 3"
+  },
+  {
+   "what": "The same answer shows raw passage numbers in square brackets in its text",
+   "status": "open: small, not fixed here"
+  },
+  {
+   "what": "Nina refused a question written for this gate although its first closest passage holds the answer",
+   "status": "open: search and answer quality are measured in stage 3"
+  },
+  {
+   "what": "On a passage over three pages the other-page button went back and forth between two of them, so one marked page could not be reached with it",
+   "status": "fixed: it goes round all pages, with a test and the three-page run above"
+  },
+  {
    "what": "Asking right after closing the paper lost the Enter key once. Closing gave focus back one frame late, which could take it from the question box.",
    "status": "fixed: focus returns at once. The same steps then worked."
   },
@@ -178,6 +261,7 @@
   }
  ],
  "not_tested": [
+  "whether answers are correct: the gate checks that citations open and are marked, not what the answer claims",
   "a real phone: touch, safe areas, the on-screen keyboard",
   "a screen reader",
   "choosing a file by keyboard in the system's file window, and dropping a file",

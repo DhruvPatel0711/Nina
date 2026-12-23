@@ -33,7 +33,7 @@ async function open(at: string) {
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))  // narrow: the paper covers the rest
-  Element.prototype.scrollIntoView = () => {}
+  Element.prototype.scrollIntoView = Element.prototype.scrollTo = () => {}  // jsdom has neither
   docs = [doc({})]; lists = 0; down = false; asks = []; reply = () => answered([2])
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (down) return new Response('', { status: 502 })
@@ -117,4 +117,16 @@ test('an engine that is not running is said so, and Try again brings the papers 
   await press(button('Try again'))
   expect(page()).not.toContain('Nina’s engine is not running')
   expect(document.querySelectorAll('.library .paper')).toHaveLength(1)
+})
+test('every page of a passage on three pages can be reached, and turning away offers the way back', async () => {
+  const three = [{ chunk: { chunk_id: 'c', text: 'Long.', sources: [src('a', 2, 'Head'), src('a', 3, 'The longest part of it'), src('a', 4, 'The end')] }, score: 1 }]
+  reply = () => json({ answer: { text: 'Yes.', citations: [], abstained: false }, evidence: three, cited: [1] })
+  await open('#/ask')
+  await askFor('How long?')
+  await press(document.querySelector<HTMLElement>('.chip')!)
+  const seen = [page().match(/drawn page (\d+)/)![1]]
+  for (let i = 0; i < 3; i++) { await press(document.querySelector<HTMLElement>('.other')!); seen.push(page().match(/drawn page (\d+)/)![1]) }
+  expect(seen).toEqual(['3', '4', '2', '3'])
+  await press(button('Next page')); await press(button('Next page'))
+  expect(document.querySelector('.other')!.textContent).toBe('Back to the passage on page 3')
 })

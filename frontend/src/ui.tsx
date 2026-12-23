@@ -226,7 +226,8 @@ export function Reader({ title, pages, sources = NONE, start, state = 'ready', o
     if (act) { e.preventDefault(); act() }
   }
   const go = () => { const n = Number(typed); if (typed && Number.isInteger(n)) turn(Math.min(pages, Math.max(1, n))); setTyped(null) }
-  const marked = pagesOf(sources), other = marked.find((p) => p !== page), noPlace = sources.length > 0 && sources.every((s) => !s.locator.bbox)
+  const marked = pagesOf(sources), at = marked.indexOf(page), noPlace = sources.length > 0 && sources.every((s) => !s.locator.bbox)
+  const other = !marked.length ? page : at < 0 ? mainPage(sources) : marked[(at + 1) % marked.length]  // the next one, so three pages can all be reached
   const onSize = (w: number, h: number) => setSize((s) => (s[0] === w && s[1] === h ? s : [w, h]))
   return (
     <section ref={frame} className="reader" tabIndex={-1} aria-label={`Paper: ${title}`} onKeyDown={key}>
@@ -240,7 +241,7 @@ export function Reader({ title, pages, sources = NONE, start, state = 'ready', o
         <button type="button" className="zoom" title="Fit the width" onClick={() => setZoom(1)}>{zoom * 100}%</button>
         <IconButton label="Zoom in" icon="plus" disabled={zoom >= 3} onClick={() => scale(0.25)} />
       </div>}
-      {other !== undefined && state === 'ready' && <button type="button" className="other" onClick={() => turn(marked.includes(page) ? other : mainPage(sources))}>{marked.includes(page) ? `This passage is also on page ${other}` : `Back to the passage on page ${mainPage(sources)}`}</button>}
+      {other !== page && state === 'ready' && <button type="button" className="other" onClick={() => turn(other)}>{at < 0 ? `Back to the passage on page ${other}` : `This passage is also on page ${other}`}</button>}
       {noPlace && <p className="note">Nina knows the page of this passage but not its place on it.</p>}
       <div ref={view} className="page-view" tabIndex={state === 'ready' ? 0 : -1} role="region" aria-label={`Page ${page} of ${pages}`}>
         {state === 'loading' && <p className="note" role="status">Opening the paper…</p>}

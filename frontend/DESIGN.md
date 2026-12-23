@@ -36,4 +36,4 @@ Nina ships all five palettes and the user picks one in the app; Titan is the def
 
 ## Motion
 
-200 ms or less, transform, opacity and clip-path only. The marker sweep plays once when a passage opens, to lead the eye to it. Reduced motion turns all of it off.
+200 ms or less, transform, opacity and clip-path only. The marker sweep plays once when a passage opens, to lead the eye to it. The one loop is the small dot beside "Reading the closest passages", because a wait of several seconds needs a sign of life. It changes opacity only. Reduced motion turns all of it off.

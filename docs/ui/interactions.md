@@ -10,7 +10,7 @@ Colours, type and code are Nina's own, and no 21st code was fetched.
 2. Keyboard: everything hover shows also shows on focus, with a 2 px ring.
 3. Touch: a tap does what hover plus click does. Targets are at least 44 px on a phone.
 4. Selected state is never colour alone: it also has weight, an outline or a mark.
-5. Motion is 200 ms or less, transform and opacity only. Reduced motion jumps to the end state.
+5. Motion is 200 ms or less, transform and opacity only. Reduced motion jumps to the end state. The waiting dot is the one loop.
 
 ## The 12 picks
 
