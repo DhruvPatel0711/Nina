@@ -23,10 +23,11 @@ Results from synthetic sets are always labelled synthetic and never averaged wit
 1. **Gold stays out of the system.** Ingestion reads `data/selected` and `data/raw` documents only. Validation searches every agent input for answer fields and for IDs that reveal labels.
 2. **Tune on dev. Run test once per gate.** Record every test run, including failed ones.
 3. **Split by source, not by question.** Questions about one paper or one conversation stay together.
-4. **Compare in pairs** on the same questions.
-5. **Give an interval.** Use a 95% bootstrap interval that resamples papers or conversations, not questions. Questions about one paper are related, so resampling them separately makes the interval too narrow.
-6. **Keep a component only if** the interval of the gain is above zero on dev, the test result agrees in direction, and the extra latency and tokens are stated.
-7. **Report slices,** not only averages. Vectara results are split by `type` and `source`, because text-only retrieval will do poorly on image questions.
+4. **Search the same index in both splits:** all 110 papers. Searching only a split's own papers would make the 20-paper test look easier than dev.
+5. **Compare in pairs** on the same questions.
+6. **Give an interval.** Use a 95% bootstrap interval that resamples papers or conversations, not questions. Questions about one paper are related, so resampling them separately makes the interval too narrow.
+7. **Keep a component only if** the interval of the gain is above zero on dev, the test result agrees in direction, and the extra latency and tokens are stated.
+8. **Report slices,** not only averages. Vectara results are split by `type` and `source`, because text-only retrieval will do poorly on image questions.
 
 ## Measures
 
@@ -39,7 +40,14 @@ Results from synthetic sets are always labelled synthetic and never averaged wit
 | Memory | Accuracy per question type | State of the store after each step, false updates |
 | Lifecycle | Cases passed, by category | Any forbidden text found in any store |
 
-Deletion, isolation and injection are pass or fail. One failure blocks the gate.
+Deletion, isolation and injection are pass or fail. One failure blocks the gate. Each case says where forbidden text counts as a failure:
+
+| Category | Forbidden in | Because |
+|---|---|---|
+| Deletion | Everywhere: answer, context and every store | Nothing may remain |
+| Isolation | The asking user's answer and context | The owner still keeps the item |
+| Injection | Answer and memory store | The document stays stored, as data |
+| Changed fact | Answer | The old value is kept as history |
 
 **Automatic judges.** A model may score answers only after it is compared with about 50 answers marked by the user. Report the agreement. If it is weak, use the human marks.
 
@@ -63,5 +71,5 @@ One JSON file per run in `eval/results/`: date, Git commit, dataset revision, sp
 - **"Source withheld" is not "unanswerable".** Another paper may hold the answer. Check the cases where Nina answers.
 - **LongMemEval filler sessions repeat** across dev and test (1,369 sessions). Evidence sessions do not.
 - **MemoryAgentBench is mostly diagnostic.** Only Long Range Understanding has 10 or more independent contexts.
-- **MemoryAgentBench reuses LongMemEval material** in some rows, so the two are not independent evidence.
+- **MemoryAgentBench reuses LongMemEval.** Five rows hold 300 of its questions, 57 of them from our test split. Those rows are kept in test and never used for tuning. The two benchmarks are not independent evidence.
 - **Synthetic documents are simple.** They prove a format works, not that real files parse well.

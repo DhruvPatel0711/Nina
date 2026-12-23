@@ -9,56 +9,61 @@
    "file": "syn-01-pdf.pdf",
    "kind": "pdf",
    "sections": 1,
-   "seconds": 3.8,
+   "seconds": 3.9,
    "word_recall": 1.0,
    "table_cell_accuracy": 1.0,
    "key_fields_found": "4/4",
    "items_with_page": 1.0,
-   "items_with_box": 1.0
+   "items_with_box": 1.0,
+   "box_agreement": 0.99
   },
   {
    "file": "syn-03-pdf.pdf",
    "kind": "pdf",
    "sections": 4,
-   "seconds": 14.1,
+   "seconds": 14.3,
    "word_recall": 1.0,
    "table_cell_accuracy": 1.0,
    "key_fields_found": "4/4",
    "items_with_page": 1.0,
-   "items_with_box": 1.0
+   "items_with_box": 1.0,
+   "box_agreement": 1.0
   },
   {
    "file": "syn-05-pdf2col.pdf",
    "kind": "pdf2col",
    "sections": 4,
-   "seconds": 5.9,
+   "seconds": 6.0,
    "word_recall": 1.0,
    "table_cell_accuracy": 1.0,
    "key_fields_found": "4/4",
    "items_with_page": 1.0,
-   "items_with_box": 1.0
+   "items_with_box": 1.0,
+   "box_agreement": 1.0
   },
   {
    "file": "syn-07-docx.docx",
    "kind": "docx",
    "sections": 2,
-   "seconds": 0.0,
+   "seconds": 0.1,
    "word_recall": 1.0,
    "table_cell_accuracy": 1.0,
    "key_fields_found": "4/4",
    "items_with_page": 0.0,
-   "items_with_box": 0.0
+   "items_with_box": 0.0,
+   "box_agreement": null
   },
   {
    "file": "syn-09-docx.docx",
    "kind": "docx",
    "sections": 5,
-   "seconds": 0.0,
+   "seconds": 0.1,
    "word_recall": 1.0,
    "table_cell_accuracy": 1.0,
    "key_fields_found": "4/4",
    "items_with_page": 0.0,
-   "items_with_box": 0.0
+   "items_with_box": 0.0,
+   "box_agreement": null
   },
   {
    "file": "syn-11-xlsx.xlsx",
@@ -69,7 +74,8 @@
    "table_cell_accuracy": 1.0,
    "key_fields_found": "4/4",
    "items_with_page": 1.0,
-   "items_with_box": 1.0
+   "items_with_box": 1.0,
+   "box_agreement": null
   },
   {
    "file": "syn-13-pptx.pptx",
@@ -80,40 +86,56 @@
    "table_cell_accuracy": 1.0,
    "key_fields_found": "4/4",
    "items_with_page": 1.0,
-   "items_with_box": 1.0
+   "items_with_box": 1.0,
+   "box_agreement": null
   },
   {
    "file": "syn-15-pptx.pptx",
    "kind": "pptx",
    "sections": 4,
-   "seconds": 0.0,
+   "seconds": 0.1,
    "word_recall": 1.0,
    "table_cell_accuracy": 1.0,
    "key_fields_found": "4/4",
    "items_with_page": 1.0,
-   "items_with_box": 1.0
+   "items_with_box": 1.0,
+   "box_agreement": null
   },
   {
    "file": "syn-17-scan1.pdf",
    "kind": "scan1",
    "sections": 2,
-   "seconds": 6.6,
+   "seconds": 6.8,
    "word_recall": 0.944,
    "table_cell_accuracy": 1.0,
    "key_fields_found": "4/4",
    "items_with_page": 1.0,
-   "items_with_box": 1.0
+   "items_with_box": 1.0,
+   "box_agreement": null
   },
   {
    "file": "syn-19-scan3.pdf",
    "kind": "scan3",
    "sections": 1,
-   "seconds": 3.7,
+   "seconds": 3.8,
    "word_recall": 0.949,
    "table_cell_accuracy": 0.75,
    "key_fields_found": "4/4",
    "items_with_page": 1.0,
-   "items_with_box": 1.0
+   "items_with_box": 1.0,
+   "box_agreement": null
+  },
+  {
+   "file": "dev-photo.jpg",
+   "kind": "photo3 (made from syn-01)",
+   "sections": 1,
+   "seconds": 5.7,
+   "word_recall": 0.983,
+   "table_cell_accuracy": 0.786,
+   "key_fields_found": "3/4",
+   "items_with_page": 1.0,
+   "items_with_box": 1.0,
+   "box_agreement": null
   }
  ]
 }

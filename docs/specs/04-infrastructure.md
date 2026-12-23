@@ -65,22 +65,26 @@ A backup is a SQLite online backup plus the file store. The restore test must re
 
 Docling 2.159.1, 8 threads, dev half of the synthetic documents. The first run also downloads its models.
 
-| File | Seconds | Words found | Table cells right | Has locations |
-|---|---:|---:|---:|---|
-| `syn-01-pdf.pdf` | 3.8 | 100% | 100% | Yes |
-| `syn-03-pdf.pdf` | 14.1 | 100% | 100% | Yes |
-| `syn-05-pdf2col.pdf` | 5.9 | 100% | 100% | Yes |
-| `syn-07-docx.docx` | 0.0 | 100% | 100% | **No** |
-| `syn-09-docx.docx` | 0.0 | 100% | 100% | **No** |
-| `syn-11-xlsx.xlsx` | 0.0 | 100% | 100% | Yes |
-| `syn-13-pptx.pptx` | 0.0 | 100% | 100% | Yes |
-| `syn-15-pptx.pptx` | 0.0 | 100% | 100% | Yes |
-| `syn-17-scan1.pdf` | 6.6 | 94% | 100% | Yes |
-| `syn-19-scan3.pdf` | 3.7 | 95% | 75% | Yes |
+| File | Seconds | Words found | Table cells right | Has locations | Box inside gold box |
+|---|---:|---:|---:|---|---|
+| `syn-01-pdf.pdf` | 3.9 | 100% | 100% | Yes | 99% |
+| `syn-03-pdf.pdf` | 14.3 | 100% | 100% | Yes | 100% |
+| `syn-05-pdf2col.pdf` | 6.0 | 100% | 100% | Yes | 100% |
+| `syn-07-docx.docx` | 0.1 | 100% | 100% | **No** | not measured |
+| `syn-09-docx.docx` | 0.1 | 100% | 100% | **No** | not measured |
+| `syn-11-xlsx.xlsx` | 0.0 | 100% | 100% | Yes | not measured |
+| `syn-13-pptx.pptx` | 0.0 | 100% | 100% | Yes | not measured |
+| `syn-15-pptx.pptx` | 0.1 | 100% | 100% | Yes | not measured |
+| `syn-17-scan1.pdf` | 6.8 | 94% | 100% | Yes | not measured |
+| `syn-19-scan3.pdf` | 3.8 | 95% | 75% | Yes | not measured |
+| `dev-photo.jpg` | 5.7 | 98% | 79% | Yes | not measured |
 
-**Choice: Docling for the thin path.** It handled every format and stays fast enough without a GPU.
+`dev-photo.jpg` is made during the trial from `syn-01`, because the gold set's only photo is in the test half.
+
+**Choice: Docling for the thin path.** It read text and tables from each format tried, in under 15 seconds per file without a GPU.
 
 - **Word files have no locations.** The adapter must number paragraphs itself.
+- **Location accuracy is measured only for clean PDFs.** For scans, slides and sheets the trial shows that a location exists, not that it is right.
 - **Poor scans lose table cells.** One of the reasons to test a stronger parser on Kaggle later.
 - **OCR uses ONNX models.** RapidOCR's PyTorch weights are old pickle files, which can run code when loaded. PyTorch refuses them, and that check stays on.
 - These files are simple. The score on real pages comes from the OmniDocBench sample in phase 1. PaddleOCR-VL and MinerU on Kaggle were not tried in phase 0.

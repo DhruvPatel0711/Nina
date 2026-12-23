@@ -1050,7 +1050,7 @@ def link_overlapping_contexts(records: list[dict[str, Any]], size: int = 300) ->
             records[int(q)]["_group"] = f"ctx-{c['component_id']}"
 
 
-def make_memoryagentbench(root: Path) -> dict[str, Any]:
+def make_memoryagentbench(root: Path, reserved: frozenset[str] = frozenset()) -> dict[str, Any]:
     try:
         import pyarrow.parquet as pq
     except ImportError as e:
@@ -1090,7 +1090,11 @@ def make_memoryagentbench(root: Path) -> dict[str, Any]:
                      if inp else str(row.get("conversation_id") or row.get("history_id") or sid))
             records.append({"_id": sid, "_group": group, "input": inp, "gold": gold})
         link_overlapping_contexts(records)
-        dev, test = split_rows_by_group(records, "_group")
+        # Rows built from LongMemEval test questions must not be used for tuning.
+        held = {r["_group"] for r in records
+                if reserved & set((r["gold"].get("metadata") or {}).get("question_ids") or [])}
+        dev, test = split_rows_by_group([r for r in records if r["_group"] not in held], "_group")
+        test += [r for r in records if r["_group"] in held]
         sel = root / "data/selected/memory_subsets/memoryagentbench" / comp / "agent_inputs"
         ev = root / "data/evaluation_only/memory/memoryagentbench" / comp
         write_jsonl(sel / "dev.jsonl", [{"source_id": r["_id"], **r["input"]} for r in dev if r["input"]])
@@ -1099,6 +1103,7 @@ def make_memoryagentbench(root: Path) -> dict[str, Any]:
         write_jsonl(ev / "test.jsonl", [{"source_id": r["_id"], "fields": r["gold"]} for r in test])
         result["competencies"][comp] = {
             "source_file": rel(src, root), "rows": len(records), "independent_context_groups": len({r["_group"] for r in records}),
+            "rows_moved_to_test_for_longmemeval": sum(r["_group"] in held for r in records),
             "diagnostic_only": not test or len({r["_group"] for r in records}) < 10, "dev_rows": len(dev), "test_rows": len(test),
             "dev_agent_input_rows": sum(bool(r["input"]) for r in dev),
             "test_agent_input_rows": sum(bool(r["input"]) for r in test),
@@ -1124,17 +1129,18 @@ def build_omnidoc(root: Path, m: dict[str, Any], pages: int) -> dict[str, Any]:
             by_type[str(row["page_info"].get("page_attribute", {}).get("data_source", "unknown"))].append(row)
     for rows in by_type.values():
         rows.sort(key=lambda r: stable_key(f"{SEED}:{r['page_info']['image_path']}"))
-    chosen: list[tuple[str, dict[str, Any]]] = []
+    chosen: list[tuple[str, str, dict[str, Any]]] = []
     depth = 0
     while len(chosen) < pages and any(len(r) > depth for r in by_type.values()):
-        chosen += [(t, by_type[t][depth]) for t in sorted(by_type) if len(by_type[t]) > depth]
+        # Alternate inside each type, so every type reaches both splits.
+        chosen += [(t, ("dev", "test")[(i + depth) % 2], by_type[t][depth])
+                   for i, t in enumerate(sorted(by_type)) if len(by_type[t]) > depth]
         depth += 1
     chosen = chosen[:pages]
     index, gold = [], {"dev": [], "test": []}
-    for n, (kind, row) in enumerate(chosen):
+    for kind, split, row in chosen:
         name = PurePosixPath(row["page_info"]["image_path"]).name
         rec = download_hf_file(root, m, key, HF_SOURCES[key], revision, remote[name])
-        split = ("dev", "test")[n % 2]
         index.append({"page_id": name, "split": split, "image": rec["local_path"]})
         gold[split].append({"page_id": name, "document_type": kind, "annotation": row})
     for split, rows in gold.items():
@@ -1152,7 +1158,9 @@ def build_memory_subsets(root: Path, m: dict[str, Any]) -> None:
     summaries = {}
     make_longmem(root, *(locate_raw(root, "longmemeval", n) for n in LONGMEM_FILES))
     summaries["agent_memory_benchmark"] = make_agent_memory_benchmark(root)
-    summaries["memoryagentbench"] = make_memoryagentbench(root)
+    summaries["memoryagentbench"] = make_memoryagentbench(root, frozenset(
+        r["evaluation"]["question_id"]
+        for r in json_rows(root / "data/evaluation_only/memory/longmemeval/s/test.jsonl")))
     source = locate_raw(root, "locomo", "locomo10.json")
     summaries["locomo"] = make_locomo(root, source)
     save_manifest(root, m)
@@ -1266,6 +1274,9 @@ def validate(root: Path, m: dict[str, Any]) -> list[str]:
                 errors.append(f"{key}: evaluation-only path exposed as agent input: {p}")
     # Required memory split artifacts must exist in both stores.
     required = [
+        "data/selected/omnidocbench/manifest.json",
+        "data/evaluation_only/docs/omnidocbench/dev.jsonl",
+        "data/evaluation_only/docs/omnidocbench/test.jsonl",
         "data/selected/memory_subsets/longmemeval/oracle/agent_inputs/dev.jsonl",
         "data/selected/memory_subsets/longmemeval/oracle/agent_inputs/test.jsonl",
         "data/selected/memory_subsets/longmemeval/s/agent_inputs/dev.jsonl",
@@ -1395,7 +1406,7 @@ def generate_report(root: Path, m: dict[str, Any], errors: list[str]) -> Path:
         limitations_pre.append(f"LongMemEval: {long_summary['sessions_shared_by_dev_and_test']} filler sessions appear in both dev and test. Evidence sessions do not.")
     small = [c for c, d in mab_summary.get("competencies", {}).items() if d["diagnostic_only"]]
     if small:
-        limitations_pre.append("MemoryAgentBench: fewer than 10 independent contexts, so diagnostic only: " + ", ".join(small) + ". Some rows reuse LongMemEval questions.")
+        limitations_pre.append("MemoryAgentBench: fewer than 10 independent contexts, so diagnostic only: " + ", ".join(small) + ". Rows that reuse LongMemEval test questions are kept in test.")
     if loc:
         limitations_pre.append("LoCoMo: ten conversations, so only two in test. Results cannot support strong claims.")
     if v:
@@ -1452,6 +1463,9 @@ def generate_report(root: Path, m: dict[str, Any], errors: list[str]) -> Path:
         lines.append(f"- Unresolved mappings/downloads: {len(v.get('unresolved_mappings_or_downloads', []))}")
     else:
         lines.append("- Vectara subset manifest not present.")
+    omni = root / "data/selected/omnidocbench/manifest.json"
+    if omni.exists():
+        lines += ["", "### OmniDocBench page sample", "", f"- Counts: {json.dumps(read_json(omni)['counts'])}"]
     lines += ["", "## 6. Memory datasets", ""]
     for key in ("memoryagentbench", "longmemeval", "agent_memory_benchmark", "locomo"):
         files = summarize_memory(root, key)

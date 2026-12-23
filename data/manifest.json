@@ -15471,13 +15471,13 @@
       },
       {
         "path": "data/selected/memory_subsets/memoryagentbench/Accurate_Retrieval/agent_inputs/dev.jsonl",
-        "bytes": 21399963,
-        "sha256": "e972f87b3f78008a36abb84191e2223f5e4ad4b867df60c7f8478d298c83794e"
+        "bytes": 15066340,
+        "sha256": "c9f83b38b0aa89e59395044893ad53a9c26e6e50e539904047a64da18aa5df3c"
       },
       {
         "path": "data/selected/memory_subsets/memoryagentbench/Accurate_Retrieval/agent_inputs/test.jsonl",
-        "bytes": 6005531,
-        "sha256": "51e976e77b094e00cc76f16c1bb7eb5e337e5e5a355d391089e1f5a79400edaa"
+        "bytes": 12339154,
+        "sha256": "dc3acac166739de75fff0a09c825fb57b64291ef7712d35170c41c1919de266b"
       },
       {
         "path": "data/selected/memory_subsets/memoryagentbench/Conflict_Resolution/agent_inputs/dev.jsonl",
@@ -15501,8 +15501,8 @@
       },
       {
         "path": "data/selected/memory_subsets/memoryagentbench/manifest.json",
-        "bytes": 4981,
-        "sha256": "90458c22592d7a044897eab42de4a81c3a1a07f1f8acddfb9f0591526a124924"
+        "bytes": 5169,
+        "sha256": "bab801f731a3c4d8b95fc17e108e16901098af50bb06ead87bdd173e907dc59d"
       },
       {
         "path": "data/selected/memory_subsets/memoryagentbench/Test_Time_Learning/agent_inputs/dev.jsonl",
@@ -15517,7 +15517,7 @@
       {
         "path": "data/selected/omnidocbench/manifest.json",
         "bytes": 7096,
-        "sha256": "6e50a3ccc7ec110b0409d70fda9a43b27fec28f3ce612417dc009d4f6f82e012"
+        "sha256": "993be87bcda5644939008f07fce1b5f6c77d7c27041ecc7730b2e8d93ef7ce23"
       },
       {
         "path": "data/selected/vectara_subset/dev/corpus_manifest.json",
@@ -15553,13 +15553,13 @@
     "evaluation_only_files": [
       {
         "path": "data/evaluation_only/docs/omnidocbench/dev.jsonl",
-        "bytes": 145548,
-        "sha256": "844dd221eaae12eb12241029e1386869779376d6f3951807e25e6208fa40d67f"
+        "bytes": 177563,
+        "sha256": "1f3af8ceb295ea0ea05a4696898c014c743df39723d22a00285dfebcd346ee2c"
       },
       {
         "path": "data/evaluation_only/docs/omnidocbench/test.jsonl",
-        "bytes": 180899,
-        "sha256": "91a2a03a306692558ae4b19fd86efe6e73c39a2b859771dae3c6a3a9d8664078"
+        "bytes": 148884,
+        "sha256": "e28645fc351467cc2db9612a5b781c6eef9ae53058642df05b7097d38be6d7ad"
       },
       {
         "path": "data/evaluation_only/memory/agent_memory_benchmark/conversation_labels.json",
@@ -15603,13 +15603,13 @@
       },
       {
         "path": "data/evaluation_only/memory/memoryagentbench/Accurate_Retrieval/dev.jsonl",
-        "bytes": 10244900,
-        "sha256": "45f0ffb4cde3795ac473fe7fe4e4fa058f6946ebd212f1fca29ffd7230e57532"
+        "bytes": 1876330,
+        "sha256": "fdd1c91a066c03ef27abe6576e31346dcd7fdd69cf1fb0eca51007fa85e18166"
       },
       {
         "path": "data/evaluation_only/memory/memoryagentbench/Accurate_Retrieval/test.jsonl",
-        "bytes": 478987,
-        "sha256": "0fe811af6e7c8a4ae9657b4aa803d749e6eb439cef7bfd5597a2f1391ef4a4a4"
+        "bytes": 8847557,
+        "sha256": "93cac975522a557de45a42cd9e12b066c28831a7ae95abfa5b872e5e0882574d"
       },
       {
         "path": "data/evaluation_only/memory/memoryagentbench/Conflict_Resolution/dev.jsonl",
@@ -15694,8 +15694,8 @@
     ],
     "report": {
       "path": "docs/DATA_ACQUISITION_REPORT.md",
-      "sha256": "bbbc6e191520378f359cfdd2e644d0e075cac7be36bccc66be6a5d9c8078285a",
-      "bytes": 65096
+      "sha256": "ab1a0818560ce291152a86cacaf642d926740351fdcdbb620b1532b7b0f9b13e",
+      "bytes": 65222
     }
   },
   "acquisition_run": {
@@ -15703,6 +15703,6 @@
     "tooling_version": "3.0.0",
     "python_version": "3.12.16",
     "seed": 20261221,
-    "completed_at_utc": "2026-12-23T06:32:32Z"
+    "completed_at_utc": "2026-12-23T06:38:01Z"
   }
 }

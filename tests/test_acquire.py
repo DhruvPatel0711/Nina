@@ -67,6 +67,32 @@ def test_agent_memory_labels_are_removed(tmp_path):
     assert acq.read_json(out) == [{"turn": 1, "role": "user", "content": "hi"}]
 
 
+def test_memoryagentbench_keeps_longmemeval_test_questions_out_of_dev(tmp_path):
+    d = tmp_path / "data/raw/memoryagentbench/revision_unknown"
+    d.mkdir(parents=True)
+    rows = [{"context": f"c{i}", "metadata": {"question_ids": [f"q{i}"]}} for i in range(12)]
+    for comp in acq.COMPETENCIES:
+        pq.write_table(pa.Table.from_pylist(rows), d / f"{comp}.parquet")
+    reserved = frozenset(f"q{i}" for i in range(6))
+    acq.make_memoryagentbench(tmp_path, reserved)
+    dev = acq.json_rows(tmp_path / "data/evaluation_only/memory/memoryagentbench/Accurate_Retrieval/dev.jsonl")
+    assert dev and not reserved & {q for r in dev for q in r["fields"]["metadata"]["question_ids"]}
+
+
+def test_omnidoc_puts_every_type_in_both_splits(monkeypatch, tmp_path):
+    m = acq.load_manifest(tmp_path)
+    names = [f"{t}{i}.jpg" for t in "abcd" for i in range(5)]
+    acq.entry_for(m, "omnidocbench").update(source_revision="r" * 12, remote_files_inspected=[{"path": f"images/{n}"} for n in names])
+    acq.save_manifest(tmp_path, m)
+    acq.write_json(tmp_path / "data/raw/omnidocbench/OmniDocBench.json", [
+        {"page_info": {"image_path": n, "page_attribute": {"data_source": n[0]}}} for n in names])
+    monkeypatch.setattr(acq, "download_hf_file", lambda *a: {"local_path": a[-1]})
+    acq.build_omnidoc(tmp_path, m, 12)
+    for split in ("dev", "test"):
+        rows = acq.json_rows(tmp_path / f"data/evaluation_only/docs/omnidocbench/{split}.jsonl")
+        assert {r["document_type"] for r in rows} == set("abcd")
+
+
 def test_memoryagentbench_reads_parquet_and_groups_overlap(tmp_path):
     m = acq.load_manifest(tmp_path)
     acq.entry_for(m, "memoryagentbench")["source_revision"] = "r" * 12

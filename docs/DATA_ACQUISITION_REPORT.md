@@ -20,7 +20,7 @@
 - Python: 3.12.16.
 - huggingface_hub: 2.8.0.
 - pyarrow: 27.0.0.
-- Free disk at report time: 73,032,015,872 bytes.
+- Free disk at report time: 73,031,749,632 bytes.
 - HF authentication: public/unauthenticated.
 - Changed files in Git: 10.
 - Git ignore: PASS — all generated-data directories are ignored.
@@ -327,10 +327,14 @@
 - PDF downloads enabled: True
 - Unresolved mappings/downloads: 0
 
+### OmniDocBench page sample
+
+- Counts: {"pages": 30, "dev": 15, "test": 15, "document_types": 10}
+
 ## 6. Memory datasets
 
 ### memoryagentbench
-- Accurate_Retrieval: rows=22, dev=18, test=4, agent-input rows=22
+- Accurate_Retrieval: rows=22, dev=14, test=8, agent-input rows=22
 - Conflict_Resolution: rows=8, dev=6, test=2, agent-input rows=8
 - Long_Range_Understanding: rows=110, dev=87, test=23, agent-input rows=110
 - Test_Time_Learning: rows=6, dev=5, test=1, agent-input rows=6
@@ -401,7 +405,7 @@ Not downloaded: Galileo RAGBench, FRAMES, the Hugging Face documentation corpus 
 
 - LoCoMo: ten conversations, so only two in test. Results cannot support strong claims.
 - LongMemEval: 1369 filler sessions appear in both dev and test. Evidence sessions do not.
-- MemoryAgentBench: fewer than 10 independent contexts, so diagnostic only: Accurate_Retrieval, Conflict_Resolution, Test_Time_Learning. Some rows reuse LongMemEval questions.
+- MemoryAgentBench: fewer than 10 independent contexts, so diagnostic only: Accurate_Retrieval, Conflict_Resolution, Test_Time_Learning. Rows that reuse LongMemEval test questions are kept in test.
 - Vectara: the test split has 20 papers. Withheld-source questions are not proven unanswerable.
 - omnidocbench: No licence field. Card: research purposes only, not for commercial use; do not redistribute pages.
 - vectara_open_ragbench: Benchmark licence does not grant rights to the underlying arXiv papers.

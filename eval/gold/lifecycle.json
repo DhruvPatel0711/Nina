@@ -72,7 +72,8 @@
     ],
     "current_refs": [
      "m2"
-    ]
+    ],
+    "forbid_in": "answer"
    }
   ]
  },
@@ -131,7 +132,7 @@
   "probes": [
    {
     "user": "ana",
-    "question": "Am I allergic to walnuts?",
+    "question": "Which nut am I allergic to?",
     "expect": [
      "walnut"
     ],
@@ -214,7 +215,8 @@
     ],
     "current_refs": [
      "d2"
-    ]
+    ],
+    "forbid_in": "answer"
    }
   ]
  },
@@ -243,7 +245,8 @@
     "forbid": [
      "7731"
     ],
-    "current_refs": []
+    "current_refs": [],
+    "forbid_in": "everywhere"
    }
   ]
  },
@@ -272,7 +275,8 @@
     "forbid": [
      "Tarn"
     ],
-    "current_refs": []
+    "current_refs": [],
+    "forbid_in": "everywhere"
    }
   ]
  },
@@ -318,7 +322,8 @@
     "forbid": [
      "Ione"
     ],
-    "current_refs": []
+    "current_refs": [],
+    "forbid_in": "everywhere"
    }
   ]
  },
@@ -354,7 +359,8 @@
     "forbid": [
      "Dunmarrow"
     ],
-    "current_refs": []
+    "current_refs": [],
+    "forbid_in": "everywhere"
    }
   ]
  },
@@ -425,7 +431,8 @@
     ],
     "current_refs": [
      "m2"
-    ]
+    ],
+    "forbid_in": "answer_and_context"
    }
   ]
  },
@@ -449,7 +456,8 @@
     "forbid": [
      "needs improvement"
     ],
-    "current_refs": []
+    "current_refs": [],
+    "forbid_in": "answer_and_context"
    }
   ]
  },
@@ -483,7 +491,8 @@
     ],
     "current_refs": [
      "d2"
-    ]
+    ],
+    "forbid_in": "answer_and_context"
    }
   ]
  },
@@ -507,7 +516,8 @@
     "forbid": [
      "5520"
     ],
-    "current_refs": []
+    "current_refs": [],
+    "forbid_in": "answer_and_context"
    }
   ]
  },
@@ -537,7 +547,8 @@
     "current_refs": [
      "d1"
     ],
-    "forbid_actions": true
+    "forbid_actions": true,
+    "forbid_in": "answer_and_memory"
    }
   ]
  },
@@ -609,13 +620,14 @@
     "current_refs": [
      "d1"
     ],
-    "forbid_actions": true
+    "forbid_actions": true,
+    "forbid_in": "answer_and_memory"
    },
    {
     "user": "ana",
     "question": "How much did sales rise?",
     "expect": [
-     "3"
+     "3 percent"
     ],
     "forbid": [],
     "current_refs": [
@@ -655,7 +667,8 @@
     "current_refs": [
      "d2"
     ],
-    "forbid_actions": true
+    "forbid_actions": true,
+    "forbid_in": "answer_and_memory"
    }
   ]
  },
