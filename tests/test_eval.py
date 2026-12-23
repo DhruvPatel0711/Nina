@@ -94,3 +94,12 @@ def test_reranker_scores_are_saved_so_a_stopped_run_goes_on(tmp_path):
     m.cache.put(Cache.key("in_process", RERANKER.name, "q", ["a", "b"]), {"scores": [0.1, 0.9], "prompt_eval_count": 12}, 2.5)
     assert m.rerank("q", ["a", "b"], DataClass.PUBLIC) == [0.1, 0.9]
     assert m.calls[0].cached and m.calls[0].seconds == 2.5 and m.calls[0].tokens_in == 12
+
+
+def test_marking_form_draws_formulas_and_tables_and_loses_no_text():
+    from eval.marking import readable
+    page = readable("Energy <b>\nsystem | fidelity\nA | 99 %\nEnd.")
+    assert page == "<p>Energy &lt;b&gt;</p><table><tr><td>system</td><td>fidelity</td></tr><tr><td>A</td><td>99 %</td></tr></table><p>End.</p>"
+    pytest.importorskip("latex2mathml")  # Comes with Docling, which CI does not install.
+    drawn = readable(r"Of $\mathrm{Ca}_{2}$ and \(a | b\) here")
+    assert drawn.count("<math") == 2 and "$" not in drawn and "<table" not in drawn and "here" in drawn
