@@ -34,6 +34,15 @@ def test_answer_cites_the_passage_the_model_picked(nina):
     assert [(c.snippet, c.locator.page) for c in got.answer.citations] == [("Birds", 1), ("The heron eats fish at dawn.", 2)]
 
 
+def test_cited_names_the_passages_used_even_when_they_share_a_heading(nina):
+    add(nina, f"# Birds\nThe heron eats fish. {'a' * 1400}\nThe owl eats mice. {'b' * 1400}")
+    nina.models.reply = {"supported": True, "answer": "Fish and mice.", "passages": [2, 0, 1, 2, -1, 3]}
+    got = nina.ask("What do the heron and the owl eat?", "ana")
+    first, second = (e.chunk.sources for e in got.evidence)
+    assert first[0] == second[0] and first[0].snippet == "Birds"
+    assert got.cited == [2, 1] and got.answer.citations == [*second, first[1]]
+
+
 @pytest.mark.parametrize("reply", [{"supported": False, "answer": "", "passages": []}, {"supported": True, "answer": "Fish.", "passages": [9]},
                                    {"supported": True, "answer": "Fish.", "passages": []}, {"supported": True, "answer": " ", "passages": [1]},
                                    {"supported": False, "answer": "Fish.", "passages": [1]}])
@@ -41,11 +50,12 @@ def test_abstains_without_usable_support_but_shows_what_it_found(nina, reply):
     add(nina, PAPER)
     nina.models.reply = reply
     got = nina.ask("What does the heron eat?", "ana")
-    assert got.answer.abstained and got.evidence
+    assert got.answer.abstained and got.evidence and got.cited == []
 
 
 def test_empty_library_abstains_without_calling_the_model(nina):
-    assert nina.ask("Anything?", "ana").answer.abstained and not nina.models.prompts
+    got = nina.ask("Anything?", "ana")
+    assert got.answer.abstained and got.cited == [] and not nina.models.prompts
 
 
 def test_same_file_twice_makes_no_duplicates_and_no_new_work(nina):
@@ -80,6 +90,22 @@ def test_shared_documents_are_found(nina):
     doc = nina.store.document(job["doc_id"])
     nina.store.add_document(doc.model_copy(update={"access": doc.access.model_copy(update={"shared_with": frozenset({"ana"})})}))
     assert nina.search("heron", "ana") and not nina.search("heron", "eve")
+
+
+def test_library_lists_only_what_the_user_may_see_newest_first(nina):
+    add(nina, "Granite.", name="old.pdf", data_class=DataClass.PUBLIC)
+    shared = nina.store.document(add(nina, "Quartz.", user="ben", name="shared.pdf")["doc_id"])
+    add(nina, "Feldspar.", user="ben", name="secret.pdf")
+    access = shared.access.model_copy(update={"shared_with": frozenset({"ana"})})
+    nina.store.add_document(shared.model_copy(update={"access": access}))
+    failed = nina.ingest(PDF, "bad.pdf", "ana")
+    nina.work()
+    add(nina, "Granite.", data_class=DataClass.PRIVATE)  # The same file again: only its access changes.
+    bad, theirs, old = nina.documents("ana")
+    assert [bad["filename"], theirs["filename"], old["filename"]] == ["bad.pdf", "shared.pdf", "old.pdf"]
+    assert (bad["job_id"], bad["state"], bad["stage"]) == (failed, "failed", "parse") and "no text found" in bad["error"]
+    assert (old["state"], old["stage"], old["error"], old["data_class"]) == ("done", None, None, "private")
+    assert nina.file(theirs["doc_id"], "ana") and nina.documents("eve") == []
 
 
 def test_changed_data_class_reaches_chunks_already_indexed(nina):

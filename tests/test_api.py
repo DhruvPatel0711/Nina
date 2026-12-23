@@ -30,6 +30,24 @@ def test_upload_to_cited_answer(api):
     assert got["answer"]["text"] == "Fish." and got["answer"]["citations"][0]["locator"]["page"] == 1
 
 
+def test_library_and_file_hide_other_users_documents(tmp_path):
+    nina = make_service(tmp_path)
+    body = PDF + b"\nThe heron eats fish.\r\n"
+    nina.ingest(body, 'h\u00e9ron "1".pdf', "local")
+    nina.ingest(PDF + b"\nSecret.", "secret.pdf", "ben")
+    secret = nina.documents("ben")[0]["doc_id"]
+    nina.close()
+    api = TestClient(create_app(lambda: make_service(tmp_path)), base_url="http://127.0.0.1")  # No worker without "with".
+    [mine] = api.get("/documents").json()
+    assert set(mine) == {"doc_id", "filename", "data_class", "ingested_at", "job_id", "state", "stage", "error"}
+    assert mine["filename"] == 'h\u00e9ron "1".pdf' and mine["state"] == "queued"
+    got = api.get(f"/documents/{mine['doc_id']}/file")
+    assert got.content == body and got.headers["content-type"] == "application/pdf"
+    assert got.headers["content-disposition"].startswith("inline")
+    theirs, missing = api.get(f"/documents/{secret}/file"), api.get("/documents/none/file")
+    assert theirs.status_code == missing.status_code == 404 and theirs.json() == missing.json()
+
+
 def test_bad_requests(api):
     assert api.post("/documents", files={"file": ("a.txt", b"hello")}).status_code == 422
     assert api.post("/ask", json={"question": ""}).status_code == 422

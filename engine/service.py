@@ -26,6 +26,7 @@ class BadFile(ValueError):
 class AskResult(Record):
     answer: Answer
     evidence: list[Evidence]  # The passages the model saw, shown also when it abstains.
+    cited: list[int]  # Positions in evidence, from 1, of the passages the answer used, in the model's order.
 
 
 class Service:
@@ -71,6 +72,14 @@ class Service:
                                          access=Access(owner_id=user_id, data_class=data_class), ingested_at=datetime.now(UTC)))
         return queue.enqueue(self.store, doc_id)
 
+    def documents(self, user_id: str) -> list[dict]:
+        return self.store.documents(user_id)
+
+    def file(self, doc_id: str, user_id: str) -> tuple[Path, str] | None:
+        """The stored PDF and its name, or None if it does not exist or this user may not see it."""
+        doc = self.store.document(doc_id)
+        return (self.store.file_path(doc.version), doc.filename) if doc and doc.access.allows(user_id) else None
+
     def job(self, job_id: str, user_id: str) -> dict | None:
         found = queue.status(self.store, job_id)
         return found if found and self.store.document(found["doc_id"]).access.allows(user_id) else None
@@ -91,4 +100,5 @@ class Service:
 
     def ask(self, question: str, user_id: str) -> AskResult:
         context = rag.assemble(question, user_id, self.search(question, user_id))
-        return AskResult(answer=rag.answer(self.models, context), evidence=context.evidence)
+        answer, cited = rag.answer(self.models, context)
+        return AskResult(answer=answer, evidence=context.evidence, cited=cited)

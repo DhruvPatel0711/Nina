@@ -7,7 +7,7 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -82,6 +82,18 @@ def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
             return {"job_id": nina.ingest(file.file.read(MAX_BYTES + 1), file.filename or "document.pdf", USER, data_class)}
         except BadFile as ex:
             raise HTTPException(422, str(ex)) from ex
+
+    @app.get("/documents")
+    def documents(nina: Nina) -> list[dict]:
+        return nina.documents(USER)
+
+    @app.get("/documents/{doc_id}/file")
+    def file(nina: Nina, doc_id: str) -> FileResponse:
+        found = nina.file(doc_id, USER)
+        if not found:
+            raise HTTPException(404, "no such document")
+        path, name = found
+        return FileResponse(path, media_type="application/pdf", filename=name, content_disposition_type="inline")
 
     @app.get("/jobs/{job_id}")
     def job(nina: Nina, job_id: str) -> dict:

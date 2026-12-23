@@ -37,8 +37,9 @@ def assemble(question: str, user_id: str, evidence: list[Evidence]) -> ContextBu
     return ContextBundle(user_id=user_id, task=question, evidence=kept, memories=[], token_budget=TOKEN_BUDGET, tokens_used=used)
 
 
-def answer(models: ModelClient, context: ContextBundle) -> Answer:
-    nothing = Answer(text=NOT_FOUND, citations=[], abstained=True)
+def answer(models: ModelClient, context: ContextBundle) -> tuple[Answer, list[int]]:
+    """The answer, and the numbers of the passages it used."""
+    nothing = Answer(text=NOT_FOUND, citations=[], abstained=True), []
     if not context.evidence:
         return nothing
     passages = "\n\n".join(f"[{n}]\n{e.chunk.text}" for n, e in enumerate(context.evidence, 1))
@@ -48,8 +49,8 @@ def answer(models: ModelClient, context: ContextBundle) -> Answer:
     except ValidationError as ex:
         raise ModelError("the model's reply did not match the schema") from ex
     # The model only picks numbers. The citations come from the index, so it cannot invent one.
-    used = [context.evidence[n - 1] for n in dict.fromkeys(reply.passages) if 1 <= n <= len(context.evidence)]
-    citations: list[SourceRef] = list(dict.fromkeys(s for e in used for s in e.chunk.sources))
+    cited = [n for n in dict.fromkeys(reply.passages) if 1 <= n <= len(context.evidence)]
+    citations: list[SourceRef] = list(dict.fromkeys(s for n in cited for s in context.evidence[n - 1].chunk.sources))
     if not (reply.supported and reply.answer.strip() and citations):
         return nothing
-    return Answer(text=reply.answer.strip(), citations=citations, abstained=False)
+    return Answer(text=reply.answer.strip(), citations=citations, abstained=False), cited

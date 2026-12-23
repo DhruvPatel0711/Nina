@@ -98,6 +98,16 @@ class Store:
         row = self.db.execute("SELECT data, access FROM documents WHERE doc_id = ?", (doc_id,)).fetchone()
         return Document.model_validate({**json.loads(row["data"]), "access": json.loads(row["access"])}) if row else None
 
+    def documents(self, user_id: str) -> list[dict]:
+        """The documents this user may see, newest first, each with its import job."""
+        rows = self.db.execute("""
+            SELECT d.doc_id, d.data->>'$.filename' AS filename, d.access->>'$.data_class' AS data_class,
+              d.data->>'$.ingested_at' AS ingested_at, j.job_id, j.state, j.stage, j.error
+            FROM documents d LEFT JOIN jobs j USING(doc_id) WHERE d.owner_id = ?
+              OR EXISTS (SELECT 1 FROM json_each(d.access, '$.shared_with') WHERE value = ?)
+            ORDER BY ingested_at DESC, d.rowid DESC""", (user_id, user_id))
+        return [dict(r) for r in rows]
+
     # Finished stages
 
     def stage_output(self, doc_id: str, stage: str, key: str) -> bytes | None:
