@@ -11,7 +11,7 @@
       // Set before the first paint, so dark never flashes light.
       (function (d) { try { d.theme = localStorage.getItem('nina-theme') || ''; d.palette = localStorage.getItem('nina-palette') || '' } catch (e) {}
         if (d.theme !== 'light' && d.theme !== 'dark') d.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-        if (['fern', 'harbour', 'mulberry'].indexOf(d.palette) < 0) d.palette = 'fern' })(document.documentElement.dataset)
+        if (['fern', 'harbour', 'mulberry', 'carbon', 'poppy', 'tangerine', 'honey', 'leaf', 'reef', 'midnight', 'iris', 'peony', 'walnut'].indexOf(d.palette) < 0) d.palette = 'fern' })(document.documentElement.dataset)
     </script>
   </head>
   <body>

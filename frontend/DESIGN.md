@@ -12,7 +12,7 @@ Tokens are at the top of `src/ui.css`. Change a colour there and nowhere else.
 - Paper pages stay white in dark mode. They are shown as printed.
 - Text has a contrast of at least 4.5:1 and control edges 3:1, in every palette and both modes.
 
-There are three palettes, each a pair of accent and marker: Fern, Harbour and Mulberry.
+There are 13 palettes, each with its own accent, marker and greys: Fern, Harbour, Mulberry, Carbon, Poppy, Tangerine, Honey, Leaf, Reef, Midnight, Iris, Peony and Walnut. A palette whose accent is close to `--bad` sets its own `--bad`. A new one is added in three places: `src/ui.css`, `src/look.ts` and the list in `showcase/index.html`.
 
 ## Type
 

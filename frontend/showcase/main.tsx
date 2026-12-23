@@ -51,7 +51,7 @@ function Page() {
   const theme = useTheme(), palette = usePalette()
   return <main className="show">
     <header className="top"><div><h1>Nina</h1><p>Every component in Nina, ready to try. All papers and answers here are invented.</p></div>
-      <div className="choices"><div role="group" aria-label="Palette">{PALETTES.map((p) => <button key={p.id} type="button" aria-pressed={palette === p.id} onClick={() => setPalette(p.id)}>{p.swatches.map((c) => <i key={c} style={{ background: c }} />)}{p.name}</button>)}</div>
+      <div className="choices"><div className="palettes" role="group" aria-label="Palette">{PALETTES.map((p) => <button key={p.id} type="button" aria-pressed={palette === p.id} onClick={() => setPalette(p.id)}>{p.swatches.map((c) => <i key={c} style={{ background: c }} />)}{p.name}{palette === p.id && <b aria-hidden="true">✓</b>}</button>)}</div>
         <div role="group" aria-label="Light or dark">{(['light', 'dark'] as const).map((t) => <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>{t === 'light' ? 'Light' : 'Dark'}</button>)}</div></div></header>
     <Card wide n="1, 2, 3, 4, 5, 12" name="Ask and check" tip="Press a number or a passage: the paper opens with the words marked. Drag the divider. In the paper, arrow keys turn pages, + and - zoom, Escape closes."><Checked /></Card>
     <Card wide n="11" name="Honest refusal" tip="No answer is made up. The closest passages can still be opened."><Refused_ /></Card>

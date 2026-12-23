@@ -7,10 +7,14 @@
 .show article > header { margin-bottom: 14px; }
 .show article h2 { font-size: 19px; }
 .show article > header p, .top p { color: var(--quiet); max-width: 72ch; }
-.choices { display: flex; flex-wrap: wrap; gap: 12px; }
+.choices { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 12px; }
 .choices > div { display: flex; flex-wrap: wrap; gap: 6px; }
 .choices i { width: 14px; height: 14px; border-radius: 50%; }
 .choices i + i { margin-left: -9px; }
+.choices > .palettes { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); }
+.palettes button { justify-content: flex-start; }
+.palettes i { box-shadow: 0 0 0 1px var(--edge); }
+.palettes b { margin-left: auto; }
 .choices button[aria-pressed=true] { border-color: var(--accent); background: var(--tint); font-weight: 600; }
 .stage > .split { height: 640px; border: 1px solid var(--line); border-radius: 14px; background: var(--page); overflow: hidden; }
 .pad { padding: 24px; display: grid; gap: 18px; max-width: 760px; margin-inline: auto; }
@@ -22,6 +26,7 @@
 @media (max-width: 48rem) {
   .show { grid-template-columns: minmax(0, 1fr); padding: 20px 14px 60px; gap: 36px; }
   .pair { grid-template-columns: minmax(0, 1fr); }
+  .choices button { min-height: 44px; }
   .pad { padding: 16px; }
   .nav-stage { height: auto; }
   .nav-stage .sidebar { flex: 1; }
