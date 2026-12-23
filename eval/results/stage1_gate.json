@@ -1,0 +1,211 @@
+{
+ "gate": {
+  "all_imported": true,
+  "resumed": true,
+  "no_duplicates": true,
+  "citations_on_page": true,
+  "citation_check_can_fail": true,
+  "cited_answer": true
+ },
+ "parser": "2.159.1+adapter2",
+ "chat_model": "qwen3:4b",
+ "embed_model": "nomic-embed-text",
+ "split": "dev",
+ "files": [
+  {
+   "file": "2411.16245v2.pdf",
+   "state": "done",
+   "stage_seconds": {
+    "parse": 29.22,
+    "chunk": 0.01,
+    "embed": 1.11,
+    "index": 0.05
+   }
+  },
+  {
+   "file": "2411.05391v4.pdf",
+   "state": "done",
+   "stage_seconds": {
+    "parse": 6.36,
+    "chunk": 0.0,
+    "embed": 0.49,
+    "index": 0.02
+   }
+  },
+  {
+   "file": "2409.12237v2.pdf",
+   "state": "done",
+   "stage_seconds": {
+    "parse": 17.8,
+    "chunk": 0.01,
+    "embed": 1.64,
+    "index": 0.01
+   }
+  },
+  {
+   "file": "syn-01-pdf.pdf",
+   "state": "done",
+   "stage_seconds": {
+    "parse": 2.13,
+    "chunk": 0.0,
+    "embed": 0.05,
+    "index": 0.0
+   }
+  },
+  {
+   "file": "syn-03-pdf.pdf",
+   "state": "done",
+   "stage_seconds": {
+    "parse": 6.92,
+    "chunk": 0.0,
+    "embed": 0.3,
+    "index": 0.0
+   }
+  },
+  {
+   "file": "syn-05-pdf2col.pdf",
+   "state": "done",
+   "stage_seconds": {
+    "parse": 5.66,
+    "chunk": 0.0,
+    "embed": 0.26,
+    "index": 0.0
+   }
+  }
+ ],
+ "resume": {
+  "state_after_kill": "running",
+  "parse_seconds": 29.4,
+  "resume_seconds": 3.9,
+  "parse_reused": true,
+  "finished": true
+ },
+ "rows_after_one_import": {
+  "documents": 6,
+  "jobs": 6,
+  "chunks": 121,
+  "vectors": 121
+ },
+ "rows_after_two_imports": {
+  "documents": 6,
+  "jobs": 6,
+  "chunks": 121,
+  "vectors": 121
+ },
+ "citations": {
+  "threshold": 0.9,
+  "checked": 477,
+  "without_letters_or_digits": 1,
+  "failed": 0,
+  "control_wrong_place": {
+   "checked": 410,
+   "failed": 409
+  },
+  "by_kind": {
+   "code": {
+    "checked": 1,
+    "failed": 0,
+    "lowest": 1.0,
+    "median": 1.0
+   },
+   "formula": {
+    "checked": 51,
+    "failed": 0,
+    "lowest": 0.94,
+    "median": 1.0
+   },
+   "heading": {
+    "checked": 51,
+    "failed": 0,
+    "lowest": 1.0,
+    "median": 1.0
+   },
+   "list_item": {
+    "checked": 132,
+    "failed": 0,
+    "lowest": 1.0,
+    "median": 1.0
+   },
+   "other": {
+    "checked": 22,
+    "failed": 0,
+    "lowest": 1.0,
+    "median": 1.0
+   },
+   "table": {
+    "checked": 15,
+    "failed": 0,
+    "lowest": 1.0,
+    "median": 1.0
+   },
+   "text": {
+    "checked": 205,
+    "failed": 0,
+    "lowest": 1.0,
+    "median": 1.0
+   }
+  }
+ },
+ "answers": {
+  "paper_in_index": [
+   {
+    "question_id": "030759dd-8872-49f0-869c-be7c5a9cebb9",
+    "abstained": false,
+    "citations": 3,
+    "gold_paper_retrieved": true,
+    "seconds": 4.4
+   },
+   {
+    "question_id": "04759dbc-ec35-4d27-9bcc-db6fa47980e7",
+    "abstained": false,
+    "citations": 5,
+    "gold_paper_retrieved": true,
+    "seconds": 4.8
+   },
+   {
+    "question_id": "11a08b2c-4485-461f-bb2c-44ffed443c02",
+    "abstained": false,
+    "citations": 3,
+    "gold_paper_retrieved": true,
+    "seconds": 5.9
+   },
+   {
+    "question_id": "1a086f3f-7e1b-48c7-9deb-b15694e981c3",
+    "abstained": true,
+    "citations": 0,
+    "gold_paper_retrieved": true,
+    "seconds": 1.8
+   }
+  ],
+  "paper_not_in_index": [
+   {
+    "question_id": "0037d2b2-ab5a-435a-8554-c2e7fd81b390",
+    "abstained": true,
+    "citations": 0,
+    "gold_paper_retrieved": null,
+    "seconds": 2.3
+   },
+   {
+    "question_id": "0081a5c8-9910-44fc-984d-2d5bf8cbcee9",
+    "abstained": true,
+    "citations": 0,
+    "gold_paper_retrieved": null,
+    "seconds": 2.2
+   },
+   {
+    "question_id": "01416eb6-2408-491e-a971-5647f51d7af8",
+    "abstained": true,
+    "citations": 0,
+    "gold_paper_retrieved": null,
+    "seconds": 2.4
+   },
+   {
+    "question_id": "01431f01-9a6b-48b9-97d4-7663fee0d513",
+    "abstained": true,
+    "citations": 0,
+    "gold_paper_retrieved": null,
+    "seconds": 1.8
+   }
+  ]
+ }
+}

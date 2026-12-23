@@ -22,3 +22,10 @@ Settled 2026-12-23. When documents disagree, the newest one wins. Change a decis
 | 16 | Git | Commit after each stage. Datasets are never committed. |
 | 17 | Vector store | sqlite-vec (2026-12-23). Qdrant local mode blocks a second process. See spec 4. |
 | 18 | First parser | Docling on CPU with ONNX OCR (2026-12-23). See spec 4. |
+| 19 | Plan | [PLAN.md](PLAN.md) approved (2026-12-23). It is newer than specs 1 and 4, so deletion, MCP and backup move from the thin path to stage 5. |
+| 20 | Deferred from spec 4 | Cache for model calls: stage 3, with the evaluation runner. Cancelling an import: when the interface needs it (2026-12-23). |
+| 21 | Citations | The model picks passage numbers and code looks up the sources, so it cannot invent a citation. No valid number means abstain (2026-12-23). |
+| 22 | Resuming | One worker at a time, held by a SQLite file lock that the system frees if the process dies. Rejected: a lease with a timeout, because a long parse can outlast it (2026-12-23). |
+| 23 | Default data class | A new document is private unless its owner says public (2026-12-23). |
+| 24 | OCR | Off in the app until stage 6, which adds scans. Until then a scan is refused with a reason. This narrows decision 18 (2026-12-23). |
+| 25 | Text inside figures | Dropped, except captions. One dev paper had 956 loose labels in its figures. Stage 6 tests page-image search for figures (2026-12-23). |

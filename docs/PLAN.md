@@ -1,0 +1,117 @@
+# Build plan
+
+Status: approved 2026-12-23. Phase 0 and stage 1 are built. Stage 2 is next.
+
+## The app
+
+**Nina is a research assistant whose answers you can check.** You give it papers and notes. It answers with citations you can click, says when the evidence is missing, and remembers what you are working on.
+
+Research papers are the main use case because the test data is research papers. The demo and the measurements then describe the same thing.
+
+### Five moments the demo must show
+
+1. **Ask and check.** Click a citation and the PDF opens at the page with the passage highlighted.
+2. **Honest refusal.** Ask something the papers do not cover. Nina says so and shows the closest passages it found.
+3. **See why.** A trace shows what each search step found, what the reranker moved, and the time and tokens used.
+4. **Memory that changes.** Tell Nina a new fact. The old one is closed, not lost, and a timeline shows both with their sources.
+5. **Real forgetting.** Delete a paper and see a receipt of what was removed from each store. Ask again and Nina abstains.
+
+## Stages
+
+Each stage ends with something that runs, a saved result, and a short talk-through. The next stage starts only after the gate passes and the user agrees.
+
+### Stage 1: Thin path
+
+One PDF in, cited answer out, through the API and a command line.
+
+- Docling adapter, chunker that keeps page and box, SQLite store with sqlite-vec, job queue that resumes, vector search, answer with citations or abstention.
+- One model client that enforces the privacy rule. It starts with local `qwen3:4b` and `nomic-embed-text`, so no key is needed.
+- Tests run on GitHub on every push.
+
+**Gate:** a paper goes from upload to a cited answer. Ingesting it twice creates no duplicates. A killed import resumes. Every citation points to text that exists on that page.
+
+### Stage 2: Interface
+
+React with Vite: library, ask, and a PDF view with highlights. The showcase page comes first and is used to choose components.
+
+**Gate:** demo moments 1 and 2 work in the browser, in light and dark, on a phone-width screen, and by keyboard.
+
+### Stage 3: Retrieval, by experiment
+
+This is the main evidence in the project.
+
+- Build the evaluation runner first: saved runs, paired comparison, intervals that resample papers.
+- Run the ladder: vector, BM25, hybrid, reranker, contextual chunks, query rewriting. Compare two or three embedding models.
+- Choose the answer model by measurement: local Qwen, Groq and Gemini free tiers.
+- The user marks about 50 answers. An automatic judge is used only if it agrees with those marks.
+- Add the trace view (moment 3) and a results page in the app.
+
+Techniques are compared on the benchmark's own sections, because its gold labels name sections. The full app, which uses Docling chunks, is checked separately at paper level.
+
+**Gate:** each technique has a keep or drop decision with an interval. The test split is run once. Withheld-source questions are reported with both kinds of mistake: answering when it should not, and refusing when it should answer.
+
+### Stage 4: Memory
+
+- Baseline: dated notes with sources and hybrid search, no model at write time.
+- Then a model that proposes one of four actions: create, update, supersede, delete. Code validates and applies it. It is kept only if update accuracy rises without more false updates.
+- The user approves new memories at first. Add the timeline (moment 4).
+
+**Gate:** results on LongMemEval and LoCoMo against two references, no memory and full history. All changed-fact and conflict cases are reported.
+
+### Stage 5: Trust and MCP
+
+- Deletion across every store, with a receipt (moment 5).
+- MCP server over stdio and HTTP, using the same service layer. Tested with Claude Code and one other client.
+- Backup and restore.
+
+**Gate:** every deletion, isolation and injection case passes. A restored backup gives the same search results.
+
+### Stage 6: Harder documents
+
+- Word, Excel, PowerPoint, scans and photos in the app.
+- Docling against PaddleOCR-VL and MinerU, run on Kaggle in batch, on the OmniDocBench sample.
+- One experiment with page-image search. About a third of the Vectara questions involve images, and text search will miss many of those.
+
+**Gate:** a table of parser quality by document type. A stronger parser is adopted only where it wins.
+
+### Stage 7: Present it
+
+- A README that opens with a short demo recording and the results table.
+- One command to run it.
+- A written case study: the problem, three decisions with evidence, one thing that failed, and the limits.
+- Optional: a small public demo using only papers whose licence allows sharing.
+
+**Gate:** someone else follows the README on a clean machine and gets a cited answer.
+
+## If time is short
+
+Build stages 1, 2, 3 and 7, then stop. That is a complete project. Add stage 4 next, because memory is what separates Nina from other document chat apps.
+
+## Left out on purpose
+
+| Not doing | Why |
+|---|---|
+| Accounts, teams, payments | One local user. Ownership fields already exist in the contracts. |
+| Graph search, agent loops | Added only if a question type still fails after stage 3. |
+| Training or fine-tuning models | Does not serve this goal, and the laptop has 4 GB of GPU memory. |
+| LangChain or a similar framework | The search and memory steps are what the project must show and explain. |
+
+## Learning check
+
+At the end of each stage the user can, without notes:
+
+1. draw how data moves through the new part;
+2. explain one rejected option and the number behind it;
+3. make one small change and get the tests to pass.
+
+If one of these fails, we go over that part before moving on.
+
+## What the user does
+
+| When | Task |
+|---|---|
+| Before stage 3 | Create free Groq and Gemini keys and put them in `.env`. Never paste them in chat. |
+| Stage 3 | Mark about 50 answers as supported or unsupported |
+| Stage 4 | Review the 21 lifecycle cases and add a few |
+| Stage 6 | Sign in to Kaggle and run the prepared notebook |
+| Stage 7 | Record the demo |

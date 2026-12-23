@@ -33,19 +33,21 @@ turns ─────────────────> memory ────�
 
 ## Build order
 
-1. **Thin path:** one PDF in, parse, chunk, search, cited answer or abstention. It needs a small slice of docs, rag and jobs.
+1. **Thin path:** one PDF in, parse, chunk, search, cited answer or abstention. It needs a small slice of docs, rag and jobs. `engine/service.py` joins them.
 2. **Improve each module by experiment**, in the order given in the evaluation spec.
 3. **Memory**, starting with timestamped notes and no model at write time.
 4. **Assembler and deletion cascade**, then the MCP server and the React UI.
 
-## Interfaces planned for the thin path
+## Interfaces
+
+The first four API routes exist. `DELETE` and the MCP tools come in stage 5.
 
 | API route | MCP tool | Result |
 |---|---|---|
 | `POST /documents` | `ingest_document` | `job_id` |
 | `GET /jobs/{id}` | `ingest_status` | State of each stage |
 | `POST /search` | `search_knowledge` | `Evidence[]` |
-| `POST /ask` | `ask_with_citations` | `Answer` |
+| `POST /ask` | `ask_with_citations` | `Answer`, and the `Evidence[]` the model saw |
 | `DELETE /documents/{id}` | `forget` | Counts removed per store; needs confirmation |
 
 MCP over HTTP binds to 127.0.0.1, checks `Origin` and requires a token. Over stdio, `ingest_document` accepts paths only inside allowed folders. Over HTTP it accepts an upload ID, never a path.

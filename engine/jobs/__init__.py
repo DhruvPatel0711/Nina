@@ -1,1 +1,1 @@
-"""SQLite job queue. Not built yet (phase 1 thin path)."""
+"""Import queue: finished stages are saved, so an interrupted import continues where it stopped."""

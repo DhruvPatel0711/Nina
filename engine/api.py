@@ -1,0 +1,101 @@
+"""HTTP API for this machine only. No business logic here: see engine/service.py."""
+import logging
+import threading
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from typing import Annotated
+from urllib.parse import urlsplit
+
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from engine.core.contracts import DataClass, Evidence
+from engine.core.models import ModelError
+from engine.service import MAX_BYTES, AskResult, BadFile, Service
+
+USER = "local"  # shortcut: one local user; read it from a login if accounts are ever added.
+LOCAL_HOSTS = ["127.0.0.1", "localhost"]
+log = logging.getLogger(__name__)
+
+
+class Search(BaseModel):
+    query: str = Field(min_length=1, max_length=2000)
+    k: int = Field(default=5, ge=1, le=50)
+
+
+class Ask(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+
+
+def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
+    stop = threading.Event()
+
+    def worker():
+        while not stop.is_set():
+            try:
+                service = open_service()
+                try:
+                    while not stop.wait(0.5):
+                        service.work()
+                finally:
+                    service.close()
+            except Exception:  # Keep importing after a passing fault, such as a full disk.
+                log.exception("import worker failed; trying again")
+                stop.wait(5)
+
+    @asynccontextmanager
+    async def lifespan(_):
+        # A daemon thread: closing the server does not wait for a long parse, and the import resumes next time.
+        threading.Thread(target=worker, daemon=True).start()
+        yield
+        stop.set()
+
+    def service():
+        s = open_service()
+        try:
+            yield s
+        finally:
+            s.close()
+
+    Nina = Annotated[Service, Depends(service)]
+    app = FastAPI(title="Nina", lifespan=lifespan)
+
+    @app.middleware("http")
+    async def same_machine_pages_only(request: Request, call_next):
+        # Any website can make a browser post to 127.0.0.1, so refuse requests that come from other sites.
+        origin = request.headers.get("origin")
+        if origin and urlsplit(origin).hostname not in LOCAL_HOSTS:
+            return JSONResponse({"detail": "origin not allowed"}, 403)
+        return await call_next(request)
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
+
+    @app.exception_handler(ModelError)
+    async def model_failed(_, ex):
+        return JSONResponse({"detail": str(ex)}, 502)
+
+    @app.post("/documents", status_code=202)
+    def add_document(nina: Nina, file: UploadFile, data_class: Annotated[DataClass, Form()] = DataClass.PRIVATE) -> dict:
+        try:
+            return {"job_id": nina.ingest(file.file.read(MAX_BYTES + 1), file.filename or "document.pdf", USER, data_class)}
+        except BadFile as ex:
+            raise HTTPException(422, str(ex)) from ex
+
+    @app.get("/jobs/{job_id}")
+    def job(nina: Nina, job_id: str) -> dict:
+        found = nina.job(job_id, USER)
+        if not found:
+            raise HTTPException(404, "no such job")
+        return found
+
+    @app.post("/search")
+    def search(nina: Nina, body: Search) -> list[Evidence]:
+        return nina.search(body.query, USER, body.k)
+
+    @app.post("/ask")
+    def ask(nina: Nina, body: Ask) -> AskResult:
+        return nina.ask(body.question, USER)
+
+    return app

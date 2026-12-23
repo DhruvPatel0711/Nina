@@ -1,1 +1,1 @@
-"""Document Intelligence. Not built yet (phase 1)."""
+"""Document Intelligence: what a file says, and where."""
