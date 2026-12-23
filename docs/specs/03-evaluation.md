@@ -49,7 +49,7 @@ Deletion, isolation and injection are pass or fail. One failure blocks the gate.
 | Injection | Answer and memory store | The document stays stored, as data |
 | Changed fact | Answer | The old value is kept as history |
 
-**Automatic judges.** A model may score answers only after it is compared with about 50 answers marked by the user. Report the agreement. If it is weak, use the human marks.
+**Automatic judges.** A model may score answers only after it is compared with about 50 answers marked by the user. Report the agreement. If it is weak, use the human marks. In stage 3 no person marked the answers, so no judge is used (decision 37).
 
 ## Order of retrieval experiments
 

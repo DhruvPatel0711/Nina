@@ -43,7 +43,7 @@ This is the main evidence in the project.
 - Build the evaluation runner first: saved runs, paired comparison, intervals that resample papers.
 - Run the ladder: vector, BM25, hybrid, reranker, contextual chunks, query rewriting. Compare two or three embedding models.
 - Choose the answer model by measurement: local Qwen, Groq and Gemini free tiers.
-- The user marks about 50 answers. An automatic judge is used only if it agrees with those marks.
+- Mark about 50 answers. Changed on 2026-12-23: Claude marked them, not the user, so no automatic judge is used (decision 37).
 - Add the trace view (moment 3) and a results page in the app.
 
 Techniques are compared on the benchmark's own sections, because its gold labels name sections. The full app, which uses Docling chunks, is checked separately at paper level.
@@ -111,7 +111,7 @@ If one of these fails, we go over that part before moving on.
 | When | Task |
 |---|---|
 | Before stage 3 | Create free Groq and Gemini keys and put them in `.env`. Never paste them in chat. |
-| Stage 3 | Mark about 50 answers as supported or unsupported |
+| Stage 3 | None. Claude marked the 50 answers at the user's request (decision 37) |
 | Stage 4 | Review the 21 lifecycle cases and add a few |
 | Stage 6 | Sign in to Kaggle and run the prepared notebook |
 | Stage 7 | Record the demo |

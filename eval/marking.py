@@ -1,4 +1,4 @@
-"""Answers for a person to mark: python -m eval.marking make NAME [NAME ...] | save MARKS.json
+"""Answers for a person to mark: python -m eval.marking make NAME [NAME ...] | save MARKS.json WHO
 
 make writes data/eval/marking/form.html, which git ignores because it holds benchmark text. The form hides which model
 wrote an answer. save puts only question IDs, models and marks in eval/results/stage3/marks.json.
@@ -114,10 +114,12 @@ def main() -> int:
         key.write_text(json.dumps(items), encoding="utf-8")
         print(len(items), "answers in", FOLDER / "form.html")
         return 0
+    if len(names) != 2:
+        sys.exit("Say who marked them: save MARKS.json WHO")
     marks = json.loads(Path(names[0]).read_text(encoding="utf-8"))
     items = json.loads((FOLDER / "key.json").read_text(encoding="utf-8"))
     rows = [{"question": q, "model": m, "mark": marks[f"a{n}"]} for n, (m, q) in enumerate(items, 1) if marks.get(f"a{n}") in MARKS]
-    print(save("marks", {"marked_by": "a person", "asked": len(items), "marks": rows}), len(rows), "marks")
+    print(save("marks", {"marked_by": names[1], "asked": len(items), "marks": rows}), len(rows), "marks")
     return 0
 
 
