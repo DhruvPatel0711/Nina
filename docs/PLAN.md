@@ -1,6 +1,6 @@
 # Build plan
 
-Status: approved 2026-12-23. Phase 0 and stage 1 are built. Stage 2 is next.
+Status: approved 2026-12-23. Phase 0 and stages 1 and 2 are built. Stage 3 is next.
 
 ## The app
 
@@ -34,7 +34,7 @@ One PDF in, cited answer out, through the API and a command line.
 
 React with Vite: library, ask, and a PDF view with highlights. The showcase page comes first and is used to choose components.
 
-**Gate:** demo moments 1 and 2 work in the browser, in light and dark, on a phone-width screen, and by keyboard.
+**Gate:** demo moments 1 and 2 work in the browser, in light and dark, on a phone-width screen, and by keyboard. Passed 2026-12-23, with an emulated phone and no screen reader: `eval/results/stage2_gate.json`.
 
 ### Stage 3: Retrieval, by experiment
 

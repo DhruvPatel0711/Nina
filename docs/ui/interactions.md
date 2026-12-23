@@ -41,4 +41,14 @@ They would be controls that do nothing, or claims Nina cannot support.
 | `@` mentions and `/` commands | Search cannot be limited to one paper yet. |
 | Percentages and time left on an import | Docling does not report progress inside a stage. |
 | "Verified" badges | Nothing checks an answer against its passage yet. That is measured in stage 3. |
-| Cancelling an import, deleting a paper | Cancelling is not needed yet. Deletion is stage 5. |
+| Cancelling an import, deleting a paper | A cancelled import would leave a paper that cannot be removed (decision 26). Deletion is stage 5. |
+
+## Added when the app was built
+
+| Part | What it does |
+|---|---|
+| Colours, in the navigation | Opens a list of the five palettes. The browser's own popover closes it with Escape or a press outside, and returns focus. |
+| Problem | Says what went wrong, with Try again: the engine is not running, the model failed, or the question was stopped. |
+| Ask and Stop | One button that changes its name, so it keeps the keyboard focus. Text typed while waiting is kept. |
+
+The page shows one question at a time. Stop ends the request, but the model may finish its reply unseen.

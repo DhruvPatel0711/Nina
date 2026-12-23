@@ -1,0 +1,23 @@
+/* The app's frame. Components and colours: ui.css. */
+.app { display: flex; height: 100dvh; padding-top: env(safe-area-inset-top); }
+.app > .split { flex: 1; min-width: 0; }
+.screen { min-height: 100%; outline: 0; }
+.screen h1 { font: 600 28px/1.25 var(--read); letter-spacing: -0.01em; }
+.screen-ask { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+.scroll { overflow: auto; }
+.column, .dock { width: 100%; max-width: 760px; margin-inline: auto; padding: 28px 24px; }
+.screen-library > .column { max-width: 1000px; }
+.column { container-type: inline-size; display: grid; align-content: start; gap: 20px; }
+.dock { padding-block: 0 20px; }
+.asked { font: 600 19px/1.4 var(--sans); letter-spacing: 0; overflow-wrap: anywhere; }
+.empty { color: var(--quiet); max-width: 60ch; }
+.empty a { color: var(--accent); }
+.waiting { display: flex; align-items: center; gap: 10px; color: var(--quiet); }
+.waiting i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: wait 1s ease-in-out infinite alternate; }
+@keyframes wait { from { opacity: 0.25; } }
+@media (max-width: 40rem) {
+  .app { flex-direction: column-reverse; }
+  .app > .split { min-height: 0; }
+  .column { padding: 18px 14px; }
+  .dock { padding: 0 10px 10px; }
+}

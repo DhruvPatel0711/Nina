@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PALETTES, setPalette, setTheme, usePalette, useTheme } from '../src/look'
-import { AddPapers, Answer, Composer, Library, Queue, Reader, Refusal, Sidebar, Split, type Refused, type Screen } from '../src/ui'
+import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, type Refused, type Screen } from '../src/ui'
 import { mainPage, type Evidence } from '../src/types'
 import '../src/ui.css'
 import './showcase.css'
@@ -59,7 +59,8 @@ function Page() {
     <Card n="6" name="Navigation" tip="Fold it to icons. On a phone it becomes a bar at the bottom."><Nav /></Card>
     <Card wide n="8, 9" name="Adding papers" tip="Drop files or choose them; nothing leaves this page. One segment fills for each import stage."><Adding /></Card>
     <Card wide n="10" name="Library" tip="Point at a card and its sheet lifts. Press it to open the paper."><Shelf /></Card>
-    <Card wide n="1" name="When something is missing" tip="A passage without a place on its page, and a paper that will not open.">
+    <Card wide n="1" name="When something is missing" tip="An engine that is not running, a passage without a place on its page, and a paper that will not open.">
+      <Problem title="Nina’s engine is not running" onRetry={() => {}}>Start it, then try again.</Problem>
       <div className="pair"><div><Reader title={NAMES('moths')} pages={PAGES} sources={NO_PLACE[0].chunk.sources} start={2} onClose={() => {}}>{(n) => <MockPage n={n} />}</Reader></div><div><Reader title={DOCS[2].filename} pages={0} start={1} state="failed" onClose={() => {}}>{() => null}</Reader></div></div></Card>
   </main>
 }

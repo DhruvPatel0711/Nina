@@ -49,6 +49,22 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .sidebar a[aria-current] { background: var(--tint); color: var(--accent); font-weight: 600; }
 .sidebar a small { margin-left: auto; color: inherit; font-variant-numeric: tabular-nums; }
 .sidebar .theme { margin-top: auto; }
+.sidebar .theme + .theme { margin-top: 0; }
+.colours { inset: auto; margin: 8px; padding: 6px; width: 190px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: 0 8px 28px rgb(0 0 0 / 0.2); position-area: top span-right; position-try-fallbacks: flip-inline; }
+/* Without anchor support the list opens in the middle. */
+@supports not (position-area: top) { .colours { inset: 0; margin: auto; } }
+.colours button { width: 100%; min-height: 44px; justify-content: flex-start; border-color: transparent; background: none; }
+.colours i { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 1px var(--edge); }
+.colours i + i { margin-left: -11px; margin-right: 4px; }
+.colours [aria-pressed=true] { background: var(--tint); font-weight: 600; }
+.colours .icon { margin-left: auto; }
+
+/* A problem, with a way to try again */
+.problem { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--bad-tint); }
+.problem > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.problem > .icon { color: var(--bad); }
+.problem[data-quiet] { border: 1px solid var(--line); background: none; }
+.problem[data-quiet] p { color: var(--quiet); }
 .sidebar[data-folded] :is(.brand b, a span, a small, .theme span) { display: none; }
 .sidebar[data-folded] .brand { padding: 0; justify-content: center; }
 
@@ -99,11 +115,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .composer textarea::placeholder { color: var(--quiet); opacity: 1; }
 .composer p { grid-column: 1 / -1; font-size: 13px; color: var(--quiet); }
 .send { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); }
-.send:disabled { background: var(--soft); color: var(--quiet); opacity: 1; }
+.send[aria-disabled=true] { background: var(--soft); color: var(--quiet); cursor: not-allowed; }
 .send i { width: 12px; height: 12px; border-radius: 2px; background: currentColor; }
 kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: 12px/1.4 var(--sans); }
 
-/* 9. Adding papers */
+/* 9. Adding papers. The box around it must be a container: beside an open paper it is narrow on a wide screen too. */
 .add { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px 16px; padding: 16px 18px; border: 1.5px dashed var(--edge); border-radius: 14px; }
 .add[data-over] { border-color: var(--accent); border-style: solid; background: var(--tint); }
 .add div { display: grid; }
@@ -113,6 +129,11 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: 1
 .add label:has(:checked) { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
 .add label:has(:focus-visible) { outline: 2px solid var(--accent); }
 .add input[type=radio] { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+
+@container (max-width: 36rem) {
+  .add { grid-template-columns: minmax(0, 1fr) auto; }
+  .add div { grid-column: 1 / -1; }
+}
 
 /* 8. Imports */
 .queue { display: grid; gap: 10px; }
@@ -161,7 +182,7 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: 1
 
 @media (hover: hover) and (pointer: fine) {
   button:hover:not(:disabled, .primary, .send, .passage, .paper), .sidebar a:hover:not([aria-current]), .sidebar .theme:hover { background: var(--soft); }
-  .primary:hover, .send:hover:not(:disabled) { background: color-mix(in oklab, var(--accent) 88%, var(--ink)); }
+  .primary:hover, .send:hover:not([aria-disabled=true]) { background: color-mix(in oklab, var(--accent) 88%, var(--ink)); }
   .passages li:hover, .chip:hover, .paper:hover { border-color: var(--edge); }
   .paper:hover .sheet::before, .paper:hover .sheet i { transform: translateY(-5px); }
   .divider:hover::after { background: var(--accent); }
@@ -178,18 +199,16 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font: 1
 @media (max-width: 40rem) {
   .sidebar, .sidebar[data-folded] { flex-direction: row; justify-content: space-around; width: auto; padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); background: var(--card); }
   .sidebar .brand { display: none; }
-  .sidebar a, .sidebar .theme { position: relative; flex: 1; flex-direction: column; justify-content: center; gap: 0; min-height: 50px; margin: 0; font-size: 13px; }
+  .sidebar a, .sidebar .theme, .sidebar .theme + .theme { position: relative; flex: 1; flex-direction: column; justify-content: center; gap: 0; min-height: 50px; margin: 0; font-size: 13px; }
   .sidebar[data-folded] :is(a span, .theme span) { display: inline; }
   .sidebar a small { position: absolute; top: 2px; left: calc(50% + 14px); font-size: 12px; }
   .icon-button { width: 44px; min-height: 44px; }
-  .chip, .more, .queue button, .zoom, .other, .primary { min-height: 44px; }
+  .chip, .more, .queue button, .problem button, .zoom, .other, .primary { min-height: 44px; }
   .chip { border-radius: 22px; padding-left: 8px; }
   .send { width: 44px; height: 44px; }
   .reader-tools { gap: 0; padding-inline: 4px; }
   .reader-tools input { height: 44px; }
-  .add { grid-template-columns: minmax(0, 1fr) auto; }
-  .add div { grid-column: 1 / -1; }
-  .add label { min-height: 40px; }
+  .add label { min-height: 44px; }
   .excerpt { padding-left: 14px; }
   .more { margin-left: 4px; }
   .library { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

@@ -40,15 +40,19 @@ turns ─────────────────> memory ────�
 
 ## Interfaces
 
-The first four API routes exist. `DELETE` and the MCP tools come in stage 5.
+All routes but `DELETE` exist. `DELETE` and the MCP tools come in stage 5.
 
 | API route | MCP tool | Result |
 |---|---|---|
 | `POST /documents` | `ingest_document` | `job_id` |
+| `GET /documents` | | The user's papers, newest first, each with its import state |
+| `GET /documents/{id}/file` | | The stored PDF |
 | `GET /jobs/{id}` | `ingest_status` | State of each stage |
 | `POST /search` | `search_knowledge` | `Evidence[]` |
-| `POST /ask` | `ask_with_citations` | `Answer`, and the `Evidence[]` the model saw |
+| `POST /ask` | `ask_with_citations` | `Answer`, the `Evidence[]` the model saw, and `cited`: which of them the answer used, counted from 1 |
 | `DELETE /documents/{id}` | `forget` | Counts removed per store; needs confirmation |
+
+The web page reaches the API through Vite's proxy, under one address, because the API sends no CORS headers. There is no retry route: sending the same file again queues the same document again, and finished stages are reused.
 
 MCP over HTTP binds to 127.0.0.1, checks `Origin` and requires a token. Over stdio, `ingest_document` accepts paths only inside allowed folders. Over HTTP it accepts an upload ID, never a path.
 

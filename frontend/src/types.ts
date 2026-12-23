@@ -6,7 +6,8 @@ export type AskResult = { answer: { text: string; citations: Source[]; abstained
 export type DataClass = 'private' | 'public' | 'synthetic'
 export type Doc = {
   doc_id: string; filename: string; data_class: DataClass; ingested_at: string
-  job_id: string; state: 'queued' | 'running' | 'done' | 'failed'; stage: string | null; error: string | null
+  // All four are null if the app stopped between saving the document and queuing it.
+  job_id: string | null; state: 'queued' | 'running' | 'done' | 'failed' | null; stage: string | null; error: string | null
 }
 
 /** The page to open for a passage: the one that holds most of its text. The first source is often a heading on an earlier page. */

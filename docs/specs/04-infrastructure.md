@@ -32,7 +32,7 @@ Keys come from environment variables. They are never logged, saved in results or
 
 ## Jobs
 
-Stages are parse, chunk, embed, index. Each stage saves its result under a key made of the file hash, stage and component version. A rerun skips finished stages, so an interrupted import continues where it stopped. Each key also includes the key of the stage before it, so a new parser version reruns everything after it. One worker runs at a time.
+Stages are parse, chunk, embed, index. Each stage saves its result under a key made of the file hash, stage and component version. A rerun skips finished stages, so an interrupted import continues where it stopped. Each key also includes the key of the stage before it, so a new parser version reruns everything after it. One worker runs at a time. An import cannot be cancelled (decision 26).
 
 ## Cache for model calls
 

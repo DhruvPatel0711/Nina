@@ -19,7 +19,7 @@
 .stage > .split { height: 640px; border: 1px solid var(--line); border-radius: 14px; background: var(--page); overflow: hidden; }
 .pad { padding: 24px; display: grid; gap: 18px; max-width: 760px; margin-inline: auto; }
 .asked { font-weight: 600; }
-.stack { display: grid; gap: 16px; }
+.stack { container-type: inline-size; display: grid; gap: 16px; }
 .nav-stage { height: 260px; display: flex; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .pair > div { height: 420px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }

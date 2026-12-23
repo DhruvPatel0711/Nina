@@ -1,0 +1,117 @@
+// Nina's screens. Components: ui.tsx. Words marked on a page: Pdf.tsx.
+import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { addPaper, ApiError, ask, fileUrl, listDocs, retryPaper } from './client'
+import { PdfPage, usePdf } from './Pdf'
+import { mainPage, type AskResult, type DataClass, type Doc, type Source } from './types'
+import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, useNarrow, type Refused, type Screen } from './ui'
+
+const POLL = 1000
+const why = (ex: unknown) => (ex instanceof Error ? ex.message : String(ex))
+const onHash = (fn: () => void) => { addEventListener('hashchange', fn); return () => removeEventListener('hashchange', fn) }
+const useScreen = () => useSyncExternalStore<Screen>(onHash, () => (location.hash === '#/library' ? 'library' : 'ask'))
+
+/** The papers, asked for again only while an import is queued or running. */
+function useDocs() {
+  const [docs, setDocs] = useState<Doc[] | null>(null), [failure, setFailure] = useState<unknown>(null), [asked, setAsked] = useState(0)
+  const last = useRef(0)
+  const load = async () => {
+    const me = ++last.current
+    try { const got = await listDocs(); if (me === last.current) { setDocs(got); setFailure(null) } }
+    catch (ex) { if (me === last.current) setFailure(ex) }
+    if (me === last.current) setAsked(me)
+  }
+  const busy = docs?.some((d) => d.state === 'queued' || d.state === 'running')
+  useEffect(() => { load() }, [])
+  useEffect(() => { if (!busy) return; const t = setTimeout(load, POLL); return () => clearTimeout(t) }, [busy, asked])
+  return { docs, failure, load }
+}
+
+type Turn = { question: string; state: 'waiting' | 'stopped' } | { question: string; state: 'done'; result: AskResult } | { question: string; state: 'failed'; reason: string }
+function useAsk() {
+  const [turn, setTurn] = useState<Turn | null>(null), [past, setPast] = useState<string[]>([])
+  const running = useRef<AbortController | null>(null)
+  const start = async (question: string) => {
+    running.current?.abort()
+    const me = (running.current = new AbortController())
+    setPast((p) => [question, ...p.filter((q) => q !== question)])
+    setTurn({ question, state: 'waiting' })
+    let next: Turn
+    try { next = { question, state: 'done', result: await ask(question, me.signal) } } catch (ex) { next = { question, state: 'failed', reason: why(ex) } }
+    if (!me.signal.aborted) setTurn(next)
+  }
+  // The request ends here. The model on this computer may still finish its reply, which is then dropped.
+  const stop = () => { running.current?.abort(); setTurn((t) => t && { question: t.question, state: 'stopped' }) }
+  return { turn, past, start, stop }
+}
+
+type Opened = { doc_id: string; sources: Source[]; page: number; n: number | null }
+function Paper({ opened, title, onClose }: { opened: Opened; title: string; onClose: () => void }) {
+  const pdf = usePdf(fileUrl(opened.doc_id))
+  return <Reader title={title} pages={pdf?.pages ?? 0} sources={opened.sources} start={opened.page} state={pdf ? 'ready' : pdf === null ? 'failed' : 'loading'} onClose={onClose}>
+    {(n, onSize) => pdf && <PdfPage pdf={pdf} n={n} onSize={onSize} />}
+  </Reader>
+}
+
+export function App() {
+  const screen = useScreen(), narrow = useNarrow()
+  const { docs, failure, load } = useDocs(), { turn, past, start, stop } = useAsk()
+  const [refused, setRefused] = useState<Refused[]>([]), [folded, setFolded] = useState(false), [paper, setPaper] = useState<Opened | null>(null)
+  const opener = useRef<HTMLElement | null>(null), main = useRef<HTMLElement>(null)
+  useEffect(() => { setPaper(null); document.title = screen === 'ask' ? 'Ask · Nina' : 'Library · Nina' }, [screen])
+
+  const names = (id: string) => docs?.find((d) => d.doc_id === id)?.filename ?? 'Paper'
+  const done = docs?.filter((d) => d.state === 'done') ?? []
+  const evidence = turn?.state === 'done' ? turn.result.evidence : []
+
+  const show = (p: Opened) => { opener.current = document.activeElement as HTMLElement; setPaper(p) }
+  // The list is copied, so pressing the same number again leads back to its page.
+  const openPassage = (n: number) => { const { sources } = evidence[n - 1].chunk; show({ doc_id: sources[0].doc_id, sources: [...sources], page: mainPage(sources), n }) }
+  // At once, not a frame later: a late focus() would take the keyboard from whatever the user does next.
+  const close = () => { flushSync(() => setPaper(null)); (opener.current?.isConnected ? opener.current : main.current)?.focus() }
+
+  const refuse = (name: string, ex: unknown) => setRefused((r) => [...r, { name, reason: why(ex) }])
+  const add = async (files: File[], dataClass: DataClass) => {
+    for (const f of files) { try { await addPaper(f, f.name, dataClass) } catch (ex) { refuse(f.name, ex) } await load() }
+  }
+  const retry = async (d: Doc) => { try { await retryPaper(d) } catch (ex) { refuse(d.filename, ex) } await load() }
+  const onAsk = (q: string) => { setPaper(null); start(q) }
+  const noDrop = (e: DragEvent) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }  // a missed drop must not leave the page
+
+  const passages = { evidence, names, open: paper?.n ?? null, onOpen: openPassage }
+  const lead = !failure ? null : !(failure instanceof ApiError && failure.offline) ? <Problem title="The library could not be read" onRetry={load}>{why(failure)}</Problem> : <Problem title="Nina’s engine is not running" onRetry={load}>Start it with <code>uv run --no-sync python -m engine serve</code>, then try again.</Problem>
+  const missing = !docs || done.length ? undefined : docs.some((d) => d.state === 'queued' || d.state === 'running') ? 'You can ask as soon as the first paper is imported.' : 'Add a paper first, then ask about it.'
+
+  return (
+    <div className="app" onDragOver={noDrop} onDrop={noDrop}>
+      <Sidebar current={screen} count={done.length} folded={folded} onFold={setFolded} covered={!!paper && narrow} />
+      <Split side={paper && <Paper key={paper.doc_id} opened={paper} title={names(paper.doc_id)} onClose={close} />}>
+        <main ref={main} tabIndex={-1} className={`screen screen-${screen}`}>
+          {screen === 'library' ? <div className="column">
+            <h1>Library</h1>
+            {lead}
+            <AddPapers onFiles={add} />
+            <Queue docs={docs ?? []} refused={refused} onRetry={retry} onDismiss={(i) => setRefused((r) => r.filter((_, k) => k !== i))} />
+            {done.length > 0 && <Library docs={done} open={paper?.doc_id ?? null} onOpen={(d) => show({ doc_id: d.doc_id, sources: [], page: 1, n: null })} />}
+            {docs?.length === 0 && !failure && <p className="empty">No papers yet. Add one, and it appears here when Nina has read it.</p>}
+          </div> : <>
+            <div className="scroll"><div className="column">
+              <h1 className={turn ? 'sr-only' : undefined}>Ask your papers</h1>
+              {lead}
+              {!turn && !failure && <p className="empty">{missing && !docs?.length ? <>Nina answers only from papers you add. <a href="#/library">Add your first paper</a></> : 'Each answer comes with the passages it was taken from, so you can check it on the page.'}</p>}
+              {turn && <>
+                <h2 className="asked">{turn.question}</h2>
+                {turn.state === 'waiting' && <p className="waiting"><i aria-hidden="true" />Reading the closest passages…</p>}
+                {turn.state === 'stopped' && <Problem title="Stopped" quiet onRetry={() => onAsk(turn.question)}>You stopped this question before an answer came.</Problem>}
+                {turn.state === 'failed' && <Problem title="No answer came back" onRetry={() => onAsk(turn.question)}>{turn.reason}</Problem>}
+                {turn.state === 'done' && (turn.result.answer.abstained ? <Refusal {...passages} /> : <Answer text={turn.result.answer.text} cited={turn.result.cited} {...passages} />)}
+              </>}
+              <p className="sr-only" role="status">{turn?.state === 'waiting' ? 'Reading the closest passages' : turn?.state === 'done' ? (turn.result.answer.abstained ? 'Your papers do not answer this' : `Answer ready: ${turn.result.answer.text}`) : ''}</p>
+            </div></div>
+            <div className="dock"><Composer busy={turn?.state === 'waiting'} past={past} disabled={missing} onAsk={onAsk} onStop={stop} /></div>
+          </>}
+        </main>
+      </Split>
+    </div>
+  )
+}

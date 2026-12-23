@@ -29,3 +29,6 @@ Settled 2026-12-23. When documents disagree, the newest one wins. Change a decis
 | 23 | Default data class | A new document is private unless its owner says public (2026-12-23). |
 | 24 | OCR | Off in the app until stage 6, which adds scans. Until then a scan is refused with a reason. This narrows decision 18 (2026-12-23). |
 | 25 | Text inside figures | Dropped, except captions. One dev paper had 956 loose labels in its figures. Stage 6 tests page-image search for figures (2026-12-23). |
+| 26 | Cancelling an import | Stays out; settles decision 20. A dev paper imports in under a minute, others wait in a queue, and a closed app resumes. Cancelling would leave a paper that nothing can remove before stage 5, so it is looked at again there, with deletion (2026-12-23). |
+| 27 | One question at a time | The page shows the latest question only. Each question is answered alone, so a chat history would suggest that Nina remembers the earlier ones. Memory is stage 4 (2026-12-23). |
+| 28 | Frontend tests | Vitest with jsdom for the client, the page choice and one flow against an invented API. jsdom cannot draw a PDF, so the marks are checked in a real browser by `frontend/gate/marks.js` (2026-12-23). |

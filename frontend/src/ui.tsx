@@ -1,7 +1,7 @@
 // Nina's 12 components. What each one does, and what was left out: docs/ui/interactions.md. The app and the showcase both use this file.
 import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { setTheme, useTheme } from './look'
+import { PALETTES, setPalette, setTheme, usePalette, useTheme } from './look'
 import { mainPage, pagesOf, type DataClass, type Doc, type Evidence, type Source } from './types'
 
 const PATHS = {
@@ -11,6 +11,7 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', close: 'M6 6l12 12M18 6L6 18', up: 'M12 19V5M6 11l6-6 6 6',
   retry: 'M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4', tick: 'M5 12.5l4.5 4.5L19 7', alert: 'M12 7v6M12 16.6v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.3-1-1.6-1-2.7 0-.9.7-1.5 1.7-1.5H17a4 4 0 0 0 4-4c0-4.5-4-8-9-8zM7.5 12v.1M9.5 7.8v.1M14.5 7.8v.1',
   moon: 'M20 14.2A8 8 0 1 1 9.8 4a6.5 6.5 0 0 0 10.2 10.2z',
 }
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>
@@ -18,28 +19,41 @@ const vars = (o: Record<string, string | number>) => o as CSSProperties
 const IconButton = ({ label, icon, ...rest }: { label: string; icon: keyof typeof PATHS; onClick?: () => void; disabled?: boolean; className?: string }) =>
   <button type="button" className="icon-button" title={label} aria-label={label} {...rest}><Icon name={icon} /></button>
 
+/** Up to 60rem the paper covers everything else, so what is under it must not take focus. */
+const NARROW = '(max-width: 60rem)'
+export function useNarrow() {
+  const [narrow, setNarrow] = useState(() => matchMedia(NARROW).matches)
+  useEffect(() => { const m = matchMedia(NARROW), on = () => setNarrow(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on) }, [])
+  return narrow
+}
+
+/* Something went wrong, in words, with a way to try again. */
+export const Problem = ({ title, quiet, onRetry, children }: { title: string; quiet?: boolean; onRetry: () => void; children: ReactNode }) =>
+  <div className="problem" data-quiet={quiet || undefined} role={quiet ? undefined : 'alert'}>{!quiet && <Icon name="alert" />}<div><b>{title}</b><p>{children}</p></div><button type="button" onClick={onRetry}><Icon name="retry" />Try again</button></div>
+
 /* 6. Navigation: folds to icons on a wide screen, a bar at the bottom on a phone. */
 export type Screen = 'ask' | 'library'
-export function Sidebar({ current, count, folded, onFold }: { current: Screen; count: number; folded: boolean; onFold: (v: boolean) => void }) {
-  const theme = useTheme()
+export function Sidebar({ current, count, folded, onFold, covered }: { current: Screen; count: number; folded: boolean; onFold: (v: boolean) => void; covered?: boolean }) {
+  const theme = useTheme(), palette = usePalette(), colours = useId()
   const next = theme === 'dark' ? 'light' : 'dark'
   return (
-    <nav className="sidebar" aria-label="Screens" data-folded={folded || undefined}>
+    <nav className="sidebar" aria-label="Screens" data-folded={folded || undefined} inert={covered}>
       <div className="brand"><b>Nina</b><button type="button" className="icon-button fold" aria-expanded={!folded} aria-label="Screen names" title={folded ? 'Show names' : 'Hide names'} onClick={() => onFold(!folded)}><Icon name="fold" /></button></div>
       <a href="#/ask" aria-current={current === 'ask' ? 'page' : undefined} title={folded ? 'Ask' : undefined}><Icon name="ask" /><span>Ask</span></a>
       <a href="#/library" aria-current={current === 'library' ? 'page' : undefined} title={folded ? 'Library' : undefined}><Icon name="library" /><span>Library</span>{count > 0 && <small aria-label={`${count} papers`}>{count}</small>}</a>
       <button type="button" className="theme" title={`Switch to ${next}`} aria-label={`Switch to ${next}`} onClick={() => setTheme(next)}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /><span>{next === 'dark' ? 'Dark' : 'Light'}</span></button>
+      <button type="button" className="theme" popoverTarget={colours} title="Colours" aria-label="Colours"><Icon name="palette" /><span>Colours</span></button>
+      <div id={colours} popover="auto" className="colours" role="group" aria-label="Colours">{PALETTES.map((p) =>
+        <button key={p.id} type="button" aria-pressed={palette === p.id} onClick={() => setPalette(p.id)}>{p.swatches.map((c) => <i key={c} style={{ background: c }} />)}{p.name}{palette === p.id && <Icon name="tick" />}</button>)}</div>
     </nav>
   )
 }
 
 /* 5. The divider. On a narrow screen the paper covers the answer, and the answer stops taking focus. */
-const NARROW = '(max-width: 60rem)'
 export function Split({ children, side }: { children: ReactNode; side: ReactNode | null }) {
   const box = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState(48)
-  const [narrow, setNarrow] = useState(() => matchMedia(NARROW).matches)
-  useEffect(() => { const m = matchMedia(NARROW), on = () => setNarrow(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on) }, [])
+  const narrow = useNarrow()
   const to = (v: number) => setAt(Math.min(70, Math.max(30, Math.round(v))))
   const move = (e: PointerEvent) => { if (!e.currentTarget.hasPointerCapture(e.pointerId)) return; const r = box.current!.getBoundingClientRect(); to(((e.clientX - r.left) / r.width) * 100) }
   const key = (e: KeyboardEvent) => { const v = { ArrowLeft: at - 2, ArrowRight: at + 2, Home: 30, End: 70 }[e.key]; if (v !== undefined) { e.preventDefault(); to(v) } }
@@ -121,10 +135,10 @@ export function Composer({ busy, past, disabled, onAsk, onStop }: { busy: boolea
     else if (step && (value === '' || back >= 0) && back + step >= -1 && back + step < past.length) { e.preventDefault(); recall(back + step) }
   }
   return (
-    <form className="composer" onSubmit={(e) => { e.preventDefault(); send() }}>
+    <form className="composer" onSubmit={(e) => e.preventDefault()}>
       <textarea ref={box} rows={1} value={value} maxLength={MAX_QUESTION} placeholder="Ask your papers a question" aria-label="Your question" aria-describedby={id} onChange={(e) => { setValue(e.target.value); setBack(-1) }} onKeyDown={key} />
-      {busy ? <button type="button" className="send" aria-label="Stop" title="Stop (Esc)" onClick={onStop}><i /></button>
-        : <button type="submit" className="send" aria-label="Ask" disabled={!ready}><Icon name="up" /></button>}
+      {/* One button that is never disabled or replaced, so it keeps the focus. Not a submit button, or the click that stops would also send. */}
+      <button type="button" className="send" aria-label={busy ? 'Stop' : 'Ask'} title={busy ? 'Stop (Esc)' : undefined} aria-disabled={!busy && !ready} onClick={busy ? onStop : send}>{busy ? <i /> : <Icon name="up" />}</button>
       <p id={id}>{disabled ?? <><kbd>Enter</kbd> asks, <kbd>Shift</kbd> <kbd>Enter</kbd> adds a line{past.length > 0 && <>, <kbd>↑</kbd> brings back your last question</>}</>}</p>
     </form>
   )
@@ -153,13 +167,13 @@ const STAGES = [['parse', 'Reading the pages'], ['chunk', 'Splitting into passag
 export type Refused = { name: string; reason: string }
 export function Queue({ docs, refused, onRetry, onDismiss }: { docs: Doc[]; refused: Refused[]; onRetry: (d: Doc) => void; onDismiss: (i: number) => void }) {
   const waiting = docs.filter((d) => d.state === 'queued' || d.state === 'running').sort((a, b) => Number(b.state === 'running') - Number(a.state === 'running'))
-  const failed = docs.filter((d) => d.state === 'failed')
+  const failed = docs.filter((d) => d.state === 'failed' || d.state === null)
   if (!waiting.length && !failed.length && !refused.length) return null
   return (
     <section className="queue" aria-label="Imports">
       {failed.length + refused.length > 0 && <><h3>Needs attention</h3><ul>
         {refused.map((r, i) => <li key={`${r.name}${i}`} className="bad"><Icon name="alert" /><div><b>{r.name}</b><small>Not added: {r.reason}</small></div><IconButton label={`Dismiss ${r.name}`} icon="close" onClick={() => onDismiss(i)} /></li>)}
-        {failed.map((d) => <li key={d.doc_id} className="bad"><Icon name="alert" /><div><b>{d.filename}</b><small>Import failed: {d.error ?? 'no reason was given'}</small></div><button type="button" onClick={() => onRetry(d)}><Icon name="retry" />Try again</button></li>)}
+        {failed.map((d) => <li key={d.doc_id} className="bad"><Icon name="alert" /><div><b>{d.filename}</b><small>{d.state ? `Import failed: ${d.error ?? 'no reason was given'}` : 'Not imported: Nina closed before the import was queued'}</small></div><button type="button" onClick={() => onRetry(d)}><Icon name="retry" />Try again</button></li>)}
       </ul></>}
       {waiting.length > 0 && <><h3>Importing</h3><ul>{waiting.map((d) => {
         const at = d.state === 'running' ? STAGES.findIndex(([k]) => k === d.stage) : -1

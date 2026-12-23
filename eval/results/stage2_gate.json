@@ -1,0 +1,187 @@
+{
+ "what": "Stage 2 gate: demo moments 1 and 2 in the app, in a browser, with real papers, Docling and Ollama. Marks are measured on the screen by frontend/gate/marks.js.",
+ "date": "2026-12-23",
+ "code": "the commit that adds this file",
+ "split": "dev",
+ "papers": [
+  "2409.12237v2",
+  "2411.05391v4"
+ ],
+ "chat_model": "qwen3:4b",
+ "embed_model": "nomic-embed-text",
+ "browser": "the Chromium pane of the Claude desktop app, driven by real clicks and keys at 1280 x 860 and an emulated 375 x 812",
+ "gate": {
+  "moment_1_wide": true,
+  "moment_1_375px": true,
+  "moment_2_wide": true,
+  "moment_2_375px": true,
+  "light_and_dark": true,
+  "keyboard_alone": true,
+  "marks_on_the_words": true,
+  "mark_check_can_fail": true
+ },
+ "import": {
+  "how": "two papers set on the app's own file input; empty storage at the start",
+  "both_imported": true,
+  "stages_seen_in_the_interface": [
+   "waiting",
+   "parse",
+   "embed"
+  ],
+  "not_a_pdf_refused_with_reason": true
+ },
+ "rule_for_marks": "a box is missed if under 0.7 of its snippet's 4-letter groups are under its mark; the threshold is the one of stage2_highlights.json. Control: the same words half a page away. page_drawn: the canvas equals a fresh pdf.js drawing of that page and differs from another page.",
+ "moment_1": {
+  "question": "written for this gate, aimed at a table whose passage spans pages 9 and 10; it says nothing about search quality",
+  "runs": [
+   {
+    "theme": "dark",
+    "width": 1280,
+    "input": "keyboard",
+    "cited_page_opened": 10,
+    "pages_checked": [
+     10,
+     9
+    ],
+    "boxes": 3,
+    "missed": 0,
+    "control_missed": 3,
+    "page_drawn": true,
+    "focus_back_on_citation": true
+   },
+   {
+    "theme": "light",
+    "width": 1280,
+    "input": "pointer",
+    "cited_page_opened": 10,
+    "pages_checked": [
+     10,
+     9
+    ],
+    "boxes": 3,
+    "missed": 0,
+    "control_missed": 3,
+    "page_drawn": true
+   },
+   {
+    "theme": "light",
+    "width": 375,
+    "input": "keyboard",
+    "cited_page_opened": 10,
+    "pages_checked": [
+     10,
+     9
+    ],
+    "boxes": 3,
+    "missed": 0,
+    "control_missed": 3,
+    "page_drawn": true,
+    "focus_back_on_citation": true
+   },
+   {
+    "theme": "dark",
+    "width": 375,
+    "input": "pointer",
+    "cited_page_opened": 10,
+    "pages_checked": [
+     10,
+     9
+    ],
+    "boxes": 3,
+    "missed": 0,
+    "control_missed": 3,
+    "page_drawn": true
+   }
+  ]
+ },
+ "moment_2": {
+  "question_ids": "source-withheld dev questions; each was refused with 5 closest passages",
+  "runs": [
+   {
+    "theme": "dark",
+    "width": 1280,
+    "input": "keyboard",
+    "question_id": "0037d2b2-ab5a-435a-8554-c2e7fd81b390",
+    "refused": true,
+    "boxes": 2,
+    "missed": 0,
+    "control_missed": 2,
+    "focus_back_on_passage": true
+   },
+   {
+    "theme": "light",
+    "width": 1280,
+    "input": "pointer",
+    "question_id": "0081a5c8-9910-44fc-984d-2d5bf8cbcee9",
+    "refused": true,
+    "boxes": 2,
+    "missed": 0,
+    "control_missed": 2
+   },
+   {
+    "theme": "light",
+    "width": 375,
+    "input": "keyboard",
+    "question_id": "01416eb6-2408-491e-a971-5647f51d7af8",
+    "refused": true,
+    "boxes": 3,
+    "missed": 0,
+    "control_missed": 3,
+    "focus_back_on_passage": true
+   },
+   {
+    "theme": "dark",
+    "width": 375,
+    "input": "pointer",
+    "question_id": "01416eb6-2408-491e-a971-5647f51d7af8",
+    "refused": true,
+    "boxes": 8,
+    "missed": 0,
+    "control_missed": 8
+   }
+  ]
+ },
+ "every_passage_of_three_refusals": {
+  "how": "each passage opened by script, on its main page and on the page its other-page button leads to",
+  "page_views": 25,
+  "boxes": 89,
+  "missed": 0,
+  "lowest_share": 0.9,
+  "control_missed": "88 of 89"
+ },
+ "other_states_on_the_real_engine": {
+  "api_stopped": "shown, with Try again",
+  "model_missing_502": "shown with its reason, with Try again",
+  "stop": "request ended, text typed meanwhile kept",
+  "failed_import_retried": "queued, ran and failed again with the same reason (a synthetic scan)"
+ },
+ "failures": [
+  {
+   "what": "Nina refused dev question 735295b4-c0c7-40cd-a479-f69c493b4708, which is about an imported paper",
+   "status": "open: answer quality is measured in stage 3"
+  },
+  {
+   "what": "Asking right after closing the paper lost the Enter key once. Closing gave focus back one frame late, which could take it from the question box.",
+   "status": "fixed: focus returns at once. The same steps then worked."
+  },
+  {
+   "what": "The Ask and Stop buttons replaced each other and lost keyboard focus",
+   "status": "fixed: one button, with a test"
+  },
+  {
+   "what": "The first version of page_drawn failed on correct pages, because it drew the comparison at a slightly different scale",
+   "status": "check fixed: same scale, and the difference is now 0"
+  },
+  {
+   "what": "Two pages were still white 0.9 s after opening. The browser pane was hidden, which slows drawing.",
+   "status": "not an app fault as far as seen: the finished pages were identical. The check now waits up to 10 s."
+  }
+ ],
+ "not_tested": [
+  "a real phone: touch, safe areas, the on-screen keyboard",
+  "a screen reader",
+  "choosing a file by keyboard in the system's file window, and dropping a file",
+  "every mix of theme, width and input: keyboard ran in wide dark and narrow light, pointer in the other two",
+  "Firefox and Safari"
+ ]
+}

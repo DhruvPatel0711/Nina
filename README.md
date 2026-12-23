@@ -2,7 +2,7 @@
 
 A local-first engine that reads documents, answers questions with citations, and remembers what matters.
 
-**Status: stage 1 of 7.** One path works end to end: a PDF goes in, and a question gets a cited answer or an honest refusal. There is no web page yet, and search quality is not measured yet. See the [plan](docs/PLAN.md).
+**Status: stage 2 of 7.** Add papers in the browser and ask about them. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Search and answer quality are not measured yet. See the [plan](docs/PLAN.md).
 
 ## Start
 
@@ -22,7 +22,23 @@ uv run python -m engine ingest paper.pdf
 uv run python -m engine ask "What does the paper measure?"
 ```
 
-`uv run python -m engine serve` starts the same thing as an API; its pages are at `http://127.0.0.1:8020/docs`. The first import downloads Docling's models. Scanned PDFs are refused for now.
+To use the app, install [Node.js](https://nodejs.org) 24 or newer. Start the engine:
+
+```powershell
+uv run --no-sync python -m engine serve
+```
+
+In a second terminal, start the page, then open `http://127.0.0.1:5190`:
+
+```powershell
+npm --prefix frontend install
+```
+
+```powershell
+npm --prefix frontend run dev
+```
+
+The API's own pages are at `http://127.0.0.1:8020/docs`. The first import downloads Docling's models. Scanned PDFs are refused for now.
 
 To rebuild the test data:
 
@@ -43,8 +59,11 @@ The last command downloads public benchmarks into `data/`. PDFs come from arXiv 
 | `engine/rag` | Search and cited answers |
 | `engine/service.py` | Joins the modules; the API and command line call it |
 | `engine/memory` | Empty until stage 4 |
+| `frontend/src` | The app: `App.tsx` joins the components in `ui.tsx`; `Pdf.tsx` draws the pages |
+| `frontend/showcase` | Every component on one page that opens by itself |
 | `eval/gold` | Synthetic gold documents and lifecycle cases |
 | `eval/stage1_gate.py` | Real end-to-end check of stage 1 |
+| `frontend/gate/marks.js` | Browser check of stage 2: the marks fall on the words |
 | `eval/trials`, `eval/results` | Phase 0 trials, and all results |
 | `scripts` | Dataset acquisition and synthetic document generator |
 | `docs/specs` | Architecture, contracts, evaluation, infrastructure |
