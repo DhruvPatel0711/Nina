@@ -1,0 +1,16 @@
+# Data: never committed (licences, size)
+/data/*
+!/data/manifest.json
+*.part
+*.tmp
+
+# Credentials and local state
+.env
+.env.*
+!.env.example
+.claude/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+/storage/

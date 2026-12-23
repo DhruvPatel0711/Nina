@@ -1,0 +1,22 @@
+# Decisions
+
+Settled 2026-12-23. When documents disagree, the newest one wins. Change a decision only by adding a dated entry that says why.
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Goal | Portfolio project, built for learning. Every design choice must be explainable in an interview. |
+| 2 | Code | Claude writes all code and explains each design decision. |
+| 3 | Root | `D:\Nina`, public GitHub repository. |
+| 4 | Phase 0 scope | Scaffold, data, four specs proven by code and small trials. No parser, RAG or memory engine. |
+| 5 | Acquisition script | One script, `scripts/acquire_datasets.py`, based on `acquire_datasets_v2.py` with fixes and tests. Python 3.12. |
+| 6 | PDFs | Download the selected papers and the distractors, one at a time, with a delay. |
+| 7 | RAG questions | Keep every valid question for the 100 selected papers, not only 150. |
+| 8 | Test material | No user-written documents or questions. Gold comes from public benchmarks and synthetic files. |
+| 9 | Specs | Architecture, data contracts, evaluation, infrastructure. Contracts are Pydantic models with tests. |
+| 10 | Parsing gold | About 20 synthetic files with known content, plus a small OmniDocBench sample. This replaces the runbook's deferral of OmniDocBench. |
+| 11 | Lifecycle and security gold | Scripted cases for deletion, changed facts, prompt injection and access isolation. Unanswerable questions are real questions whose source paper is withheld. |
+| 12 | Human check | The user marks about 50 answers as supported or unsupported in the answering phase. |
+| 13 | Private data | Version 1 uses public and synthetic data only. Routing code still blocks private data from cloud providers. |
+| 14 | Build order | After phase 0, build one thin path first: PDF in, search, cited answer out. |
+| 15 | UI | React with Vite on FastAPI, plus a showcase page, after the thin path works. |
+| 16 | Git | Commit after each stage. Datasets are never committed. |

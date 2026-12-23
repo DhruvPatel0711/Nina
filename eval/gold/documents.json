@@ -1,0 +1,3902 @@
+[
+ {
+  "file": "syn-01-pdf.pdf",
+  "kind": "pdf",
+  "origin": "synthetic",
+  "split": "dev",
+  "fields": {
+   "report_id": "NR-2003",
+   "site": "Dunfell",
+   "inspector": "Yuki Arai",
+   "inspection_date": "04/04/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Aldermoor store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 56.0,
+      "right": 539.3,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-2003 covers Dunfell. The inspector was Yuki Arai on 04/04/2025.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 84.0,
+      "right": 539.3,
+      "bottom": 96.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Ishan Rao counted the stock twice. The second count was 3.3% lower than the ledger, so filter pack orders are on hold until week 5.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 106.0,
+      "right": 539.3,
+      "bottom": 130.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Bearing set",
+      "36",
+      "43.28",
+      "1558.08"
+     ],
+     [
+      "Valve kit",
+      "13",
+      "44.22",
+      "574.86"
+     ],
+     [
+      "Drive belt",
+      "24",
+      "41.32",
+      "991.68"
+     ],
+     [
+      "Pump seal",
+      "24",
+      "68.79",
+      "1650.96"
+     ],
+     [
+      "Filter pack",
+      "20",
+      "27.59",
+      "551.80"
+     ],
+     [
+      "Relay unit",
+      "34",
+      "50.20",
+      "1706.80"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 140.0,
+      "right": 539.3,
+      "bottom": 266.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Tomas Brandt will check bay 58 at Aldermoor. The limit for that bay is 758 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 276.0,
+      "right": 539.3,
+      "bottom": 288.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-02-pdf.pdf",
+  "kind": "pdf",
+  "origin": "synthetic",
+  "split": "test",
+  "fields": {
+   "report_id": "NR-4235",
+   "site": "Aldermoor",
+   "inspector": "Tomas Brandt",
+   "inspection_date": "11/12/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Eskmouth store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 56.0,
+      "right": 539.3,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-4235 covers Aldermoor. The inspector was Tomas Brandt on 11/12/2025.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 84.0,
+      "right": 539.3,
+      "bottom": 96.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 4.5% lower than the ledger, so relay unit orders are on hold until week 36.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 106.0,
+      "right": 539.3,
+      "bottom": 130.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Bearing set",
+      "3",
+      "78.77",
+      "236.31"
+     ],
+     [
+      "Valve kit",
+      "10",
+      "41.62",
+      "416.20"
+     ],
+     [
+      "Pump seal",
+      "28",
+      "57.88",
+      "1620.64"
+     ],
+     [
+      "Hose clamp",
+      "27",
+      "63.90",
+      "1725.30"
+     ],
+     [
+      "Sensor board",
+      "25",
+      "67.36",
+      "1684.00"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 140.0,
+      "right": 539.3,
+      "bottom": 248.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Yuki Arai will check bay 15 at Eskmouth. The limit for that bay is 635 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 258.0,
+      "right": 539.3,
+      "bottom": 270.0
+     }
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Aldermoor store review",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 56.0,
+      "right": 539.3,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Tomas Brandt counted the stock twice. The second count was 4.6% lower than the ledger, so sensor board orders are on hold until week 8.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 84.0,
+      "right": 539.3,
+      "bottom": 108.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Bearing set",
+      "4",
+      "23.22",
+      "92.88"
+     ],
+     [
+      "Hose clamp",
+      "32",
+      "86.42",
+      "2765.44"
+     ],
+     [
+      "Valve kit",
+      "4",
+      "11.18",
+      "44.72"
+     ],
+     [
+      "Pump seal",
+      "14",
+      "51.21",
+      "716.94"
+     ],
+     [
+      "Sensor board",
+      "25",
+      "11.11",
+      "277.75"
+     ],
+     [
+      "Filter pack",
+      "38",
+      "3.02",
+      "114.76"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 118.0,
+      "right": 539.3,
+      "bottom": 244.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Mara Voss will check bay 7 at Aldermoor. The limit for that bay is 880 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 254.0,
+      "right": 539.3,
+      "bottom": 266.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-03-pdf.pdf",
+  "kind": "pdf",
+  "origin": "synthetic",
+  "split": "dev",
+  "fields": {
+   "report_id": "NR-2011",
+   "site": "Aldermoor",
+   "inspector": "Tomas Brandt",
+   "inspection_date": "18/10/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Harrowick store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 56.0,
+      "right": 539.3,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-2011 covers Aldermoor. The inspector was Tomas Brandt on 18/10/2025.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 84.0,
+      "right": 539.3,
+      "bottom": 96.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Ishan Rao counted the stock twice. The second count was 6.6% lower than the ledger, so valve kit orders are on hold until week 17.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 106.0,
+      "right": 539.3,
+      "bottom": 130.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "26",
+      "58.12",
+      "1511.12"
+     ],
+     [
+      "Pump seal",
+      "14",
+      "31.29",
+      "438.06"
+     ],
+     [
+      "Sensor board",
+      "6",
+      "40.08",
+      "240.48"
+     ],
+     [
+      "Drive belt",
+      "8",
+      "49.46",
+      "395.68"
+     ],
+     [
+      "Bearing set",
+      "40",
+      "6.64",
+      "265.60"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 140.0,
+      "right": 539.3,
+      "bottom": 248.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Priya Nair will check bay 18 at Harrowick. The limit for that bay is 319 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 258.0,
+      "right": 539.3,
+      "bottom": 270.0
+     }
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Dunfell store review",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 56.0,
+      "right": 539.3,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Yuki Arai counted the stock twice. The second count was 8.5% lower than the ledger, so drive belt orders are on hold until week 49.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 84.0,
+      "right": 539.3,
+      "bottom": 108.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Hose clamp",
+      "32",
+      "14.90",
+      "476.80"
+     ],
+     [
+      "Filter pack",
+      "11",
+      "71.36",
+      "784.96"
+     ],
+     [
+      "Valve kit",
+      "24",
+      "38.33",
+      "919.92"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 118.0,
+      "right": 539.3,
+      "bottom": 190.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Mara Voss will check bay 1 at Dunfell. The limit for that bay is 488 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 200.0,
+      "right": 539.3,
+      "bottom": 212.0
+     }
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 3: Eskmouth store review",
+    "locator": {
+     "kind": "page",
+     "page": 3,
+     "bbox": {
+      "left": 56.0,
+      "top": 56.0,
+      "right": 539.3,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Ishan Rao counted the stock twice. The second count was 5.7% lower than the ledger, so pump seal orders are on hold until week 10.",
+    "locator": {
+     "kind": "page",
+     "page": 3,
+     "bbox": {
+      "left": 56.0,
+      "top": 84.0,
+      "right": 539.3,
+      "bottom": 108.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Drive belt",
+      "31",
+      "6.37",
+      "197.47"
+     ],
+     [
+      "Sensor board",
+      "19",
+      "26.22",
+      "498.18"
+     ],
+     [
+      "Hose clamp",
+      "22",
+      "57.34",
+      "1261.48"
+     ],
+     [
+      "Relay unit",
+      "20",
+      "9.43",
+      "188.60"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 3,
+     "bbox": {
+      "left": 56.0,
+      "top": 118.0,
+      "right": 539.3,
+      "bottom": 208.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Lena Okafor will check bay 50 at Eskmouth. The limit for that bay is 239 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 3,
+     "bbox": {
+      "left": 56.0,
+      "top": 218.0,
+      "right": 539.3,
+      "bottom": 230.0
+     }
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 4: Harrowick store review",
+    "locator": {
+     "kind": "page",
+     "page": 4,
+     "bbox": {
+      "left": 56.0,
+      "top": 56.0,
+      "right": 539.3,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Priya Nair counted the stock twice. The second count was 9.7% lower than the ledger, so relay unit orders are on hold until week 39.",
+    "locator": {
+     "kind": "page",
+     "page": 4,
+     "bbox": {
+      "left": 56.0,
+      "top": 84.0,
+      "right": 539.3,
+      "bottom": 108.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Hose clamp",
+      "7",
+      "75.57",
+      "528.99"
+     ],
+     [
+      "Relay unit",
+      "5",
+      "37.72",
+      "188.60"
+     ],
+     [
+      "Filter pack",
+      "30",
+      "52.15",
+      "1564.50"
+     ],
+     [
+      "Drive belt",
+      "12",
+      "31.49",
+      "377.88"
+     ],
+     [
+      "Sensor board",
+      "2",
+      "79.92",
+      "159.84"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 4,
+     "bbox": {
+      "left": 56.0,
+      "top": 118.0,
+      "right": 539.3,
+      "bottom": 226.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Owen Hale will check bay 15 at Harrowick. The limit for that bay is 835 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 4,
+     "bbox": {
+      "left": 56.0,
+      "top": 236.0,
+      "right": 539.3,
+      "bottom": 248.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-04-pdf2col.pdf",
+  "kind": "pdf2col",
+  "origin": "synthetic",
+  "split": "test",
+  "fields": {
+   "report_id": "NR-3793",
+   "site": "Dunfell",
+   "inspector": "Ishan Rao",
+   "inspection_date": "19/10/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Corvane store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 56.0,
+      "right": 287.6,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-3793 covers Dunfell. The inspector was Ishan Rao on 19/10/2025.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 84.0,
+      "right": 287.6,
+      "bottom": 108.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Yuki Arai counted the stock twice. The second count was 4.2% lower than the ledger, so relay unit orders are on hold until week 2.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 118.0,
+      "right": 287.6,
+      "bottom": 154.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "30",
+      "12.13",
+      "363.90"
+     ],
+     [
+      "Valve kit",
+      "15",
+      "21.23",
+      "318.45"
+     ],
+     [
+      "Hose clamp",
+      "28",
+      "80.53",
+      "2254.84"
+     ],
+     [
+      "Sensor board",
+      "7",
+      "97.56",
+      "682.92"
+     ],
+     [
+      "Drive belt",
+      "37",
+      "16.39",
+      "606.43"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 164.0,
+      "right": 287.6,
+      "bottom": 272.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Lena Okafor will check bay 12 at Corvane. The limit for that bay is 770 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 282.0,
+      "right": 287.6,
+      "bottom": 306.0
+     }
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Brackwater store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 307.6,
+      "top": 56.0,
+      "right": 539.3,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Lena Okafor counted the stock twice. The second count was 5.4% lower than the ledger, so bearing set orders are on hold until week 45.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 307.6,
+      "top": 84.0,
+      "right": 539.3,
+      "bottom": 120.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Hose clamp",
+      "16",
+      "81.93",
+      "1310.88"
+     ],
+     [
+      "Valve kit",
+      "6",
+      "16.51",
+      "99.06"
+     ],
+     [
+      "Filter pack",
+      "27",
+      "8.49",
+      "229.23"
+     ],
+     [
+      "Pump seal",
+      "11",
+      "24.43",
+      "268.73"
+     ],
+     [
+      "Bearing set",
+      "28",
+      "66.65",
+      "1866.20"
+     ],
+     [
+      "Sensor board",
+      "9",
+      "29.25",
+      "263.25"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 307.6,
+      "top": 130.0,
+      "right": 539.3,
+      "bottom": 256.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Ishan Rao will check bay 50 at Brackwater. The limit for that bay is 544 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 307.6,
+      "top": 266.0,
+      "right": 539.3,
+      "bottom": 290.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-05-pdf2col.pdf",
+  "kind": "pdf2col",
+  "origin": "synthetic",
+  "split": "dev",
+  "fields": {
+   "report_id": "NR-5274",
+   "site": "Dunfell",
+   "inspector": "Yuki Arai",
+   "inspection_date": "17/01/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Dunfell store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 56.0,
+      "right": 287.6,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-5274 covers Dunfell. The inspector was Yuki Arai on 17/01/2025.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 84.0,
+      "right": 287.6,
+      "bottom": 108.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 1.7% lower than the ledger, so hose clamp orders are on hold until week 19.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 118.0,
+      "right": 287.6,
+      "bottom": 154.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Pump seal",
+      "7",
+      "85.81",
+      "600.67"
+     ],
+     [
+      "Valve kit",
+      "31",
+      "10.46",
+      "324.26"
+     ],
+     [
+      "Relay unit",
+      "21",
+      "50.14",
+      "1052.94"
+     ],
+     [
+      "Bearing set",
+      "29",
+      "81.88",
+      "2374.52"
+     ],
+     [
+      "Filter pack",
+      "31",
+      "13.44",
+      "416.64"
+     ],
+     [
+      "Sensor board",
+      "6",
+      "25.11",
+      "150.66"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 164.0,
+      "right": 287.6,
+      "bottom": 290.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Owen Hale will check bay 41 at Dunfell. The limit for that bay is 871 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 56.0,
+      "top": 300.0,
+      "right": 287.6,
+      "bottom": 324.0
+     }
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Glenhythe store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 307.6,
+      "top": 56.0,
+      "right": 539.3,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Ishan Rao counted the stock twice. The second count was 6.6% lower than the ledger, so pump seal orders are on hold until week 34.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 307.6,
+      "top": 84.0,
+      "right": 539.3,
+      "bottom": 120.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Bearing set",
+      "28",
+      "79.51",
+      "2226.28"
+     ],
+     [
+      "Drive belt",
+      "36",
+      "11.04",
+      "397.44"
+     ],
+     [
+      "Sensor board",
+      "34",
+      "86.74",
+      "2949.16"
+     ],
+     [
+      "Hose clamp",
+      "13",
+      "70.98",
+      "922.74"
+     ],
+     [
+      "Pump seal",
+      "39",
+      "86.64",
+      "3378.96"
+     ],
+     [
+      "Relay unit",
+      "13",
+      "15.32",
+      "199.16"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 307.6,
+      "top": 130.0,
+      "right": 539.3,
+      "bottom": 256.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Tomas Brandt will check bay 50 at Glenhythe. The limit for that bay is 571 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": {
+      "left": 307.6,
+      "top": 266.0,
+      "right": 539.3,
+      "bottom": 290.0
+     }
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 3: Brackwater store review",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 56.0,
+      "right": 287.6,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Ishan Rao counted the stock twice. The second count was 2.8% lower than the ledger, so sensor board orders are on hold until week 29.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 84.0,
+      "right": 287.6,
+      "bottom": 120.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "14",
+      "83.31",
+      "1166.34"
+     ],
+     [
+      "Drive belt",
+      "19",
+      "63.48",
+      "1206.12"
+     ],
+     [
+      "Sensor board",
+      "14",
+      "2.45",
+      "34.30"
+     ],
+     [
+      "Pump seal",
+      "36",
+      "37.05",
+      "1333.80"
+     ],
+     [
+      "Relay unit",
+      "28",
+      "66.05",
+      "1849.40"
+     ],
+     [
+      "Hose clamp",
+      "17",
+      "99.58",
+      "1692.86"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 130.0,
+      "right": 287.6,
+      "bottom": 256.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Owen Hale will check bay 50 at Brackwater. The limit for that bay is 785 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 56.0,
+      "top": 266.0,
+      "right": 287.6,
+      "bottom": 290.0
+     }
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 4: Glenhythe store review",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 307.6,
+      "top": 56.0,
+      "right": 539.3,
+      "bottom": 74.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Ishan Rao counted the stock twice. The second count was 4.8% lower than the ledger, so sensor board orders are on hold until week 3.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 307.6,
+      "top": 84.0,
+      "right": 539.3,
+      "bottom": 120.0
+     }
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Bearing set",
+      "28",
+      "6.85",
+      "191.80"
+     ],
+     [
+      "Hose clamp",
+      "30",
+      "1.35",
+      "40.50"
+     ],
+     [
+      "Pump seal",
+      "26",
+      "20.44",
+      "531.44"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 307.6,
+      "top": 130.0,
+      "right": 539.3,
+      "bottom": 202.0
+     }
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Mara Voss will check bay 16 at Glenhythe. The limit for that bay is 737 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": {
+      "left": 307.6,
+      "top": 212.0,
+      "right": 539.3,
+      "bottom": 236.0
+     }
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-06-docx.docx",
+  "kind": "docx",
+  "origin": "synthetic",
+  "split": "test",
+  "fields": {
+   "report_id": "NR-4851",
+   "site": "Corvane",
+   "inspector": "Tomas Brandt",
+   "inspection_date": "09/01/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Glenhythe store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 0
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-4851 covers Corvane. The inspector was Tomas Brandt on 09/01/2025.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Tomas Brandt counted the stock twice. The second count was 8.7% lower than the ledger, so pump seal orders are on hold until week 13.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 2
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Drive belt",
+      "19",
+      "29.16",
+      "554.04"
+     ],
+     [
+      "Bearing set",
+      "8",
+      "77.36",
+      "618.88"
+     ],
+     [
+      "Filter pack",
+      "22",
+      "24.11",
+      "530.42"
+     ],
+     [
+      "Valve kit",
+      "15",
+      "54.50",
+      "817.50"
+     ],
+     [
+      "Hose clamp",
+      "38",
+      "2.36",
+      "89.68"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 3
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Owen Hale will check bay 13 at Glenhythe. The limit for that bay is 327 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 4
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-07-docx.docx",
+  "kind": "docx",
+  "origin": "synthetic",
+  "split": "dev",
+  "fields": {
+   "report_id": "NR-5633",
+   "site": "Eskmouth",
+   "inspector": "Mara Voss",
+   "inspection_date": "27/09/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Aldermoor store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 0
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-5633 covers Eskmouth. The inspector was Mara Voss on 27/09/2025.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 1.4% lower than the ledger, so sensor board orders are on hold until week 11.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 2
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "26",
+      "74.09",
+      "1926.34"
+     ],
+     [
+      "Relay unit",
+      "25",
+      "57.17",
+      "1429.25"
+     ],
+     [
+      "Hose clamp",
+      "2",
+      "80.38",
+      "160.76"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 3
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Yuki Arai will check bay 35 at Aldermoor. The limit for that bay is 660 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 4
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Eskmouth store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 5
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Priya Nair counted the stock twice. The second count was 1.0% lower than the ledger, so valve kit orders are on hold until week 23.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 6
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Bearing set",
+      "40",
+      "63.90",
+      "2556.00"
+     ],
+     [
+      "Filter pack",
+      "35",
+      "2.30",
+      "80.50"
+     ],
+     [
+      "Drive belt",
+      "7",
+      "27.31",
+      "191.17"
+     ],
+     [
+      "Relay unit",
+      "25",
+      "69.67",
+      "1741.75"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 7
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Mara Voss will check bay 19 at Eskmouth. The limit for that bay is 537 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 8
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-08-docx.docx",
+  "kind": "docx",
+  "origin": "synthetic",
+  "split": "test",
+  "fields": {
+   "report_id": "NR-5535",
+   "site": "Brackwater",
+   "inspector": "Priya Nair",
+   "inspection_date": "16/04/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Eskmouth store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 0
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-5535 covers Brackwater. The inspector was Priya Nair on 16/04/2025.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Lena Okafor counted the stock twice. The second count was 1.0% lower than the ledger, so filter pack orders are on hold until week 43.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 2
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Valve kit",
+      "40",
+      "30.74",
+      "1229.60"
+     ],
+     [
+      "Hose clamp",
+      "18",
+      "20.82",
+      "374.76"
+     ],
+     [
+      "Pump seal",
+      "20",
+      "24.91",
+      "498.20"
+     ],
+     [
+      "Sensor board",
+      "38",
+      "69.10",
+      "2625.80"
+     ],
+     [
+      "Drive belt",
+      "4",
+      "78.11",
+      "312.44"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 3
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Priya Nair will check bay 49 at Eskmouth. The limit for that bay is 416 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 4
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Aldermoor store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 5
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 8.4% lower than the ledger, so pump seal orders are on hold until week 46.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 6
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "4",
+      "73.58",
+      "294.32"
+     ],
+     [
+      "Valve kit",
+      "10",
+      "5.01",
+      "50.10"
+     ],
+     [
+      "Sensor board",
+      "35",
+      "17.62",
+      "616.70"
+     ],
+     [
+      "Hose clamp",
+      "29",
+      "14.43",
+      "418.47"
+     ],
+     [
+      "Pump seal",
+      "28",
+      "35.84",
+      "1003.52"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 7
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Priya Nair will check bay 42 at Aldermoor. The limit for that bay is 317 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 8
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 3: Brackwater store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 9
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 3.0% lower than the ledger, so sensor board orders are on hold until week 43.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 10
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Bearing set",
+      "32",
+      "89.81",
+      "2873.92"
+     ],
+     [
+      "Hose clamp",
+      "20",
+      "79.83",
+      "1596.60"
+     ],
+     [
+      "Sensor board",
+      "30",
+      "41.05",
+      "1231.50"
+     ],
+     [
+      "Valve kit",
+      "22",
+      "9.78",
+      "215.16"
+     ],
+     [
+      "Filter pack",
+      "31",
+      "90.85",
+      "2816.35"
+     ],
+     [
+      "Relay unit",
+      "31",
+      "18.79",
+      "582.49"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 11
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Owen Hale will check bay 43 at Brackwater. The limit for that bay is 202 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 12
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-09-docx.docx",
+  "kind": "docx",
+  "origin": "synthetic",
+  "split": "dev",
+  "fields": {
+   "report_id": "NR-3663",
+   "site": "Dunfell",
+   "inspector": "Mara Voss",
+   "inspection_date": "06/03/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Glenhythe store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 0
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-3663 covers Dunfell. The inspector was Mara Voss on 06/03/2025.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Priya Nair counted the stock twice. The second count was 5.5% lower than the ledger, so sensor board orders are on hold until week 31.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 2
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Relay unit",
+      "28",
+      "20.82",
+      "582.96"
+     ],
+     [
+      "Pump seal",
+      "6",
+      "19.25",
+      "115.50"
+     ],
+     [
+      "Drive belt",
+      "16",
+      "26.45",
+      "423.20"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 3
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Ishan Rao will check bay 6 at Glenhythe. The limit for that bay is 804 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 4
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Harrowick store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 5
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Priya Nair counted the stock twice. The second count was 5.5% lower than the ledger, so filter pack orders are on hold until week 46.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 6
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Drive belt",
+      "13",
+      "36.48",
+      "474.24"
+     ],
+     [
+      "Filter pack",
+      "21",
+      "97.28",
+      "2042.88"
+     ],
+     [
+      "Valve kit",
+      "39",
+      "27.70",
+      "1080.30"
+     ],
+     [
+      "Hose clamp",
+      "28",
+      "3.44",
+      "96.32"
+     ],
+     [
+      "Sensor board",
+      "31",
+      "78.88",
+      "2445.28"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 7
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Priya Nair will check bay 30 at Harrowick. The limit for that bay is 781 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 8
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 3: Corvane store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 9
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Yuki Arai counted the stock twice. The second count was 6.8% lower than the ledger, so pump seal orders are on hold until week 43.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 10
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Drive belt",
+      "19",
+      "41.74",
+      "793.06"
+     ],
+     [
+      "Valve kit",
+      "33",
+      "3.52",
+      "116.16"
+     ],
+     [
+      "Hose clamp",
+      "23",
+      "98.79",
+      "2272.17"
+     ],
+     [
+      "Relay unit",
+      "2",
+      "86.58",
+      "173.16"
+     ],
+     [
+      "Bearing set",
+      "24",
+      "68.37",
+      "1640.88"
+     ],
+     [
+      "Sensor board",
+      "27",
+      "27.11",
+      "731.97"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 11
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Ishan Rao will check bay 18 at Corvane. The limit for that bay is 231 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 12
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 4: Harrowick store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 13
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Tomas Brandt counted the stock twice. The second count was 3.6% lower than the ledger, so valve kit orders are on hold until week 10.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 14
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Relay unit",
+      "25",
+      "94.15",
+      "2353.75"
+     ],
+     [
+      "Drive belt",
+      "23",
+      "77.01",
+      "1771.23"
+     ],
+     [
+      "Hose clamp",
+      "1",
+      "73.80",
+      "73.80"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 15
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Mara Voss will check bay 25 at Harrowick. The limit for that bay is 274 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 16
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 5: Corvane store review",
+    "locator": {
+     "kind": "paragraph",
+     "index": 17
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Owen Hale counted the stock twice. The second count was 4.9% lower than the ledger, so sensor board orders are on hold until week 17.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 18
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Sensor board",
+      "12",
+      "60.83",
+      "729.96"
+     ],
+     [
+      "Relay unit",
+      "16",
+      "5.06",
+      "80.96"
+     ],
+     [
+      "Pump seal",
+      "26",
+      "25.13",
+      "653.38"
+     ],
+     [
+      "Filter pack",
+      "36",
+      "70.33",
+      "2531.88"
+     ]
+    ],
+    "locator": {
+     "kind": "paragraph",
+     "index": 19
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Ishan Rao will check bay 52 at Corvane. The limit for that bay is 434 kg.",
+    "locator": {
+     "kind": "paragraph",
+     "index": 20
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-10-xlsx.xlsx",
+  "kind": "xlsx",
+  "origin": "synthetic",
+  "split": "test",
+  "fields": {
+   "report_id": "NR-2811",
+   "site": "Brackwater",
+   "inspector": "Tomas Brandt",
+   "inspection_date": "09/08/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Brackwater store review",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A1"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-2811 covers Brackwater. The inspector was Tomas Brandt on 09/08/2025.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A3"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Tomas Brandt counted the stock twice. The second count was 7.5% lower than the ledger, so pump seal orders are on hold until week 3.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A5"
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "23",
+      "14.19",
+      "326.37"
+     ],
+     [
+      "Drive belt",
+      "19",
+      "9.52",
+      "180.88"
+     ],
+     [
+      "Bearing set",
+      "20",
+      "50.77",
+      "1015.40"
+     ]
+    ],
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A7:D10"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Tomas Brandt will check bay 55 at Brackwater. The limit for that bay is 714 kg.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A12"
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-11-xlsx.xlsx",
+  "kind": "xlsx",
+  "origin": "synthetic",
+  "split": "dev",
+  "fields": {
+   "report_id": "NR-5048",
+   "site": "Glenhythe",
+   "inspector": "Yuki Arai",
+   "inspection_date": "28/05/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Dunfell store review",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A1"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-5048 covers Glenhythe. The inspector was Yuki Arai on 28/05/2025.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A3"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Owen Hale counted the stock twice. The second count was 2.9% lower than the ledger, so pump seal orders are on hold until week 14.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A5"
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Pump seal",
+      "17",
+      "39.16",
+      "665.72"
+     ],
+     [
+      "Drive belt",
+      "25",
+      "91.74",
+      "2293.50"
+     ],
+     [
+      "Filter pack",
+      "34",
+      "56.04",
+      "1905.36"
+     ]
+    ],
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A7:D10"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Priya Nair will check bay 3 at Dunfell. The limit for that bay is 417 kg.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A12"
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Eskmouth store review",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 2",
+     "cells": "A1"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Tomas Brandt counted the stock twice. The second count was 1.4% lower than the ledger, so sensor board orders are on hold until week 5.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 2",
+     "cells": "A3"
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Drive belt",
+      "31",
+      "62.37",
+      "1933.47"
+     ],
+     [
+      "Filter pack",
+      "12",
+      "49.55",
+      "594.60"
+     ],
+     [
+      "Relay unit",
+      "3",
+      "78.92",
+      "236.76"
+     ],
+     [
+      "Sensor board",
+      "20",
+      "10.16",
+      "203.20"
+     ]
+    ],
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 2",
+     "cells": "A5:D9"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Ishan Rao will check bay 17 at Eskmouth. The limit for that bay is 324 kg.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 2",
+     "cells": "A11"
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-12-xlsx.xlsx",
+  "kind": "xlsx",
+  "origin": "synthetic",
+  "split": "test",
+  "fields": {
+   "report_id": "NR-3091",
+   "site": "Dunfell",
+   "inspector": "Ishan Rao",
+   "inspection_date": "18/12/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Farrowby store review",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A1"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-3091 covers Dunfell. The inspector was Ishan Rao on 18/12/2025.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A3"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Priya Nair counted the stock twice. The second count was 8.5% lower than the ledger, so hose clamp orders are on hold until week 18.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A5"
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Drive belt",
+      "14",
+      "73.79",
+      "1033.06"
+     ],
+     [
+      "Filter pack",
+      "37",
+      "40.32",
+      "1491.84"
+     ],
+     [
+      "Bearing set",
+      "32",
+      "13.12",
+      "419.84"
+     ],
+     [
+      "Pump seal",
+      "3",
+      "34.71",
+      "104.13"
+     ],
+     [
+      "Hose clamp",
+      "7",
+      "7.28",
+      "50.96"
+     ]
+    ],
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A7:D12"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Mara Voss will check bay 30 at Farrowby. The limit for that bay is 245 kg.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 1",
+     "cells": "A14"
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Farrowby store review",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 2",
+     "cells": "A1"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Lena Okafor counted the stock twice. The second count was 1.8% lower than the ledger, so filter pack orders are on hold until week 28.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 2",
+     "cells": "A3"
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Hose clamp",
+      "1",
+      "14.96",
+      "14.96"
+     ],
+     [
+      "Bearing set",
+      "34",
+      "11.92",
+      "405.28"
+     ],
+     [
+      "Pump seal",
+      "26",
+      "88.07",
+      "2289.82"
+     ],
+     [
+      "Filter pack",
+      "29",
+      "35.85",
+      "1039.65"
+     ],
+     [
+      "Valve kit",
+      "13",
+      "24.35",
+      "316.55"
+     ]
+    ],
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 2",
+     "cells": "A5:D10"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Tomas Brandt will check bay 59 at Farrowby. The limit for that bay is 385 kg.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 2",
+     "cells": "A12"
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 3: Aldermoor store review",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 3",
+     "cells": "A1"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Lena Okafor counted the stock twice. The second count was 7.7% lower than the ledger, so bearing set orders are on hold until week 19.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 3",
+     "cells": "A3"
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Drive belt",
+      "22",
+      "41.79",
+      "919.38"
+     ],
+     [
+      "Sensor board",
+      "29",
+      "82.36",
+      "2388.44"
+     ],
+     [
+      "Bearing set",
+      "30",
+      "55.27",
+      "1658.10"
+     ],
+     [
+      "Pump seal",
+      "25",
+      "25.64",
+      "641.00"
+     ],
+     [
+      "Valve kit",
+      "4",
+      "10.74",
+      "42.96"
+     ],
+     [
+      "Relay unit",
+      "39",
+      "2.54",
+      "99.06"
+     ]
+    ],
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 3",
+     "cells": "A5:D11"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Mara Voss will check bay 19 at Aldermoor. The limit for that bay is 678 kg.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 3",
+     "cells": "A13"
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 4: Glenhythe store review",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 4",
+     "cells": "A1"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Owen Hale counted the stock twice. The second count was 1.2% lower than the ledger, so sensor board orders are on hold until week 39.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 4",
+     "cells": "A3"
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Sensor board",
+      "13",
+      "23.22",
+      "301.86"
+     ],
+     [
+      "Pump seal",
+      "16",
+      "56.66",
+      "906.56"
+     ],
+     [
+      "Valve kit",
+      "10",
+      "33.04",
+      "330.40"
+     ],
+     [
+      "Hose clamp",
+      "9",
+      "17.61",
+      "158.49"
+     ],
+     [
+      "Drive belt",
+      "17",
+      "8.18",
+      "139.06"
+     ]
+    ],
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 4",
+     "cells": "A5:D10"
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Mara Voss will check bay 32 at Glenhythe. The limit for that bay is 612 kg.",
+    "locator": {
+     "kind": "cell",
+     "sheet": "Section 4",
+     "cells": "A12"
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-13-pptx.pptx",
+  "kind": "pptx",
+  "origin": "synthetic",
+  "split": "dev",
+  "fields": {
+   "report_id": "NR-5281",
+   "site": "Dunfell",
+   "inspector": "Owen Hale",
+   "inspection_date": "18/11/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Harrowick store review",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-5281 covers Dunfell. The inspector was Owen Hale on 18/11/2025.",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Tomas Brandt counted the stock twice. The second count was 2.2% lower than the ledger, so hose clamp orders are on hold until week 9.",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "2",
+      "57.29",
+      "114.58"
+     ],
+     [
+      "Bearing set",
+      "18",
+      "15.84",
+      "285.12"
+     ],
+     [
+      "Drive belt",
+      "34",
+      "31.05",
+      "1055.70"
+     ],
+     [
+      "Relay unit",
+      "30",
+      "72.70",
+      "2181.00"
+     ]
+    ],
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Mara Voss will check bay 54 at Harrowick. The limit for that bay is 319 kg.",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-14-pptx.pptx",
+  "kind": "pptx",
+  "origin": "synthetic",
+  "split": "test",
+  "fields": {
+   "report_id": "NR-9514",
+   "site": "Farrowby",
+   "inspector": "Mara Voss",
+   "inspection_date": "17/04/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Corvane store review",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-9514 covers Farrowby. The inspector was Mara Voss on 17/04/2025.",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 1.7% lower than the ledger, so filter pack orders are on hold until week 3.",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Valve kit",
+      "8",
+      "32.15",
+      "257.20"
+     ],
+     [
+      "Sensor board",
+      "37",
+      "70.32",
+      "2601.84"
+     ],
+     [
+      "Pump seal",
+      "37",
+      "90.79",
+      "3359.23"
+     ],
+     [
+      "Drive belt",
+      "8",
+      "81.17",
+      "649.36"
+     ]
+    ],
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Lena Okafor will check bay 49 at Corvane. The limit for that bay is 658 kg.",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Harrowick store review",
+    "locator": {
+     "kind": "slide",
+     "slide": 2
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Ishan Rao counted the stock twice. The second count was 7.7% lower than the ledger, so relay unit orders are on hold until week 27.",
+    "locator": {
+     "kind": "slide",
+     "slide": 2
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Bearing set",
+      "37",
+      "38.77",
+      "1434.49"
+     ],
+     [
+      "Filter pack",
+      "3",
+      "69.24",
+      "207.72"
+     ],
+     [
+      "Sensor board",
+      "4",
+      "14.78",
+      "59.12"
+     ],
+     [
+      "Relay unit",
+      "32",
+      "77.93",
+      "2493.76"
+     ],
+     [
+      "Hose clamp",
+      "21",
+      "8.18",
+      "171.78"
+     ],
+     [
+      "Drive belt",
+      "23",
+      "55.81",
+      "1283.63"
+     ]
+    ],
+    "locator": {
+     "kind": "slide",
+     "slide": 2
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Tomas Brandt will check bay 45 at Harrowick. The limit for that bay is 524 kg.",
+    "locator": {
+     "kind": "slide",
+     "slide": 2
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-15-pptx.pptx",
+  "kind": "pptx",
+  "origin": "synthetic",
+  "split": "dev",
+  "fields": {
+   "report_id": "NR-9544",
+   "site": "Aldermoor",
+   "inspector": "Lena Okafor",
+   "inspection_date": "05/03/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Dunfell store review",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-9544 covers Aldermoor. The inspector was Lena Okafor on 05/03/2025.",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Tomas Brandt counted the stock twice. The second count was 9.8% lower than the ledger, so hose clamp orders are on hold until week 19.",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Drive belt",
+      "5",
+      "75.17",
+      "375.85"
+     ],
+     [
+      "Filter pack",
+      "38",
+      "58.39",
+      "2218.82"
+     ],
+     [
+      "Sensor board",
+      "33",
+      "70.59",
+      "2329.47"
+     ],
+     [
+      "Relay unit",
+      "1",
+      "93.86",
+      "93.86"
+     ],
+     [
+      "Valve kit",
+      "30",
+      "71.59",
+      "2147.70"
+     ],
+     [
+      "Hose clamp",
+      "31",
+      "13.15",
+      "407.65"
+     ]
+    ],
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Owen Hale will check bay 49 at Dunfell. The limit for that bay is 826 kg.",
+    "locator": {
+     "kind": "slide",
+     "slide": 1
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Corvane store review",
+    "locator": {
+     "kind": "slide",
+     "slide": 2
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 3.4% lower than the ledger, so filter pack orders are on hold until week 18.",
+    "locator": {
+     "kind": "slide",
+     "slide": 2
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "21",
+      "15.47",
+      "324.87"
+     ],
+     [
+      "Bearing set",
+      "15",
+      "85.35",
+      "1280.25"
+     ],
+     [
+      "Pump seal",
+      "4",
+      "33.18",
+      "132.72"
+     ],
+     [
+      "Valve kit",
+      "10",
+      "43.67",
+      "436.70"
+     ],
+     [
+      "Hose clamp",
+      "16",
+      "78.50",
+      "1256.00"
+     ]
+    ],
+    "locator": {
+     "kind": "slide",
+     "slide": 2
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Owen Hale will check bay 18 at Corvane. The limit for that bay is 525 kg.",
+    "locator": {
+     "kind": "slide",
+     "slide": 2
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 3: Farrowby store review",
+    "locator": {
+     "kind": "slide",
+     "slide": 3
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Tomas Brandt counted the stock twice. The second count was 9.2% lower than the ledger, so pump seal orders are on hold until week 47.",
+    "locator": {
+     "kind": "slide",
+     "slide": 3
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "25",
+      "36.49",
+      "912.25"
+     ],
+     [
+      "Relay unit",
+      "40",
+      "20.00",
+      "800.00"
+     ],
+     [
+      "Drive belt",
+      "31",
+      "71.59",
+      "2219.29"
+     ]
+    ],
+    "locator": {
+     "kind": "slide",
+     "slide": 3
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Ishan Rao will check bay 14 at Farrowby. The limit for that bay is 510 kg.",
+    "locator": {
+     "kind": "slide",
+     "slide": 3
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 4: Harrowick store review",
+    "locator": {
+     "kind": "slide",
+     "slide": 4
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 8.4% lower than the ledger, so bearing set orders are on hold until week 44.",
+    "locator": {
+     "kind": "slide",
+     "slide": 4
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Sensor board",
+      "25",
+      "94.44",
+      "2361.00"
+     ],
+     [
+      "Filter pack",
+      "35",
+      "54.36",
+      "1902.60"
+     ],
+     [
+      "Valve kit",
+      "19",
+      "39.66",
+      "753.54"
+     ],
+     [
+      "Relay unit",
+      "9",
+      "22.99",
+      "206.91"
+     ],
+     [
+      "Hose clamp",
+      "40",
+      "82.47",
+      "3298.80"
+     ],
+     [
+      "Pump seal",
+      "29",
+      "76.28",
+      "2212.12"
+     ]
+    ],
+    "locator": {
+     "kind": "slide",
+     "slide": 4
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Ishan Rao will check bay 31 at Harrowick. The limit for that bay is 463 kg.",
+    "locator": {
+     "kind": "slide",
+     "slide": 4
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-16-scan1.pdf",
+  "kind": "scan1",
+  "origin": "synthetic",
+  "split": "test",
+  "fields": {
+   "report_id": "NR-4439",
+   "site": "Eskmouth",
+   "inspector": "Tomas Brandt",
+   "inspection_date": "12/04/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Corvane store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-4439 covers Eskmouth. The inspector was Tomas Brandt on 12/04/2025.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 8.5% lower than the ledger, so hose clamp orders are on hold until week 27.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Relay unit",
+      "38",
+      "57.58",
+      "2188.04"
+     ],
+     [
+      "Hose clamp",
+      "38",
+      "21.01",
+      "798.38"
+     ],
+     [
+      "Pump seal",
+      "37",
+      "68.44",
+      "2532.28"
+     ],
+     [
+      "Sensor board",
+      "37",
+      "3.29",
+      "121.73"
+     ],
+     [
+      "Filter pack",
+      "40",
+      "29.10",
+      "1164.00"
+     ],
+     [
+      "Drive belt",
+      "31",
+      "28.10",
+      "871.10"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Lena Okafor will check bay 47 at Corvane. The limit for that bay is 374 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-17-scan1.pdf",
+  "kind": "scan1",
+  "origin": "synthetic",
+  "split": "dev",
+  "fields": {
+   "report_id": "NR-9534",
+   "site": "Corvane",
+   "inspector": "Owen Hale",
+   "inspection_date": "20/04/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Glenhythe store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-9534 covers Corvane. The inspector was Owen Hale on 20/04/2025.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 6.0% lower than the ledger, so hose clamp orders are on hold until week 38.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Bearing set",
+      "27",
+      "55.81",
+      "1506.87"
+     ],
+     [
+      "Valve kit",
+      "19",
+      "75.45",
+      "1433.55"
+     ],
+     [
+      "Hose clamp",
+      "39",
+      "84.52",
+      "3296.28"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Mara Voss will check bay 7 at Glenhythe. The limit for that bay is 447 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Dunfell store review",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Tomas Brandt counted the stock twice. The second count was 1.5% lower than the ledger, so bearing set orders are on hold until week 14.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "11",
+      "91.45",
+      "1005.95"
+     ],
+     [
+      "Hose clamp",
+      "26",
+      "5.15",
+      "133.90"
+     ],
+     [
+      "Relay unit",
+      "2",
+      "87.47",
+      "174.94"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Ishan Rao will check bay 46 at Dunfell. The limit for that bay is 404 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": null
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-18-scan2.pdf",
+  "kind": "scan2",
+  "origin": "synthetic",
+  "split": "test",
+  "fields": {
+   "report_id": "NR-8330",
+   "site": "Dunfell",
+   "inspector": "Priya Nair",
+   "inspection_date": "14/05/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Farrowby store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-8330 covers Dunfell. The inspector was Priya Nair on 14/05/2025.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 2.5% lower than the ledger, so pump seal orders are on hold until week 23.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Valve kit",
+      "35",
+      "89.73",
+      "3140.55"
+     ],
+     [
+      "Hose clamp",
+      "30",
+      "96.78",
+      "2903.40"
+     ],
+     [
+      "Drive belt",
+      "17",
+      "72.44",
+      "1231.48"
+     ],
+     [
+      "Pump seal",
+      "37",
+      "23.97",
+      "886.89"
+     ],
+     [
+      "Relay unit",
+      "20",
+      "17.25",
+      "345.00"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Tomas Brandt will check bay 12 at Farrowby. The limit for that bay is 604 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "heading",
+    "text": "Section 2: Farrowby store review",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Mara Voss counted the stock twice. The second count was 2.3% lower than the ledger, so sensor board orders are on hold until week 16.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Valve kit",
+      "13",
+      "10.02",
+      "130.26"
+     ],
+     [
+      "Bearing set",
+      "39",
+      "41.07",
+      "1601.73"
+     ],
+     [
+      "Filter pack",
+      "15",
+      "85.80",
+      "1287.00"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Lena Okafor will check bay 9 at Farrowby. The limit for that bay is 407 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 2,
+     "bbox": null
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-19-scan3.pdf",
+  "kind": "scan3",
+  "origin": "synthetic",
+  "split": "dev",
+  "fields": {
+   "report_id": "NR-3255",
+   "site": "Corvane",
+   "inspector": "Priya Nair",
+   "inspection_date": "24/03/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Eskmouth store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-3255 covers Corvane. The inspector was Priya Nair on 24/03/2025.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Yuki Arai counted the stock twice. The second count was 2.9% lower than the ledger, so filter pack orders are on hold until week 24.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Relay unit",
+      "8",
+      "22.48",
+      "179.84"
+     ],
+     [
+      "Hose clamp",
+      "6",
+      "75.31",
+      "451.86"
+     ],
+     [
+      "Filter pack",
+      "28",
+      "33.39",
+      "934.92"
+     ],
+     [
+      "Drive belt",
+      "9",
+      "3.18",
+      "28.62"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Priya Nair will check bay 42 at Eskmouth. The limit for that bay is 581 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   }
+  ]
+ },
+ {
+  "file": "syn-20-photo3.jpg",
+  "kind": "photo3",
+  "origin": "synthetic",
+  "split": "test",
+  "fields": {
+   "report_id": "NR-8590",
+   "site": "Corvane",
+   "inspector": "Lena Okafor",
+   "inspection_date": "23/10/2025"
+  },
+  "blocks": [
+   {
+    "kind": "heading",
+    "text": "Section 1: Aldermoor store review",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Report NR-8590 covers Corvane. The inspector was Lena Okafor on 23/10/2025.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Yuki Arai counted the stock twice. The second count was 1.8% lower than the ledger, so bearing set orders are on hold until week 7.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "table",
+    "text": "",
+    "table": [
+     [
+      "Item",
+      "Quantity",
+      "Unit price",
+      "Total"
+     ],
+     [
+      "Filter pack",
+      "8",
+      "88.53",
+      "708.24"
+     ],
+     [
+      "Valve kit",
+      "39",
+      "9.35",
+      "364.65"
+     ],
+     [
+      "Sensor board",
+      "5",
+      "10.57",
+      "52.85"
+     ],
+     [
+      "Drive belt",
+      "13",
+      "14.45",
+      "187.85"
+     ],
+     [
+      "Relay unit",
+      "39",
+      "18.33",
+      "714.87"
+     ]
+    ],
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   },
+   {
+    "kind": "text",
+    "text": "Next visit: Lena Okafor will check bay 35 at Aldermoor. The limit for that bay is 866 kg.",
+    "locator": {
+     "kind": "page",
+     "page": 1,
+     "bbox": null
+    }
+   }
+  ]
+ }
+]
