@@ -103,8 +103,8 @@ class ModelClient:
             r = self.http.post(path, json={**self.extra, **body})
         except httpx.HTTPError as ex:
             raise ModelError(f"{self.name} did not answer ({type(ex).__name__}). {self.hint}") from ex
-        if r.status_code == 429:
-            raise Busy(f"{self.name} limit reached: {r.text[:300]}", r.headers.get("retry-after"))
+        if r.status_code in (429, 503):  # 503: overloaded. Gemini did this for 9 of 100 questions.
+            raise Busy(f"{self.name} is busy or its limit is reached: {r.text[:300]}", r.headers.get("retry-after"))
         if r.status_code != 200:
             raise ModelError(f"{self.name} returned {r.status_code}: {r.text[:300]}")
         reply, seconds = r.json(), time.perf_counter() - start

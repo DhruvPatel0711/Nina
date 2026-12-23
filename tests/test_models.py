@@ -62,6 +62,11 @@ def test_cloud_answers_public_data_only_and_embeds_nothing(monkeypatch):
     assert m.chat("s", "u", {}, DataClass.PUBLIC) == {"a": 1} and (m.calls[0].tokens_in, m.calls[0].tokens_out) == (9, 4)
 
 
+def test_an_overloaded_provider_counts_as_busy_so_the_run_waits(monkeypatch):
+    with pytest.raises(Busy):
+        cloud(monkeypatch, lambda r: httpx.Response(503, text="overloaded")).chat("s", "u", {}, DataClass.PUBLIC)
+
+
 def test_cloud_limit_says_how_long_to_wait(monkeypatch):
     with pytest.raises(Busy) as ex:
         cloud(monkeypatch, lambda r: httpx.Response(429, headers={"retry-after": "7.5"}, text="slow down")).chat("s", "u", {}, DataClass.PUBLIC)
