@@ -13,7 +13,10 @@ LADDER = [("vector", None, "Search by meaning"), ("words", "vector", "Search by 
           ("hybrid-qwen3", "hybrid", "Embedding model qwen3-embedding:0.6b"), ("hybrid-gemma", "hybrid", "Embedding model embeddinggemma")]
 
 # Set by hand after reading the numbers, and explained in docs/DECISIONS.md. A run without a decision shows as open.
-DECISIONS: dict[str, tuple[str, str]] = {"vector": ("start", "the search of stages 1 and 2")}
+DECISIONS: dict[str, tuple[str, str]] = {"vector": ("start", "the search of stages 1 and 2"),
+             "words": ("dropped", "good, but weaker than both together"),
+             "hybrid": ("kept", "better than either search alone"),
+             "hybrid-context": ("dropped", "the interval includes zero")}
 LIMITS = [
     "The questions were written from these papers by a language model, so they repeat the papers' words. That helps word search.",
     "Questions that common search models could not find were removed by the benchmark's makers. All scores here are flattering.",

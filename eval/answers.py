@@ -53,6 +53,8 @@ def run(name: str) -> None:
             print(name, "stopped by a limit:", ex)
             break
         except ModelError as ex:
+            if not scores:  # The very first call failed: a wrong key or model name, so every other call would fail too.
+                raise
             scores[q] = {"kind": kind, "error": str(ex)[:80]}
             continue
         call = models.calls[-1]
@@ -68,14 +70,15 @@ def run(name: str) -> None:
 
 
 def _patient(models: ModelClient, context):
-    """Wait for limits that end within two minutes."""
+    """Wait for limits that end within two minutes. Without a stated time, wait a minute: most limits count by the minute."""
     for _ in range(5):
         try:
             return rag.answer(models, context)
         except Busy as ex:
-            if ex.wait is None or ex.wait > 120:
+            wait = 60 if ex.wait is None else ex.wait
+            if wait > 120:
                 raise
-            time.sleep(ex.wait + 1)
+            time.sleep(wait + 1)
     return rag.answer(models, context)
 
 

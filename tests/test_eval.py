@@ -68,3 +68,21 @@ def test_marking_form_shares_models_equally_hides_them_and_escapes_paper_text():
     page = form(items, answers)
     assert page.count("<article") == 10 and "model-one" not in page and "not shown" not in page
     assert "<script>x" not in page and "&lt;script&gt;x" in page
+
+
+def test_a_limit_without_a_stated_time_waits_a_minute_and_a_long_one_stops(monkeypatch):
+    from engine.core.models import Busy
+    from eval import answers
+    slept, replies = [], [Busy("slow down", None), "answered"]
+
+    def reply(models, context):
+        r = replies.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+    monkeypatch.setattr(answers.time, "sleep", slept.append)
+    monkeypatch.setattr(answers.rag, "answer", reply)
+    assert answers._patient(None, None) == "answered" and slept == [61]
+    replies[:] = [Busy("come back tomorrow", "3600")]
+    with pytest.raises(Busy):
+        answers._patient(None, None)
