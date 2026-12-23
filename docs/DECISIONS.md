@@ -20,3 +20,5 @@ Settled 2026-12-23. When documents disagree, the newest one wins. Change a decis
 | 14 | Build order | After phase 0, build one thin path first: PDF in, search, cited answer out. |
 | 15 | UI | React with Vite on FastAPI, plus a showcase page, after the thin path works. |
 | 16 | Git | Commit after each stage. Datasets are never committed. |
+| 17 | Vector store | sqlite-vec (2026-12-23). Qdrant local mode blocks a second process. See spec 4. |
+| 18 | First parser | Docling on CPU with ONNX OCR (2026-12-23). See spec 4. |

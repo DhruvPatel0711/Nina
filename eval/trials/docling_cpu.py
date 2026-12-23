@@ -15,7 +15,7 @@ os.environ.setdefault("HF_HOME", str(ROOT / "data/.cache/huggingface"))
 
 from docling.datamodel.accelerator_options import AcceleratorOptions  # noqa: E402
 from docling.datamodel.base_models import InputFormat  # noqa: E402
-from docling.datamodel.pipeline_options import PdfPipelineOptions  # noqa: E402
+from docling.datamodel.pipeline_options import PdfPipelineOptions, RapidOcrOptions  # noqa: E402
 from docling.document_converter import DocumentConverter, ImageFormatOption, PdfFormatOption  # noqa: E402
 
 RESULT = ROOT / "eval/results/phase0_docling_cpu.json"
@@ -50,12 +50,14 @@ def score(record: dict, doc) -> dict:
 
 
 def main():
-    options = PdfPipelineOptions(accelerator_options=AcceleratorOptions(device="cpu", num_threads=8), do_ocr=True)
+    # ONNX, because RapidOCR's PyTorch weights are old pickle files that torch rightly refuses to load.
+    options = PdfPipelineOptions(accelerator_options=AcceleratorOptions(device="cpu", num_threads=8), do_ocr=True,
+                                 ocr_options=RapidOcrOptions(backend="onnxruntime"))
     converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options),
                                                   InputFormat.IMAGE: ImageFormatOption(pipeline_options=options)})
     gold = [r for r in json.loads((ROOT / "eval/gold/documents.json").read_text(encoding="utf-8")) if r["split"] == "dev"]
     converter.convert(ROOT / "data/synthetic" / next(r["file"] for r in gold if r["kind"] == "pdf"))  # Load models first.
-    out = {"docling": version("docling"), "device": "cpu", "threads": 8, "split": "dev", "files": []}
+    out = {"docling": version("docling"), "ocr": "rapidocr, onnxruntime", "device": "cpu", "threads": 8, "split": "dev", "files": []}
     for r in gold:
         t = time.perf_counter()
         try:

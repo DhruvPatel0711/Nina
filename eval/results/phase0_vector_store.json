@@ -1,0 +1,36 @@
+{
+ "setup": {
+  "vectors": 20000,
+  "dimensions": 768,
+  "queries": 40,
+  "owners": 10,
+  "data": "random unit vectors"
+ },
+ "sqlite-vec": {
+  "version": "0.1.9",
+  "insert_seconds": 5.68,
+  "recall_at_10": 1.0,
+  "other_owner_results": 0,
+  "query_ms_median": 59.4,
+  "query_ms_max": 63.3,
+  "second_process_can_read_while_open": true,
+  "reopen_and_query_seconds": 0.06,
+  "deleted_items_returned_after_reopen": 0,
+  "results_after_delete": 10,
+  "disk_mb": 63.7
+ },
+ "qdrant-local": {
+  "version": "1.21.0",
+  "insert_seconds": 212.14,
+  "recall_at_10": 1.0,
+  "other_owner_results": 0,
+  "query_ms_median": 238.1,
+  "query_ms_max": 277.4,
+  "second_process_can_read_while_open": false,
+  "second_process_error": "RuntimeError",
+  "reopen_and_query_seconds": 2.17,
+  "deleted_items_returned_after_reopen": 0,
+  "results_after_delete": 10,
+  "disk_mb": 164.7
+ }
+}

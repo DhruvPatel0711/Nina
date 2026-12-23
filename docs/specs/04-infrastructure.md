@@ -1,0 +1,88 @@
+# Spec 4: Infrastructure
+
+## Machine
+
+| Part | Available | Use |
+|---|---|---|
+| GPU | RTX 3050 Laptop, 4 GB | Embeddings, reranker or one small quantized model at a time |
+| CPU, memory | i7-12650H, 16 GB | Parsing, search, API |
+| Disk | Data and model caches on `D:` | `C:` has little space left |
+
+Python 3.12 is pinned. `uv.lock` fixes every package version. Large packages sit in optional groups (`docling`, `vectors`).
+
+## Providers and privacy
+
+`engine/core/routing.py` decides who may receive data, and tests cover it.
+
+| Data | Local (Ollama) | Groq, Gemini, Kaggle, Colab |
+|---|---|---|
+| Public, synthetic | Yes | Yes |
+| Private | Yes | No, raises an error |
+| Unknown provider | | No, raises an error |
+
+One private item makes the whole context private. Version 1 holds public and synthetic data only; the rule exists so that adding private data later is safe. Every model call must go through one client that calls `check_provider` first.
+
+Keys come from environment variables. They are never logged, saved in results or committed.
+
+## Storage
+
+- **SQLite** holds records, jobs and full-text search. It uses WAL mode so the API can read while a worker writes.
+- **Files** are stored once, by hash. Parsed output is stored by file hash and parser version.
+- **Vectors:** sqlite-vec, chosen by the trial below.
+
+## Jobs
+
+Stages are parse, chunk, embed, index. Each stage saves its result under a key made of the file hash, stage and component version. A rerun skips finished stages, so an interrupted import continues where it stopped. Cancelling takes effect between stages.
+
+## Cache for model calls
+
+The key is a hash of provider, model ID, task, prompt version, schema version, input and generation settings. Private inputs are not cached. Evaluations read the cache first, so a rate limit pauses a run and does not lose it.
+
+## Recovery
+
+A backup is a SQLite online backup plus the file store. The restore test must rebuild an empty install and return the same search results. Both are built with the thin path.
+
+## Trial results, 2026-12-23
+
+### Vector store: sqlite-vec
+
+20,000 random vectors of 768 dimensions, 10 owners, 40 queries. The PDF downloads were running at the same time, so treat the times as approximate.
+
+| | sqlite-vec 0.1.9 | Qdrant local 1.21.0 |
+|---|---|---|
+| Recall@10 | 100% | 100% |
+| Median query | 59 ms | 238 ms |
+| Insert all | 6 s | 212 s |
+| Second process can read while open | Yes | **No** |
+| Results belonging to another owner | 0 | 0 |
+| Deleted items returned after reopening | 0 | 0 |
+
+**Choice: sqlite-vec.** The API, worker and MCP server are separate processes, and Qdrant's local mode locks its folder. Vectors also live in the same file as the text and access rules, so one transaction can delete all of them. Both stores compare every vector here, so equal recall says nothing about quality.
+
+**Limits:** search time grows with the number of vectors, and sqlite-vec has not reached version 1. Keep it behind an interface. Run Qdrant as a server if the median passes 200 ms.
+
+### Parser: Docling on CPU
+
+Docling 2.159.1, 8 threads, dev half of the synthetic documents. The first run also downloads its models.
+
+| File | Seconds | Words found | Table cells right | Has locations |
+|---|---:|---:|---:|---|
+| `syn-01-pdf.pdf` | 3.8 | 100% | 100% | Yes |
+| `syn-03-pdf.pdf` | 14.1 | 100% | 100% | Yes |
+| `syn-05-pdf2col.pdf` | 5.9 | 100% | 100% | Yes |
+| `syn-07-docx.docx` | 0.0 | 100% | 100% | **No** |
+| `syn-09-docx.docx` | 0.0 | 100% | 100% | **No** |
+| `syn-11-xlsx.xlsx` | 0.0 | 100% | 100% | Yes |
+| `syn-13-pptx.pptx` | 0.0 | 100% | 100% | Yes |
+| `syn-15-pptx.pptx` | 0.0 | 100% | 100% | Yes |
+| `syn-17-scan1.pdf` | 6.6 | 94% | 100% | Yes |
+| `syn-19-scan3.pdf` | 3.7 | 95% | 75% | Yes |
+
+**Choice: Docling for the thin path.** It handled every format and stays fast enough without a GPU.
+
+- **Word files have no locations.** The adapter must number paragraphs itself.
+- **Poor scans lose table cells.** One of the reasons to test a stronger parser on Kaggle later.
+- **OCR uses ONNX models.** RapidOCR's PyTorch weights are old pickle files, which can run code when loaded. PyTorch refuses them, and that check stays on.
+- These files are simple. The score on real pages comes from the OmniDocBench sample in phase 1. PaddleOCR-VL and MinerU on Kaggle were not tried in phase 0.
+
+Raw numbers are in `eval/results/`. Rerun with `uv sync --group docling --group vectors`, then `uv run python -m eval.trials.vector_store` or `eval.trials.docling_cpu`.

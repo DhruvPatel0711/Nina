@@ -1391,6 +1391,16 @@ def generate_report(root: Path, m: dict[str, Any], errors: list[str]) -> Path:
         limitations_pre.append("LoCoMo split does not include all ten expected conversations; inspect the source schema.")
     if "agent_memory_companion" in datasets:
         limitations_pre.append("Legacy agent_memory_companion metadata exists from an earlier run; it is outside the five-source v2 scope and was left untouched.")
+    if long_summary:
+        limitations_pre.append(f"LongMemEval: {long_summary['sessions_shared_by_dev_and_test']} filler sessions appear in both dev and test. Evidence sessions do not.")
+    small = [c for c, d in mab_summary.get("competencies", {}).items() if d["diagnostic_only"]]
+    if small:
+        limitations_pre.append("MemoryAgentBench: fewer than 10 independent contexts, so diagnostic only: " + ", ".join(small) + ". Some rows reuse LongMemEval questions.")
+    if loc:
+        limitations_pre.append("LoCoMo: ten conversations, so only two in test. Results cannot support strong claims.")
+    if v:
+        limitations_pre.append(f"Vectara: the test split has {v['counts']['test_documents']} papers. Withheld-source questions are not proven unanswerable.")
+    limitations_pre += [f"{k}: {n}" for k, e in datasets.items() for n in e.get("license_notes", [])]
     status = "BLOCKED" if errors else ("PASS WITH LIMITATIONS" if limitations_pre else "PASS")
     lines = [
         "# Dataset Acquisition Report", "",
@@ -1410,7 +1420,7 @@ def generate_report(root: Path, m: dict[str, Any], errors: list[str]) -> Path:
         f"- pyarrow: {package_version('pyarrow')}.",
         f"- Free disk at report time: {disk.free:,} bytes.",
         f"- HF authentication: {'configured (token value not recorded)' if os.environ.get('HF_TOKEN') else 'public/unauthenticated'}.",
-        f"- Git status: `{git_status(root)}`.", f"- Git ignore: {'PASS' if git_ignore_ok and not git_ignore_msg.startswith('SKIPPED') else 'SKIPPED' if git_ignore_ok else 'FAIL'} — {git_ignore_msg}.",
+        f"- Changed files in Git: {len([x for x in git_status(root).splitlines() if x != 'clean'])}.", f"- Git ignore: {'PASS' if git_ignore_ok and not git_ignore_msg.startswith('SKIPPED') else 'SKIPPED' if git_ignore_ok else 'FAIL'} — {git_ignore_msg}.",
         "", "## 3. Source inspection", "",
         "| Dataset | Repository / revision | Licence | Files inspected | Notes |",
         "|---|---|---|---:|---|",
