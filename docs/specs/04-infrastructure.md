@@ -36,7 +36,7 @@ Stages are parse, chunk, embed, index. Each stage saves its result under a key m
 
 ## Cache for model calls
 
-Not built yet (stage 3). The key is a hash of provider, model ID, task, prompt version, schema version, input and generation settings. Private inputs are not cached. Evaluations read the cache first, so a rate limit pauses a run and does not lose it.
+The key is a hash of the provider, the model's own version, the address called and the whole request, so a changed prompt, schema or setting is a new key. Each entry keeps the first call's time and tokens, so a cached run still reports what the call cost. Private inputs are never cached, so the app itself uses no cache. Evaluations read it first, so a rate limit pauses a run and does not lose it.
 
 ## Recovery
 

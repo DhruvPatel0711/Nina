@@ -21,14 +21,14 @@ RUNGS = {
     "vector": (NOMIC, False, Plan()),
     "words": (NOMIC, False, Plan(vector=False, words=True)),
     "hybrid": (NOMIC, False, Plan(words=True)),
+    # Hybrid won, so everything below is added to it.
     "hybrid-rerank": (NOMIC, False, Plan(words=True, rerank=True)),
-    "vector-rerank": (NOMIC, False, Plan(rerank=True)),
-    "words-rerank": (NOMIC, False, Plan(vector=False, words=True, rerank=True)),
-    "vector-context": (NOMIC, True, Plan()),
     "hybrid-context": (NOMIC, True, Plan(words=True)),
     "hybrid-rewrite": (NOMIC, False, Plan(words=True, rewrite=True)),
     "vector-qwen3": (QWEN, False, Plan()),
+    "hybrid-qwen3": (QWEN, False, Plan(words=True)),
     "vector-gemma": (GEMMA, False, Plan()),
+    "hybrid-gemma": (GEMMA, False, Plan(words=True)),
 }
 MEASURES = ("section@5", "paper@5", "section_mrr")
 

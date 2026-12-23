@@ -7,11 +7,10 @@ from eval.corpus import questions
 from eval.runs import RESULTS, load, sham
 
 # (run, the configuration it is compared with, what it adds). The order is the ladder of docs/specs/03-evaluation.md.
-LADDER = [("vector", None, "Search by meaning"), ("words", "vector", "Search by words (BM25) instead"), ("hybrid", "vector", "Meaning and words together"),
-          ("vector-rerank", "vector", "Rerank the first 30"), ("hybrid-rerank", "vector", "Meaning and words, reranked"),
-          ("vector-context", "vector", "Paper title before each passage"), ("hybrid-context", "vector", "Title, meaning and words"),
-          ("vector-rewrite", "vector", "Two reworded questions"),
-          ("vector-qwen3", "vector", "qwen3-embedding:0.6b"), ("vector-gemma", "vector", "embeddinggemma")]
+LADDER = [("vector", None, "Search by meaning"), ("words", "vector", "Search by words (BM25)"), ("hybrid", "vector", "Meaning and words together"),
+          ("hybrid-rerank", "hybrid", "Then rerank the first 30"), ("hybrid-context", "hybrid", "Paper title before each passage"),
+          ("hybrid-rewrite", "hybrid", "Two reworded questions as well"),
+          ("hybrid-qwen3", "hybrid", "Embedding model qwen3-embedding:0.6b"), ("hybrid-gemma", "hybrid", "Embedding model embeddinggemma")]
 
 # Set by hand after reading the numbers, and explained in docs/DECISIONS.md. A run without a decision shows as open.
 DECISIONS: dict[str, tuple[str, str]] = {"vector": ("start", "the search of stages 1 and 2")}

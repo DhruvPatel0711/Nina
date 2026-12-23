@@ -57,3 +57,14 @@ def test_cache_returns_the_first_reply_and_its_cost_but_never_keeps_private_inpu
     b.chat("s", "secret", {}, DataClass.PRIVATE)
     b.chat("s", "secret", {}, DataClass.PRIVATE)
     assert len(sent) == 4 and b"secret" not in (tmp_path / "calls.db").read_bytes()
+
+
+def test_marking_form_shares_models_equally_hides_them_and_escapes_paper_text():
+    from eval.marking import choose, form
+    row = {"question": "Why <b>?", "answer": "Because.", "cited": [2], "passages": ["not shown", "<script>x</script>"]}
+    answers = {"model-one": {f"q{n}": row for n in range(9)}, "model-two": {f"q{n}": row for n in range(9)} | {"refused": row | {"answer": "", "cited": []}}}
+    items = choose(answers, 10)
+    assert sorted(m for m, _ in items) == ["model-one"] * 5 + ["model-two"] * 5 and "refused" not in [q for _, q in items]
+    page = form(items, answers)
+    assert page.count("<article") == 10 and "model-one" not in page and "not shown" not in page
+    assert "<script>x" not in page and "&lt;script&gt;x" in page

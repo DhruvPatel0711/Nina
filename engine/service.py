@@ -17,7 +17,7 @@ from engine.rag.search import Plan, Step, search
 
 STORAGE = Path(__file__).parents[1] / "storage"
 MAX_BYTES = 100_000_000
-PLAN = Plan()  # The steps that earned their place: docs/DECISIONS.md.
+PLAN = Plan(words=True)  # Measured in stage 3: docs/DECISIONS.md, eval/results/stage3.
 CHUNKS = TypeAdapter(list[Chunk])
 
 
