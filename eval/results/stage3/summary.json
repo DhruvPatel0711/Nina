@@ -1,0 +1,534 @@
+{
+ "split": "dev",
+ "questions": 702,
+ "papers": 80,
+ "search": [
+  {
+   "run": "vector",
+   "label": "Search by meaning",
+   "embed_model": "nomic-embed-text",
+   "against": null,
+   "decision": "start",
+   "why": "the search of stages 1 and 2",
+   "section@5": {
+    "mean": 0.8875,
+    "low": 0.8629,
+    "high": 0.9116,
+    "papers": 80,
+    "questions": 702
+   },
+   "paper@5": {
+    "mean": 0.9943,
+    "low": 0.9885,
+    "high": 0.9986,
+    "papers": 80,
+    "questions": 702
+   },
+   "section_mrr": {
+    "mean": 0.763,
+    "low": 0.7409,
+    "high": 0.7846,
+    "papers": 80,
+    "questions": 702
+   },
+   "seconds": 0.2,
+   "gain": null
+  },
+  {
+   "run": "words",
+   "label": "Search by words (BM25)",
+   "embed_model": "nomic-embed-text",
+   "against": "vector",
+   "decision": "dropped",
+   "why": "good, but weaker than both together",
+   "section@5": {
+    "mean": 0.9117,
+    "low": 0.8914,
+    "high": 0.9311,
+    "papers": 80,
+    "questions": 702
+   },
+   "paper@5": {
+    "mean": 0.9915,
+    "low": 0.9842,
+    "high": 0.9972,
+    "papers": 80,
+    "questions": 702
+   },
+   "section_mrr": {
+    "mean": 0.787,
+    "low": 0.7613,
+    "high": 0.8126,
+    "papers": 80,
+    "questions": 702
+   },
+   "seconds": 0.091,
+   "gain": {
+    "section@5": {
+     "mean": 0.0242,
+     "low": 0.0014,
+     "high": 0.0467,
+     "papers": 80,
+     "questions": 702,
+     "keep": true,
+     "better": 46,
+     "worse": 29
+    },
+    "paper@5": {
+     "mean": -0.0028,
+     "low": -0.0112,
+     "high": 0.0045,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 3,
+     "worse": 5
+    },
+    "section_mrr": {
+     "mean": 0.024,
+     "low": -0.0026,
+     "high": 0.0497,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 157,
+     "worse": 132
+    }
+   }
+  },
+  {
+   "run": "hybrid",
+   "label": "Meaning and words together",
+   "embed_model": "nomic-embed-text",
+   "against": "vector",
+   "decision": "kept",
+   "why": "better than either search alone",
+   "section@5": {
+    "mean": 0.9288,
+    "low": 0.909,
+    "high": 0.9467,
+    "papers": 80,
+    "questions": 702
+   },
+   "paper@5": {
+    "mean": 0.9986,
+    "low": 0.9956,
+    "high": 1.0,
+    "papers": 80,
+    "questions": 702
+   },
+   "section_mrr": {
+    "mean": 0.8047,
+    "low": 0.7834,
+    "high": 0.8259,
+    "papers": 80,
+    "questions": 702
+   },
+   "seconds": 0.514,
+   "gain": {
+    "section@5": {
+     "mean": 0.0413,
+     "low": 0.0241,
+     "high": 0.0591,
+     "papers": 80,
+     "questions": 702,
+     "keep": true,
+     "better": 36,
+     "worse": 7
+    },
+    "paper@5": {
+     "mean": 0.0043,
+     "low": 0.0,
+     "high": 0.0098,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 3,
+     "worse": 0
+    },
+    "section_mrr": {
+     "mean": 0.0417,
+     "low": 0.0275,
+     "high": 0.0558,
+     "papers": 80,
+     "questions": 702,
+     "keep": true,
+     "better": 153,
+     "worse": 51
+    }
+   }
+  },
+  {
+   "run": "hybrid-context",
+   "label": "Paper title before each passage",
+   "embed_model": "nomic-embed-text",
+   "against": "hybrid",
+   "decision": "dropped",
+   "why": "the interval includes zero",
+   "section@5": {
+    "mean": 0.9402,
+    "low": 0.9201,
+    "high": 0.9595,
+    "papers": 80,
+    "questions": 702
+   },
+   "paper@5": {
+    "mean": 0.9943,
+    "low": 0.9867,
+    "high": 1.0,
+    "papers": 80,
+    "questions": 702
+   },
+   "section_mrr": {
+    "mean": 0.8105,
+    "low": 0.792,
+    "high": 0.8294,
+    "papers": 80,
+    "questions": 702
+   },
+   "seconds": 0.304,
+   "gain": {
+    "section@5": {
+     "mean": 0.0114,
+     "low": -0.0014,
+     "high": 0.0245,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 17,
+     "worse": 9
+    },
+    "paper@5": {
+     "mean": -0.0043,
+     "low": -0.01,
+     "high": 0.0,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 0,
+     "worse": 3
+    },
+    "section_mrr": {
+     "mean": 0.0057,
+     "low": -0.0105,
+     "high": 0.0221,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 101,
+     "worse": 84
+    }
+   }
+  },
+  {
+   "run": "hybrid-qwen3",
+   "label": "Embedding model qwen3-embedding:0.6b",
+   "embed_model": "qwen3-embedding:0.6b",
+   "against": "hybrid",
+   "decision": "dropped",
+   "why": "no gain",
+   "section@5": {
+    "mean": 0.9274,
+    "low": 0.9058,
+    "high": 0.947,
+    "papers": 80,
+    "questions": 702
+   },
+   "paper@5": {
+    "mean": 1.0,
+    "low": 1.0,
+    "high": 1.0,
+    "papers": 80,
+    "questions": 702
+   },
+   "section_mrr": {
+    "mean": 0.8043,
+    "low": 0.7797,
+    "high": 0.8283,
+    "papers": 80,
+    "questions": 702
+   },
+   "seconds": 0.337,
+   "gain": {
+    "section@5": {
+     "mean": -0.0014,
+     "low": -0.0167,
+     "high": 0.0145,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 16,
+     "worse": 17
+    },
+    "paper@5": {
+     "mean": 0.0014,
+     "low": 0.0,
+     "high": 0.0044,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 1,
+     "worse": 0
+    },
+    "section_mrr": {
+     "mean": -0.0004,
+     "low": -0.0187,
+     "high": 0.0179,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 107,
+     "worse": 114
+    }
+   }
+  },
+  {
+   "run": "hybrid-gemma",
+   "label": "Embedding model embeddinggemma",
+   "embed_model": "embeddinggemma",
+   "against": "hybrid",
+   "decision": "kept",
+   "why": "a small gain, to be confirmed on the test questions",
+   "section@5": {
+    "mean": 0.943,
+    "low": 0.9239,
+    "high": 0.9604,
+    "papers": 80,
+    "questions": 702
+   },
+   "paper@5": {
+    "mean": 1.0,
+    "low": 1.0,
+    "high": 1.0,
+    "papers": 80,
+    "questions": 702
+   },
+   "section_mrr": {
+    "mean": 0.8293,
+    "low": 0.8097,
+    "high": 0.8481,
+    "papers": 80,
+    "questions": 702
+   },
+   "seconds": 0.681,
+   "gain": {
+    "section@5": {
+     "mean": 0.0142,
+     "low": 0.0014,
+     "high": 0.0268,
+     "papers": 80,
+     "questions": 702,
+     "keep": true,
+     "better": 17,
+     "worse": 7
+    },
+    "paper@5": {
+     "mean": 0.0014,
+     "low": 0.0,
+     "high": 0.0044,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 1,
+     "worse": 0
+    },
+    "section_mrr": {
+     "mean": 0.0245,
+     "low": 0.0099,
+     "high": 0.0396,
+     "papers": 80,
+     "questions": 702,
+     "keep": true,
+     "better": 109,
+     "worse": 71
+    }
+   }
+  },
+  {
+   "run": "gemma-rewrite",
+   "label": "Two reworded questions as well",
+   "embed_model": "embeddinggemma",
+   "against": "hybrid-gemma",
+   "decision": "dropped",
+   "why": "no gain, and seconds slower",
+   "section@5": {
+    "mean": 0.933,
+    "low": 0.9099,
+    "high": 0.9536,
+    "papers": 80,
+    "questions": 702
+   },
+   "paper@5": {
+    "mean": 0.9986,
+    "low": 0.9955,
+    "high": 1.0,
+    "papers": 80,
+    "questions": 702
+   },
+   "section_mrr": {
+    "mean": 0.8117,
+    "low": 0.7887,
+    "high": 0.8341,
+    "papers": 80,
+    "questions": 702
+   },
+   "seconds": 4.263,
+   "gain": {
+    "section@5": {
+     "mean": -0.01,
+     "low": -0.0205,
+     "high": 0.0,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 4,
+     "worse": 11
+    },
+    "paper@5": {
+     "mean": -0.0014,
+     "low": -0.0045,
+     "high": 0.0,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 0,
+     "worse": 1
+    },
+    "section_mrr": {
+     "mean": -0.0175,
+     "low": -0.031,
+     "high": -0.0046,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 38,
+     "worse": 69
+    }
+   }
+  },
+  {
+   "run": "gemma-rerank",
+   "label": "Then rerank the first 30",
+   "embed_model": "embeddinggemma",
+   "against": "hybrid-gemma",
+   "decision": "dropped",
+   "why": "no gain, and about 2 s slower",
+   "section@5": {
+    "mean": 0.9259,
+    "low": 0.9046,
+    "high": 0.9462,
+    "papers": 80,
+    "questions": 702
+   },
+   "paper@5": {
+    "mean": 0.9972,
+    "low": 0.9928,
+    "high": 1.0,
+    "papers": 80,
+    "questions": 702
+   },
+   "section_mrr": {
+    "mean": 0.8217,
+    "low": 0.7992,
+    "high": 0.843,
+    "papers": 80,
+    "questions": 702
+   },
+   "seconds": 2.094,
+   "gain": {
+    "section@5": {
+     "mean": -0.0171,
+     "low": -0.0372,
+     "high": 0.0029,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 15,
+     "worse": 27
+    },
+    "paper@5": {
+     "mean": -0.0028,
+     "low": -0.0072,
+     "high": 0.0,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 0,
+     "worse": 2
+    },
+    "section_mrr": {
+     "mean": -0.0076,
+     "low": -0.0264,
+     "high": 0.011,
+     "papers": 80,
+     "questions": 702,
+     "keep": false,
+     "better": 112,
+     "worse": 124
+    }
+   }
+  }
+ ],
+ "control": {
+  "gold_of_another_paper": 0.0,
+  "sham": {
+   "trials": 200,
+   "wrongly_kept": 7,
+   "share": 0.035,
+   "expected": 0.025
+  }
+ },
+ "answers": [
+  {
+   "model": "qwen3:4b",
+   "summary": {
+    "errors": 0,
+    "answered_but_should_refuse": {
+     "mean": 0.02,
+     "low": 0.0,
+     "high": 0.06,
+     "papers": 50,
+     "questions": 50
+    },
+    "refused_but_should_answer": {
+     "mean": 0.26,
+     "low": 0.14,
+     "high": 0.4,
+     "papers": 50,
+     "questions": 50
+    },
+    "refused_with_gold_section_read": {
+     "mean": 0.2708,
+     "low": 0.1458,
+     "high": 0.4167,
+     "papers": 48,
+     "questions": 48
+    },
+    "refused_with_gold_section_missed": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "papers": 2,
+     "questions": 2
+    },
+    "cited_gold_section_when_read": {
+     "mean": 0.9429,
+     "low": 0.8571,
+     "high": 1.0,
+     "papers": 35,
+     "questions": 35
+    },
+    "numbers_in_text": 0,
+    "seconds_median": 8.3,
+    "tokens_in_median": 1650.5
+   }
+  }
+ ],
+ "limits": [
+  "The questions were written from these papers by a language model, so they repeat the papers' words. That helps word search.",
+  "Questions that common search models could not find were removed by the benchmark's makers. All scores here are flattering.",
+  "Each question names one right section, but other sections may hold the same answer. The real score may be higher.",
+  "The benchmark's own clean sections were searched here, not the PDFs as Nina reads them.",
+  "Finding the right section does not make the answer correct."
+ ]
+}

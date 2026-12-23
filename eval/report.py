@@ -18,7 +18,9 @@ DECISIONS: dict[str, tuple[str, str]] = {"vector": ("start", "the search of stag
              "hybrid": ("kept", "better than either search alone"),
              "hybrid-context": ("dropped", "the interval includes zero"),
              "hybrid-qwen3": ("dropped", "no gain"),
-             "hybrid-gemma": ("kept", "a small gain, to be confirmed on the test questions")}
+             "hybrid-gemma": ("kept", "a small gain, to be confirmed on the test questions"),
+             "gemma-rewrite": ("dropped", "no gain, and seconds slower"),
+             "gemma-rerank": ("dropped", "no gain, and about 2 s slower")}
 LIMITS = [
     "The questions were written from these papers by a language model, so they repeat the papers' words. That helps word search.",
     "Questions that common search models could not find were removed by the benchmark's makers. All scores here are flattering.",
