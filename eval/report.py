@@ -8,9 +8,9 @@ from eval.runs import RESULTS, load, sham
 
 # (run, the configuration it is compared with, what it adds). The order is the ladder of docs/specs/03-evaluation.md.
 LADDER = [("vector", None, "Search by meaning"), ("words", "vector", "Search by words (BM25)"), ("hybrid", "vector", "Meaning and words together"),
-          ("hybrid-rerank", "hybrid", "Then rerank the first 30"), ("hybrid-context", "hybrid", "Paper title before each passage"),
+          ("hybrid-context", "hybrid", "Paper title before each passage"),
           ("hybrid-qwen3", "hybrid", "Embedding model qwen3-embedding:0.6b"), ("hybrid-gemma", "hybrid", "Embedding model embeddinggemma"),
-          ("gemma-rewrite", "hybrid-gemma", "Two reworded questions as well"), ("gemma-rerank", "hybrid-gemma", "Rerank, with embeddinggemma")]
+          ("gemma-rewrite", "hybrid-gemma", "Two reworded questions as well"), ("gemma-rerank", "hybrid-gemma", "Then rerank the first 30")]
 
 # Set by hand after reading the numbers, and explained in docs/DECISIONS.md. A run without a decision shows as open.
 DECISIONS: dict[str, tuple[str, str]] = {"vector": ("start", "the search of stages 1 and 2"),

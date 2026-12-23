@@ -22,7 +22,6 @@ RUNGS = {
     "words": (NOMIC, False, Plan(vector=False, words=True)),
     "hybrid": (NOMIC, False, Plan(words=True)),
     # Hybrid won, so everything below is added to it.
-    "hybrid-rerank": (NOMIC, False, Plan(words=True, rerank=True)),
     "hybrid-context": (NOMIC, True, Plan(words=True)),
     "vector-qwen3": (QWEN, False, Plan()),
     "hybrid-qwen3": (QWEN, False, Plan(words=True)),

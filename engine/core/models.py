@@ -147,6 +147,10 @@ class ModelClient:
     def rerank(self, query: str, texts: list[str], data_class: DataClass) -> list[float]:
         """How well each text answers the query, read together by a small cross-encoder on the CPU."""
         check_provider("in_process", data_class)
+        key = Cache.key("in_process", RERANKER.name, query, texts) if self.cache and data_class != DataClass.PRIVATE else None
+        if key and (found := self.cache.get(key)):
+            self._log("rerank", RERANKER.name, *found, cached=True)
+            return found[0]["scores"]
         import torch
         if self._reranker is None:
             from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -159,8 +163,10 @@ class ModelClient:
         with torch.inference_mode():
             batch = tokenizer([query] * len(texts), texts, truncation="only_second", max_length=512, padding=True, return_tensors="pt")
             scores = model(**batch).logits[:, 0].tolist()
-        self.calls.append(Call(task="rerank", model=RERANKER.name, seconds=time.perf_counter() - start,
-                               tokens_in=int(batch["attention_mask"].sum())))
+        reply, seconds = {"scores": scores, "prompt_eval_count": int(batch["attention_mask"].sum())}, time.perf_counter() - start
+        if key:
+            self.cache.put(key, reply, seconds)
+        self._log("rerank", RERANKER.name, reply, seconds)
         return scores
 
 
