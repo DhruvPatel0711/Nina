@@ -58,7 +58,7 @@ def summary(scores: dict[str, dict], paper: dict[str, str], info: dict[str, dict
     return {**out, "section@5_by_slice": {s: {"mean": round(statistics.mean(v), 3), "questions": len(v)} for s, v in sorted(slices.items())}}
 
 
-def run(name: str, split: str, limit: int | None = None) -> None:
+def measure(name: str, split: str, limit: int | None = None) -> dict:
     embed_model, context, plan = RUNGS[name]
     store = build(embed_model, context)
     models = ModelClient(embed_model=embed_model, cache=WORK / "calls.db")
@@ -94,12 +94,20 @@ def run(name: str, split: str, limit: int | None = None) -> None:
               "seconds": {"median": round(statistics.median(seconds), 3), "p95": round(sorted(seconds)[int(len(seconds) * .95)], 3)},
               "scores": scores}
     store.close()
-    path = save(name if split == "dev" else f"{split}-{name}", result) if not limit else None
+    return result
+
+
+def run(name: str, split: str, limit: int | None = None) -> None:
+    result = measure(name, split, limit)
+    path = save(name, result) if not limit else None
     print(path, json.dumps(result["summary"]), "control", result["control_gold_of_another_paper"], result["seconds"])
 
 
 def compare(new: str, old: str) -> dict:
-    a, b = load(new), load(old)
+    return gains(load(new), load(old))
+
+
+def gains(a: dict, b: dict) -> dict:
     info = questions(a["split"])
     paper = {q: info[q]["doc"] for q in a["scores"]}
     return {m: gain({q: score(r, m) for q, r in a["scores"].items()}, {q: score(r, m) for q, r in b["scores"].items()}, paper) for m in MEASURES}

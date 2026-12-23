@@ -21,14 +21,19 @@ from eval.runs import SEED, interval, save
 EACH = 50
 
 
-def sample() -> list[tuple[str, str, dict]]:
+def sample(split: str = "dev") -> list[tuple[str, str, dict]]:
     """(question ID, kind, question), the two kinds by turns, so a run that stops early still holds both."""
-    withheld = json.loads((GOLD / "dev_source_withheld_queries.json").read_text(encoding="utf-8"))["queries"]
+    withheld = json.loads((GOLD / f"{split}_source_withheld_queries.json").read_text(encoding="utf-8"))["queries"]
     rng, by_paper = random.Random(SEED), {}
-    for q, info in questions("dev").items():
+    asked = questions(split)
+    for q, info in asked.items():
         by_paper.setdefault(info["doc"], []).append(q)
-    asked = questions("dev")
-    chosen = [rng.choice(by_paper[p]) for p in rng.sample(sorted(by_paper), EACH)]
+    order, chosen = rng.sample(sorted(by_paper), min(EACH, len(by_paper))), []
+    while len(chosen) < EACH:  # One question from each paper, and more rounds only when there are fewer than 50 papers, as in test.
+        for p in order:
+            if by_paper[p] and len(chosen) < EACH:
+                chosen.append(rng.choice(by_paper[p]))
+                by_paper[p].remove(chosen[-1])
     return [x for a, b in zip(sorted(withheld), chosen) for x in ((a, "withheld", withheld[a]), (b, "answerable", asked[b]))]
 
 
@@ -37,12 +42,16 @@ def client(name: str) -> ModelClient:
     return CloudModels(provider, model, WORK / "calls.db") if provider in ("groq", "gemini") else ModelClient(chat_model=name, cache=WORK / "calls.db")
 
 
-def run(name: str) -> None:
+def measure(name: str, split: str) -> tuple[dict, dict]:
+    """The saved result, and the texts, which must stay out of git."""
     local, models = ModelClient(cache=WORK / "calls.db"), client(name)
     store = build(local.embed_model)
     scores, texts = {}, {}
-    for q, kind, info in sample():
-        hits = search(store, local, info["query"], USER, DataClass.PUBLIC, PLAN)[-1].hits
+    asked = sample(split)
+    # All searches first. By turns, Ollama loads both models again for every question.
+    found = {q: search(store, local, info["query"], USER, DataClass.PUBLIC, PLAN)[-1].hits for q, _, info in asked}
+    for q, kind, info in asked:
+        hits = found[q]
         context = rag.assemble(info["query"], USER, hits[:rag.PASSAGES])
         places = [(e.chunk.sources[0].doc_id, e.chunk.sources[0].locator.index) for e in context.evidence]
         gold = (info.get("doc"), info.get("section"))
@@ -52,21 +61,29 @@ def run(name: str) -> None:
         except Busy as ex:
             print(name, "stopped by a limit:", ex)
             break
-        except ModelError as ex:
+        except ModelError:
             if not scores:  # The very first call failed: a wrong key or model name, so every other call would fail too.
                 raise
-            scores[q] = {"kind": kind, "error": str(ex)[:80]}
-            continue
+            try:  # Once more, because a timeout is not the model's answer. A second failure counts.
+                got, cited = _patient(models, context)
+            except ModelError as ex:
+                scores[q] = {"kind": kind, "error": str(ex)[:80]}
+                continue
         call = models.calls[-1]
-        scores[q] = {"kind": kind, "abstained": got.abstained, "gold_section_read": gold in places, "gold_paper_read": gold[0] in [p for p, _ in places],
+        scores[q] = {"kind": kind, "paper": info.get("doc") or info["withheld_doc_id"], "abstained": got.abstained, "gold_section_read": gold in places, "gold_paper_read": gold[0] in [p for p, _ in places],
                      "cited_gold_section": any(places[n - 1] == gold for n in cited), "numbers_in_text": bool(re.search(r"\s\[\d+(?:\s*,\s*\d+)*\]|[Pp]assage \d", got.text)),
                      "seconds": round(call.seconds, 2), "tokens_in": call.tokens_in, "tokens_out": call.tokens_out}
         texts[q] = {"question": info["query"], "answer": got.text, "cited": cited, "passages": [e.chunk.text for e in context.evidence]}
         print(name, len(scores), scores[q]["kind"], got.abstained, scores[q]["seconds"], flush=True)
+    return {"split": split, "model": name, "plan": PLAN.model_dump(), "prompt": rag.PROMPT, "summary": summary(scores), "scores": scores}, texts
+
+
+def run(name: str) -> None:
+    result, texts = measure(name, "dev")
     file = re.sub(r"\W+", "_", name)
     (WORK / "answers").mkdir(exist_ok=True)
     (WORK / "answers" / f"{file}.json").write_text(json.dumps(texts), encoding="utf-8")  # Ignored by git: it holds benchmark text.
-    print(save(f"answers-{file}", {"split": "dev", "model": name, "plan": PLAN.model_dump(), "prompt": rag.PROMPT, "summary": summary(scores), "scores": scores}))
+    print(save(f"answers-{file}", result))
 
 
 def _patient(models: ModelClient, context):
@@ -87,7 +104,7 @@ def summary(scores: dict[str, dict]) -> dict:
     good = {q: r for q, r in scores.items() if "error" not in r}
 
     def rate(rows, wrong):
-        return interval([(q, float(wrong(r))) for q, r in rows.items()]) if rows else None  # One question for each paper here.
+        return interval([(r.get("paper", q), float(wrong(r))) for q, r in rows.items()]) if rows else None
     withheld = {q: r for q, r in good.items() if r["kind"] == "withheld"}
     normal = {q: r for q, r in good.items() if r["kind"] == "answerable"}
     return {"errors": len(scores) - len(good),

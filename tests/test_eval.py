@@ -103,3 +103,21 @@ def test_marking_form_draws_formulas_and_tables_and_loses_no_text():
     pytest.importorskip("latex2mathml")  # Comes with Docling, which CI does not install.
     drawn = readable(r"Of $\mathrm{Ca}_{2}$ and \(a | b\) here")
     assert drawn.count("<math") == 2 and "$" not in drawn and "<table" not in drawn and "here" in drawn
+
+
+def test_stage3_gate_fails_on_a_reversed_step_and_never_runs_test_twice(tmp_path, monkeypatch):
+    from eval import stage3_gate as gate
+    dev = {"search": [{"decision": "start", "gain": None}, {"decision": "kept", "gain": {"section@5": {"low": 0.01}}}]}
+    answered = {"errors": 0, "answered_but_should_refuse": {"mean": 0.0}, "refused_but_should_answer": {"mean": 0.2}}
+
+    def ok(gain=0.01, control=0.0, answered=answered, dev=dev):
+        return all(gate.checks(dev, {"a_over_b": {"section@5": {"mean": gain}}}, {"a": control}, answered).values())
+    assert ok()
+    assert not ok(gain=0.0) and not ok(gain=-0.01) and not ok(control=0.3) and not ok(answered={**answered, "errors": 1})
+    assert not ok(dev={"search": [{"decision": "open", "gain": None}]})
+    done = tmp_path / "test.json"
+    done.write_text("{}")
+    monkeypatch.setattr(gate, "RESULT", done)
+    monkeypatch.setattr(gate.ladder, "measure", lambda *a: pytest.fail("the test split was opened again"))
+    with pytest.raises(SystemExit):
+        gate.main("test")
