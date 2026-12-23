@@ -1,6 +1,6 @@
 # Build plan
 
-Status: approved 2026-12-23. Phase 0 and stages 1 and 2 are built. Stage 3 is next.
+Status: approved 2026-12-23. Phase 0 and stages 1 to 3 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4 is next.
 
 ## The app
 
@@ -48,7 +48,7 @@ This is the main evidence in the project.
 
 Techniques are compared on the benchmark's own sections, because its gold labels name sections. The full app, which uses Docling chunks, is checked separately at paper level.
 
-**Gate:** each technique has a keep or drop decision with an interval. The test split is run once. Withheld-source questions are reported with both kinds of mistake: answering when it should not, and refusing when it should answer.
+**Gate:** each technique has a keep or drop decision with an interval. The test split is run once. Withheld-source questions are reported with both kinds of mistake: answering when it should not, and refusing when it should answer. Run once on 2026-12-23: **failed one check of seven**. Meaning and words together were no better on test than words alone. Meaning search stays as a recorded exception (decision 39): `eval/results/stage3/test.json`.
 
 ### Stage 4: Memory
 

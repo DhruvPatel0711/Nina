@@ -2,7 +2,25 @@
 
 A local-first engine that reads documents, answers questions with citations, and remembers what matters.
 
-**Status: stage 2 of 7.** Add papers in the browser and ask about them. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Search and answer quality are not measured yet. See the [plan](docs/PLAN.md).
+**Status: stage 3 of 7.** Add papers in the browser and ask about them. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. See the [plan](docs/PLAN.md).
+
+## What was measured
+
+One run on 173 public benchmark questions about 20 papers that were not used for any choice. Nina always searches all 110 papers and reads five passages.
+
+| Search | Right section among the five | 95% interval |
+|---|---|---|
+| By meaning | 83.2% | 77.3 to 89.0 |
+| By words (BM25) | 88.4% | 82.1 to 94.2 |
+| Both, with `nomic-embed-text` | 88.4% | 85.2 to 92.0 |
+| Both, with `embeddinggemma` (used in the app) | 90.8% | 86.0 to 95.4 |
+
+- The local model `qwen3:4b` answered 1 of 50 questions it should have refused, and refused 6 of 50 it should have answered.
+- **One check of the gate failed:** with `nomic-embed-text`, both together were no better than words alone. The lead of the search in the app over words alone is not proven either. [Decision 39](docs/DECISIONS.md) says why both were kept.
+- A reranker, reworded questions, paper titles before passages and a third embedding model gave no proven gain and were dropped.
+- The questions were written from the papers by a language model, so the scores are flattering. Finding the right section does not make the answer correct, and no person has checked the answers.
+
+All runs are in `eval/results/stage3`. To repeat the search tests: `uv run python -m eval.ladder run hybrid-gemma`.
 
 ## Start
 
@@ -63,6 +81,8 @@ The last command downloads public benchmarks into `data/`. PDFs come from arXiv 
 | `frontend/showcase` | Every component on one page that opens by itself |
 | `eval/gold` | Synthetic gold documents and lifecycle cases |
 | `eval/stage1_gate.py` | Real end-to-end check of stage 1 |
+| `eval/ladder.py`, `eval/answers.py` | Search techniques and answer models, measured on dev |
+| `eval/stage3_gate.py` | The one test run of stage 3 |
 | `frontend/gate/marks.js` | Browser check of stage 2: the marks fall on the words |
 | `eval/trials`, `eval/results` | Phase 0 trials, and all results |
 | `scripts` | Dataset acquisition and synthetic document generator |

@@ -102,7 +102,7 @@
    "embed_model": "nomic-embed-text",
    "against": "vector",
    "decision": "kept",
-   "why": "better than either search alone",
+   "why": "better than either alone here; on test no better than words alone, and kept as an exception",
    "section@5": {
     "mean": 0.9288,
     "low": 0.909,
@@ -288,7 +288,7 @@
    "embed_model": "embeddinggemma",
    "against": "hybrid",
    "decision": "kept",
-   "why": "a small gain, to be confirmed on the test questions",
+   "why": "a small gain, and the test points the same way",
    "section@5": {
     "mean": 0.943,
     "low": 0.9239,
@@ -612,6 +612,108 @@
    }
   }
  ],
+ "test": {
+  "questions": 173,
+  "papers": 20,
+  "passed": false,
+  "failed": [
+   "hybrid_over_words_agrees_in_direction"
+  ],
+  "search": [
+   {
+    "run": "vector",
+    "label": "Search by meaning",
+    "section@5": {
+     "mean": 0.8324,
+     "low": 0.773,
+     "high": 0.8903,
+     "papers": 20,
+     "questions": 173
+    },
+    "seconds": 0.263
+   },
+   {
+    "run": "words",
+    "label": "Search by words (BM25)",
+    "section@5": {
+     "mean": 0.8844,
+     "low": 0.8212,
+     "high": 0.9423,
+     "papers": 20,
+     "questions": 173
+    },
+    "seconds": 0.128
+   },
+   {
+    "run": "hybrid",
+    "label": "Meaning and words together",
+    "section@5": {
+     "mean": 0.8844,
+     "low": 0.8519,
+     "high": 0.9195,
+     "papers": 20,
+     "questions": 173
+    },
+    "seconds": 0.202
+   },
+   {
+    "run": "hybrid-gemma",
+    "label": "Both, with embeddinggemma (used in the app)",
+    "section@5": {
+     "mean": 0.9075,
+     "low": 0.8603,
+     "high": 0.9543,
+     "papers": 20,
+     "questions": 173
+    },
+    "seconds": 0.248
+   }
+  ],
+  "answers": {
+   "model": "qwen3:4b",
+   "summary": {
+    "errors": 0,
+    "answered_but_should_refuse": {
+     "mean": 0.02,
+     "low": 0.0,
+     "high": 0.06,
+     "papers": 50,
+     "questions": 50
+    },
+    "refused_but_should_answer": {
+     "mean": 0.12,
+     "low": 0.037,
+     "high": 0.2245,
+     "papers": 20,
+     "questions": 50
+    },
+    "refused_with_gold_section_read": {
+     "mean": 0.1136,
+     "low": 0.0222,
+     "high": 0.2286,
+     "papers": 19,
+     "questions": 44
+    },
+    "refused_with_gold_section_missed": {
+     "mean": 0.1667,
+     "low": 0.0,
+     "high": 0.6,
+     "papers": 5,
+     "questions": 6
+    },
+    "cited_gold_section_when_read": {
+     "mean": 0.9744,
+     "low": 0.9189,
+     "high": 1.0,
+     "papers": 19,
+     "questions": 39
+    },
+    "numbers_in_text": 0,
+    "seconds_median": 4.16,
+    "tokens_in_median": 1568.5
+   }
+  }
+ },
  "limits": [
   "The questions were written from these papers by a language model, so they repeat the papers' words. That helps word search.",
   "Questions that common search models could not find were removed by the benchmark's makers. All scores here are flattering.",

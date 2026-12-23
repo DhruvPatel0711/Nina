@@ -15,10 +15,10 @@ LADDER = [("vector", None, "Search by meaning"), ("words", "vector", "Search by 
 # Set by hand after reading the numbers, and explained in docs/DECISIONS.md. A run without a decision shows as open.
 DECISIONS: dict[str, tuple[str, str]] = {"vector": ("start", "the search of stages 1 and 2"),
              "words": ("dropped", "good, but weaker than both together"),
-             "hybrid": ("kept", "better than either search alone"),
+             "hybrid": ("kept", "better than either alone here; on test no better than words alone, and kept as an exception"),
              "hybrid-context": ("dropped", "the interval includes zero"),
              "hybrid-qwen3": ("dropped", "no gain"),
-             "hybrid-gemma": ("kept", "a small gain, to be confirmed on the test questions"),
+             "hybrid-gemma": ("kept", "a small gain, and the test points the same way"),
              "gemma-rewrite": ("dropped", "no gain, and seconds slower"),
              "gemma-rerank": ("dropped", "no gain, and about 2 s slower")}
 LIMITS = [
@@ -46,8 +46,15 @@ def main() -> int:
     info = questions("dev")
     paper = {q: i["doc"] for q, i in info.items()}
     a, b = ({q: score(r, "section@5") for q, r in load(n)["scores"].items()} for n in ("words", "vector"))
+    test = load("test") if (RESULTS / "test.json").exists() else None
+    if test:  # The one test run, next to dev. Nothing here is computed again.
+        info_test = {"questions": test["search"]["vector"]["summary"]["section@5"]["questions"], "papers": test["search"]["vector"]["summary"]["section@5"]["papers"]}
+        test = {**info_test, "passed": test["passed"], "failed": [k for k, ok in test["gate"].items() if not ok],
+                "search": [{"run": n, "label": "Both, with embeddinggemma (used in the app)" if n == "hybrid-gemma" else label, "section@5": test["search"][n]["summary"]["section@5"], "seconds": test["search"][n]["seconds"]["median"]}
+                           for n, _, label in LADDER if n in test["search"]],
+                "answers": {"model": test["answers"]["model"], "summary": test["answers"]["summary"]}}
     out = {"split": "dev", "questions": rows[0]["section@5"]["questions"], "papers": rows[0]["section@5"]["papers"], "search": rows,
-           "control": {"gold_of_another_paper": load("vector")["control_gold_of_another_paper"], "sham": sham(a, b, paper)}, "answers": answers, "limits": LIMITS}
+           "control": {"gold_of_another_paper": load("vector")["control_gold_of_another_paper"], "sham": sham(a, b, paper)}, "answers": answers, "test": test, "limits": LIMITS}
     (RESULTS / "summary.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
     print("control", out["control"])
     return 0
