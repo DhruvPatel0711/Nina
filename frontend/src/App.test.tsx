@@ -4,16 +4,26 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
-import type { Doc, Source } from './types'
+import type { Doc, Source, Trace } from './types'
+import type { OnDrawn } from './ui'
 
-vi.mock('./Pdf', () => ({ usePdf: () => ({ pages: 14, get: null }), PdfPage: ({ n }: { n: number }) => <p>drawn page {n}</p> }))
+vi.mock('./Pdf', async () => {
+  const { useLayoutEffect } = await import('react')
+  const PdfPage = ({ n, onDrawn }: { n: number; onDrawn: OnDrawn }) => { useLayoutEffect(() => onDrawn(n, 612, 792), [n]); return <p>drawn page {n}</p> }
+  return { usePdf: () => ({ pages: 14, get: null }), PdfPage }
+})
 
 const src = (doc_id: string, page: number, snippet: string): Source => ({ doc_id, version: 'v', snippet, locator: { kind: 'page', page, bbox: { left: 1, top: 1, right: 9, bottom: 9 } } })
 const evidence = [{ chunk: { chunk_id: 'c1', text: 'Moths like amber.', sources: [src('a', 2, 'Moths')] }, score: 1 }, { chunk: { chunk_id: 'c2', text: 'A table.', sources: [src('a', 3, 'Head'), src('a', 4, 'A long table row')] }, score: 1 }]
 const doc = (over: Partial<Doc>): Doc => ({ doc_id: 'a', filename: 'a.pdf', data_class: 'private', ingested_at: '2026-12-23T00:00:00Z', job_id: 'j', state: 'done', stage: null, error: null, ...over })
 let docs: Doc[], reply: () => Response | Promise<Response>, lists: number, down: boolean, asks: (AbortSignal | null | undefined)[], root: Root
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
-const answered = (cited: number[]) => json({ answer: { text: cited.length ? 'Yes, amber.' : 'Not found', citations: [], abstained: !cited.length }, evidence, cited })
+const trace: Trace = {
+  steps: [{ name: 'vector', seconds: 0.02, found: 50, queries: [] }, { name: 'words', seconds: 0.01, found: 12, queries: [] }, { name: 'fused', seconds: 0, found: 55, queries: [] }],
+  passages: [{ chunk_id: 'c2', doc_id: 'a', page: 4, text: 'A table.', places: [3, 1, 1] }, { chunk_id: 'c1', doc_id: 'a', page: 2, text: 'Moths like amber.', places: [1, null, 2] }, { chunk_id: 'c3', doc_id: 'a', page: 9, text: 'Else.', places: [2, null, 9] }],
+  calls: [{ task: 'answer', model: 'qwen3:4b', seconds: 6.2, tokens_in: 2310, tokens_out: 80, cached: false }], seconds: 6.4,
+}
+const answered = (cited: number[]) => json({ answer: { text: cited.length ? 'Yes, amber.' : 'Not found', citations: [], abstained: !cited.length }, evidence, cited, trace })
 
 const page = () => document.body.textContent!
 const button = (name: string) => [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent)!.startsWith(name))!
@@ -56,6 +66,20 @@ test('ask, open a citation at the page that holds its text, close, and focus ret
   await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
   expect(document.querySelector('.reader')).toBeNull()
   expect(document.activeElement).toBe(chip)
+})
+test('the passages keep the number of their citation, follow the open one, and the steps say what each found', async () => {
+  reply = () => answered([2, 1])
+  await open('#/ask')
+  await askFor('Do moths like amber?')
+  const row = () => document.querySelector('.cites-numbers [aria-pressed=true]')!.getAttribute('aria-label')
+  expect(row()).toBe('Passage 2, Pages 3 to 4')
+  await press(document.querySelector<HTMLElement>('[data-cite="1"]')!)
+  expect(row()).toBe('Passage 1, Page 2')
+  await press(document.querySelector<HTMLElement>('.cites-card')!)
+  expect(page()).toContain('drawn page 2')
+  expect(document.querySelector('.passages [data-open] .number, .cites:has(.cites-card[aria-pressed=true]) .cites-numbers [aria-pressed=true] .number')!.textContent).toBe('1')  // how gate/marks.js finds the open passage
+  expect(page()).toContain('Answered in 6.4 s')
+  expect([...document.querySelectorAll('.working li')].map((l) => l.textContent)).toContain('Searched by words12 passages')
 })
 test('a refusal offers the closest passages and never calls them the answer', async () => {
   reply = () => answered([])
@@ -102,6 +126,25 @@ test('the list is asked for again only while an import is running', async () => 
   expect(lists).toBe(4)
   expect(document.querySelectorAll('.library .paper')).toHaveLength(1)
 })
+test('a paper that just finished stays for two seconds with every step ticked, also while others are imported', async () => {
+  vi.useFakeTimers()
+  docs = [doc({ state: 'running', stage: 'index' }), doc({ doc_id: 'b', filename: 'b.pdf', state: 'queued' }), doc({ doc_id: 'c', filename: 'c.pdf' })]
+  await open('#/library')
+  const rows = () => [...document.querySelectorAll('.importing')].map((r) => `${r.querySelector('b')!.textContent} ${r.querySelectorAll('[data-state=done]').length}`)
+  const status = () => document.querySelector('.importing [role=status]')!.textContent
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+  expect(rows()).toEqual(['a.pdf 3', 'b.pdf 0'])  // c was done before, so it has no row
+  expect(document.querySelectorAll('.importing')[1].textContent).toBe('b.pdfWaiting its turn')
+  const row = document.querySelector('.importing')
+  docs = [doc({}), doc({ doc_id: 'b', filename: 'b.pdf', state: 'running', stage: 'parse' }), docs[2]]
+  await wait(1000)
+  expect([rows(), status()]).toEqual([['a.pdf 4', 'b.pdf 0'], 'Added to the library'])
+  expect(document.querySelector('.importing')).toBe(row)  // the same row, so its last tick is drawn once
+  await wait(1000)
+  expect(rows()).toEqual(['a.pdf 4', 'b.pdf 0'])
+  await wait(1000)
+  expect(rows()).toEqual(['b.pdf 0'])
+})
 test('a paper that was saved but never queued can be tried again', async () => {
   docs = [doc({ job_id: null, state: null })]
   await open('#/library')
@@ -120,7 +163,7 @@ test('an engine that is not running is said so, and Try again brings the papers 
 })
 test('every page of a passage on three pages can be reached, and turning away offers the way back', async () => {
   const three = [{ chunk: { chunk_id: 'c', text: 'Long.', sources: [src('a', 2, 'Head'), src('a', 3, 'The longest part of it'), src('a', 4, 'The end')] }, score: 1 }]
-  reply = () => json({ answer: { text: 'Yes.', citations: [], abstained: false }, evidence: three, cited: [1] })
+  reply = () => json({ answer: { text: 'Yes.', citations: [], abstained: false }, evidence: three, cited: [1], trace })
   await open('#/ask')
   await askFor('How long?')
   await press(document.querySelector<HTMLElement>('.chip')!)
@@ -129,4 +172,37 @@ test('every page of a passage on three pages can be reached, and turning away of
   expect(seen).toEqual(['3', '4', '2', '3'])
   await press(button('Next page')); await press(button('Next page'))
   expect(document.querySelector('.other')!.textContent).toBe('Back to the passage on page 3')
+})
+test('the trace says which passages were used, only read, or not read, and which step missed them', async () => {
+  await open('#/ask')
+  await askFor('Do moths like amber?')
+  const rows = [...document.querySelectorAll('.trace tbody tr')].map((r) => r.textContent!)
+  expect(rows[0]).toContain('p. 4 · used in the answer')
+  expect(rows[1]).toContain('p. 2 · read')
+  expect(rows[1]).toContain('not found')
+  expect(rows[2]).toContain('p. 9 · not read')
+  expect(document.querySelector('.calls')!.textContent).toContain('2,310 tokens in, 80 out')
+})
+test('the results page shows each technique with its decision, and works while the engine is down', async () => {
+  down = true
+  await open('#/results')
+  expect(document.title).toBe('Results · Nina')
+  const rows = [...document.querySelectorAll('.results tbody tr')]
+  expect(rows.length).toBeGreaterThan(1)
+  expect(rows[0].textContent).toContain('Search by meaning')
+  expect(document.querySelector('nav a[aria-current]')!.textContent).toBe('Results')
+})
+test('folding moves the answer from where it was in the time of the panel, and folded screens keep their names', async () => {
+  await open('#/ask')
+  const nav = document.querySelector('nav')!, column = document.querySelector('.column')!, moves: unknown[][] = [], time = { duration: 205, easing: 'linear' }
+  let sliding = true
+  nav.getAnimations = () => (sliding ? [{ transitionProperty: 'clip-path', effect: { getTiming: () => time } }] : []) as unknown as Animation[]
+  column.getBoundingClientRect = () => ({ left: nav.dataset.folded ? 200 : 272 }) as DOMRect
+  column.animate = (...a: unknown[]) => { moves.push(a); return {} as Animation }
+  await press(button('Screen names'))
+  expect(moves).toEqual([[{ translate: ['72px', '0px'] }, time]])
+  expect(document.querySelector('nav a[href="#/library"]')!.textContent).toBe('Library1')
+  sliding = false  // less motion, or a phone: the panel does not slide, so the answer does not either
+  await press(button('Screen names'))
+  expect(moves).toHaveLength(1)
 })

@@ -3,13 +3,18 @@ import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } fro
 import { flushSync } from 'react-dom'
 import { addPaper, ApiError, ask, fileUrl, listDocs, retryPaper } from './client'
 import { PdfPage, usePdf } from './Pdf'
+import { Results, type Summary } from './Results'
+import { TraceView } from './Trace'
+import measured from '../../eval/results/stage3/summary.json'
 import { mainPage, type AskResult, type DataClass, type Doc, type Source } from './types'
-import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, useNarrow, type Refused, type Screen } from './ui'
+import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, useNarrow, Working, type Refused, type Screen, type Step } from './ui'
 
 const POLL = 1000
 const why = (ex: unknown) => (ex instanceof Error ? ex.message : String(ex))
 const onHash = (fn: () => void) => { addEventListener('hashchange', fn); return () => removeEventListener('hashchange', fn) }
-const useScreen = () => useSyncExternalStore<Screen>(onHash, () => (location.hash === '#/library' ? 'library' : 'ask'))
+const SCREENS = ['ask', 'library', 'results'] as const
+const TITLE = { ask: 'Ask', library: 'Library', results: 'Results' }
+const useScreen = () => useSyncExternalStore<Screen>(onHash, () => SCREENS.find((s) => location.hash === `#/${s}`) ?? 'ask')
 
 /** The papers, asked for again only while an import is queued or running. */
 function useDocs() {
@@ -45,11 +50,22 @@ function useAsk() {
   return { turn, past, start, stop }
 }
 
+/** The clock runs here, so the rest of the screen is not drawn again for it. The engine reports its steps only with the answer. */
+function Waiting() {
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => { const from = performance.now(), t = setInterval(() => setElapsed((performance.now() - from) / 1000), 100); return () => clearInterval(t) }, [])
+  return <Working steps={[]} working elapsed={elapsed} />
+}
+const DID: Record<string, string> = { rewrite: 'Reworded the question', vector: 'Searched by meaning', words: 'Searched by words', fused: 'Joined both lists', reranked: 'Reread the closest' }
+const stepsOf = ({ trace, evidence }: AskResult): Step[] => [
+  ...trace.steps.map((s) => ({ text: DID[s.name] ?? s.name, found: s.name === 'rewrite' ? `${Math.max(0, s.queries.length - 1)} more wording${s.queries.length === 2 ? '' : 's'}` : `${s.found} passages` })),
+  { text: 'Read for the answer', found: evidence.length === 1 ? '1 passage' : `${evidence.length} passages` }]
+
 type Opened = { doc_id: string; sources: Source[]; page: number; n: number | null }
 function Paper({ opened, title, onClose }: { opened: Opened; title: string; onClose: () => void }) {
   const pdf = usePdf(fileUrl(opened.doc_id))
   return <Reader title={title} pages={pdf?.pages ?? 0} sources={opened.sources} start={opened.page} state={pdf ? 'ready' : pdf === null ? 'failed' : 'loading'} onClose={onClose}>
-    {(n, onSize) => pdf && <PdfPage pdf={pdf} n={n} onSize={onSize} />}
+    {(n, onDrawn) => pdf && <PdfPage pdf={pdf} n={n} onDrawn={onDrawn} />}
   </Reader>
 }
 
@@ -58,7 +74,7 @@ export function App() {
   const { docs, failure, load } = useDocs(), { turn, past, start, stop } = useAsk()
   const [refused, setRefused] = useState<Refused[]>([]), [folded, setFolded] = useState(false), [paper, setPaper] = useState<Opened | null>(null)
   const opener = useRef<HTMLElement | null>(null), main = useRef<HTMLElement>(null)
-  useEffect(() => { setPaper(null); document.title = screen === 'ask' ? 'Ask · Nina' : 'Library · Nina' }, [screen])
+  useEffect(() => { setPaper(null); document.title = `${TITLE[screen]} · Nina` }, [screen])
 
   const names = (id: string) => docs?.find((d) => d.doc_id === id)?.filename ?? 'Paper'
   const done = docs?.filter((d) => d.state === 'done') ?? []
@@ -94,6 +110,9 @@ export function App() {
             <Queue docs={docs ?? []} refused={refused} onRetry={retry} onDismiss={(i) => setRefused((r) => r.filter((_, k) => k !== i))} />
             {done.length > 0 && <Library docs={done} open={paper?.doc_id ?? null} onOpen={(d) => show({ doc_id: d.doc_id, sources: [], page: 1, n: null })} />}
             {docs?.length === 0 && !failure && <p className="empty">No papers yet. Add one, and it appears here when Nina has read it.</p>}
+          </div> : screen === 'results' ? <div className="column">
+            <h1>Results</h1>
+            <Results data={measured as unknown as Summary} />
           </div> : <>
             <div className="scroll"><div className="column">
               <h1 className={turn ? 'sr-only' : undefined}>Ask your papers</h1>
@@ -101,10 +120,14 @@ export function App() {
               {!turn && !failure && <p className="empty">{missing && !docs?.length ? <>Nina answers only from papers you add. <a href="#/library">Add your first paper</a></> : 'Each answer comes with the passages it was taken from, so you can check it on the page.'}</p>}
               {turn && <>
                 <h2 className="asked">{turn.question}</h2>
-                {turn.state === 'waiting' && <p className="waiting"><i aria-hidden="true" />Reading the closest passages…</p>}
+                {turn.state === 'waiting' && <Waiting />}
                 {turn.state === 'stopped' && <Problem title="Stopped" quiet onRetry={() => onAsk(turn.question)}>You stopped this question before an answer came.</Problem>}
                 {turn.state === 'failed' && <Problem title="No answer came back" onRetry={() => onAsk(turn.question)}>{turn.reason}</Problem>}
-                {turn.state === 'done' && (turn.result.answer.abstained ? <Refusal {...passages} /> : <Answer text={turn.result.answer.text} cited={turn.result.cited} {...passages} />)}
+                {turn.state === 'done' && <>
+                  <Working steps={stepsOf(turn.result)} working={false} elapsed={turn.result.trace.seconds} done={turn.result.answer.abstained ? 'Searched for' : 'Answered in'} />
+                  {turn.result.answer.abstained ? <Refusal {...passages} /> : <Answer text={turn.result.answer.text} cited={turn.result.cited} {...passages} />}
+                  <TraceView trace={turn.result.trace} names={names} read={evidence.map((e) => e.chunk.chunk_id)} cited={turn.result.cited.map((n) => evidence[n - 1].chunk.chunk_id)} />
+                </>}
               </>}
               <p className="sr-only" role="status">{turn?.state === 'waiting' ? 'Reading the closest passages' : turn?.state === 'done' ? (turn.result.answer.abstained ? 'Your papers do not answer this' : `Answer ready: ${turn.result.answer.text}`) : ''}</p>
             </div></div>

@@ -2,7 +2,13 @@
 export type BBox = { left: number; top: number; right: number; bottom: number }  // points, from the top left of the page
 export type Source = { doc_id: string; version: string; snippet: string; locator: { kind: string; page: number; bbox: BBox | null } }
 export type Evidence = { chunk: { chunk_id: string; text: string; sources: Source[] }; score: number }
-export type AskResult = { answer: { text: string; citations: Source[]; abstained: boolean }; evidence: Evidence[]; cited: number[] }
+export type AskResult = { answer: { text: string; citations: Source[]; abstained: boolean }; evidence: Evidence[]; cited: number[]; trace: Trace }
+export type Trace = {
+  steps: { name: string; seconds: number; found: number; queries: string[] }[]
+  passages: { chunk_id: string; doc_id: string; page: number; text: string; places: (number | null)[] }[]  // one place for each step, from 1
+  calls: { task: string; model: string; seconds: number; tokens_in: number; tokens_out: number; cached: boolean }[]
+  seconds: number
+}
 export type DataClass = 'private' | 'public' | 'synthetic'
 export type Doc = {
   doc_id: string; filename: string; data_class: DataClass; ingested_at: string

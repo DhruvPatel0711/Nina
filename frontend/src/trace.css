@@ -1,0 +1,54 @@
+/* How an answer was found, and the results page. Colours come from ui.css. */
+.trace { border-radius: var(--group); background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.trace summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--group); font-weight: 600; cursor: pointer; user-select: none; }
+.trace summary::before { content: ''; width: 7px; height: 7px; margin-right: 4px; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 160ms var(--out); }
+.trace[open] summary::before { transform: rotate(45deg); }
+.trace summary small { margin-left: auto; font-weight: 400; font-variant-numeric: tabular-nums; }
+.trace-body { display: grid; gap: 14px; padding: 2px 16px 16px; }
+.trace-body > p { color: var(--quiet); overflow-wrap: anywhere; }
+.trace-scroll { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 4px; }
+.trace table, .results table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.key { font-size: 0.8125rem; }
+.trace :is(th, td), .results :is(th, td) { padding: 8px 6px; border-top: 1px solid var(--line); text-align: right; vertical-align: top; font-weight: 400; }
+.trace :is(th, td):first-child, .results :is(th, td):first-child { padding-left: 0; text-align: left; }
+.trace thead th, .results thead th { border: 0; color: var(--quiet); font-size: 0.8125rem; font-weight: 600; }
+.trace thead small { display: block; font-weight: 400; white-space: nowrap; }
+.trace tbody th { width: 100%; max-width: 0; }
+.trace tbody th > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trace tbody th > span { font-weight: 600; }
+.trace q { color: var(--quiet); font: 0.875rem/1.5 var(--read); quotes: none; }
+.trace tbody tr:not([data-read]) :is(td, th > span) { color: var(--quiet); font-weight: 400; }
+.trace tbody td { font-weight: 600; min-width: 58px; }
+.move { display: block; font-weight: 400; }
+.calls { display: grid; gap: 4px; }
+.calls li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.calls li > span { flex: 1 1 14rem; }
+.calls b { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* On a phone the passage takes the whole line, and its places stand below it. */
+@media (max-width: 40rem) {
+  .trace :is(table, thead, tbody) { display: block; }
+  .trace tr { display: grid; grid-template-columns: repeat(var(--steps), 1fr); border-top: 1px solid var(--line); }
+  .trace thead tr { border: 0; }
+  .trace thead th:first-child { display: none; }
+  .trace tbody th { grid-column: 1 / -1; width: auto; max-width: none; min-width: 0; padding-bottom: 0; }
+  .trace :is(th, td) { border: 0; padding-inline: 0; min-width: 0; }
+}
+
+/* Results page */
+.results, .results section { display: grid; gap: 14px; }
+.results { gap: 36px; }
+.screen-results > .column { max-width: 1000px; }
+.results section > :is(p, ul) { max-width: 66ch; color: var(--quiet); }
+.results ul { display: grid; gap: 6px; padding-left: 18px; list-style: disc; }
+.results small { display: block; line-height: 1.4; }
+.results thead th { vertical-align: bottom; }
+.results tbody th { min-width: 13rem; }
+.results tbody td { min-width: 6.5rem; }
+.results tbody td:nth-child(2) { min-width: 9rem; }
+.results tbody b { font-weight: 600; }
+.results strong { color: var(--ink); font-weight: 600; }
+.results strong[data-kept] { color: var(--accent); }
+.range { position: relative; display: block; height: 16px; margin: 2px 6px 0; border-bottom: 1px solid var(--line); }
+.range i { position: absolute; top: 7px; height: 2px; border-radius: 1px; background: var(--edge); }
+.range b { position: absolute; top: 3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--card); }
+@media (max-width: 40rem) { .results tbody th { min-width: 9.5rem; } }

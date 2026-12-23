@@ -10,7 +10,7 @@ Colours, type and code are Nina's own, and no 21st code was fetched.
 2. Keyboard: everything hover shows also shows on focus, with a 2 px ring.
 3. Touch: a tap does what hover plus click does. Targets are at least 44 px on a phone.
 4. Selected state is never colour alone: it also has weight, an outline or a mark.
-5. Motion is 200 ms or less, transform and opacity only. Reduced motion jumps to the end state. The waiting dot is the one loop.
+5. Motion is 200 ms or less, transform and opacity only. Parts that open, move between items or show work may take 320 ms. Reduced motion jumps to the end state. Only work in progress may loop.
 
 ## The 12 picks
 
@@ -19,15 +19,15 @@ Colours, type and code are Nina's own, and no 21st code was fetched.
 | # | 21st.dev pick | In Nina | Own move |
 |---|---|---|---|
 | 1 | [Document Viewer](https://21st.dev/@aadixc0de/components/document-viewer) | The answer beside the paper | A citation opens the paper at its page |
-| 2 | [Source Citation Rail](https://21st.dev/@rmahammad/components/source-citation-rail) | The passages under an answer | A passage unfolds to its full text |
-| 3 | [Cited Answer](https://21st.dev/@dhxwhy/components/cited-answer-chat-input) | The answer and its numbered citations | Pointing at a number lights its passage |
-| 4 | [PDF Viewer](https://21st.dev/@mohammadshehadeh/components/pdf-viewer) | Page and zoom controls | Type a page number; arrow keys turn pages |
+| 2 | [Source Citation Rail](https://21st.dev/@rmahammad/components/source-citation-rail) | The passages of a refusal, as a list. Under an answer: the passages row, below | A passage unfolds to its full text |
+| 3 | [Cited Answer](https://21st.dev/@dhxwhy/components/cited-answer-chat-input) | The answer and its numbered citations | Pressing a number opens the paper and moves the passages row to that passage |
+| 4 | [PDF Viewer](https://21st.dev/@mohammadshehadeh/components/pdf-viewer) | Page and zoom controls | Type a page number; arrow keys turn pages. A page slides in from the side turned to, once it is drawn, and its marks follow |
 | 5 | [Resizable](https://21st.dev/@aadixc0de/components/resizable) | The divider between answer and paper | Drag it or use arrow keys; double-click resets |
-| 6 | [Animated Sidebar](https://21st.dev/@starc007/components/animated-sidebar) | Navigation | Folds to icons; a bar at the bottom on a phone |
+| 6 | [Animated Sidebar](https://21st.dev/@starc007/components/animated-sidebar) | Navigation | Slides shut to icons, and the answer moves along. A press halfway turns it around. One coloured field slides to the chosen screen. A bar at the bottom on a phone |
 | 7 | [Rich Prompt Input](https://21st.dev/@aadixc0de/components/rich-prompt-input) | The question box | Enter asks, Shift+Enter adds a line, Up brings back the last question |
-| 8 | [Upload Queue](https://21st.dev/@aadixc0de/components/upload-queue) | Import progress | One segment fills for each of the four real import stages |
-| 9 | [Upload Stack](https://21st.dev/@ham7a311/components/upload-stack) | Adding papers | Drop files; failed ones move to the top with the reason |
-| 10 | [File Card Collections](https://21st.dev/@urmauur/components/file-card-collections) | The library | The sheet lifts out of its card |
+| 8 | [Upload Queue](https://21st.dev/@aadixc0de/components/upload-queue) | Import progress | The four real stages are named and joined: a line runs to the next one, and each tick is drawn. The sheet is read while Nina works. A finished paper stays for 2 seconds |
+| 9 | [Upload Stack](https://21st.dev/@ham7a311/components/upload-stack) | Adding papers | Two sheets lie in a pile and spread while files are held over the box. A field slides between Private and Public. Failed files move to the top with the reason |
+| 10 | [File Card Collections](https://21st.dev/@urmauur/components/file-card-collections) | The library | The sheet rises out of its card, and stays up while its paper is open. An arrow in the corner points to the file |
 | 11 | [Search Empty State](https://21st.dev/@arihantcodes_1f7b8c4d/components/search-empty) | A refusal | Shows the closest passages, marked as not an answer |
 | 12 | [Marker Text](https://21st.dev/@kokonutd/components/kokonut-marker-text) | The passage on the page | The marker sweeps across once when a passage opens |
 
@@ -40,7 +40,7 @@ They would be controls that do nothing, or claims Nina cannot support.
 | Citation numbers inside a sentence | The model names the passages behind the whole answer, not behind each sentence. The numbers follow the answer. |
 | `@` mentions and `/` commands | Search cannot be limited to one paper yet. |
 | Percentages and time left on an import | Docling does not report progress inside a stage. |
-| "Verified" badges | Nothing checks an answer against its passage yet. That is measured in stage 3. |
+| "Verified" badges | Nothing checks an answer against its passage. Stage 3 used no automatic judge, because no person marked answers to test one against (decision 37). |
 | Cancelling an import, deleting a paper | A cancelled import would leave a paper that cannot be removed (decision 26). Deletion is stage 5. |
 
 ## Added when the app was built
@@ -48,7 +48,9 @@ They would be controls that do nothing, or claims Nina cannot support.
 | Part | What it does |
 |---|---|
 | Colours, in the navigation | Opens a list of the five palettes. The browser's own popover closes it with Escape or a press outside, and returns focus. |
+| Passages row | One passage of the answer at a time. The highlighter slides to its number, and the card slides in from that side. Numbers, arrow buttons and arrow keys change passage, the card opens the paper, and Escape closes the row. It starts open, so the evidence is always in sight. A refusal keeps the full list. Written new, after SourceStack from React Bits. The user picked it on 2026-12-23. |
+| Work in progress | A reading sheet and a clock while Nina works. After it, one line with the time, which opens to the search steps and what each found. The engine reports steps only with the answer, so none are shown during the wait. Written new, after ThoughtLine from React Bits. |
 | Problem | Says what went wrong, with Try again: the engine is not running, the model failed, or the question was stopped. |
-| Ask and Stop | One button that changes its name, so it keeps the keyboard focus. Text typed while waiting is kept. |
+| Ask and Stop | One button that changes its name, so it keeps the keyboard focus. The arrow gives way to Stop, and a ring runs around it while Nina works. Text typed while waiting is kept. |
 
 The page shows one question at a time. Stop ends the request, but the model may finish its reply unseen.

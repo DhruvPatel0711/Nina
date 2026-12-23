@@ -2,14 +2,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PALETTES, setPalette, setTheme, usePalette, useTheme } from '../src/look'
-import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, type Refused, type Screen } from '../src/ui'
-import { mainPage, type Evidence } from '../src/types'
+import { AddPapers, Answer, Composer, Icon, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, type Refused, type Screen } from '../src/ui'
+import { Results } from '../src/Results'
+import { TraceView } from '../src/Trace'
+import { mainPage, type Doc, type Evidence } from '../src/types'
 import '../src/ui.css'
+import '../src/trace.css'
 import './showcase.css'
-import { CITED, DOCS, EVIDENCE, IMPORTS, MockPage, NAMES, NO_PLACE, PAGES, TEXT } from './sample'
+import { HoldDemo, PermissionDemo, SourcesDemo, WorkingDemo } from './bits'
+import { CITED, DOCS, EVIDENCE, IMPORTS, MEASURED, MockPage, NAMES, NO_PLACE, PAGES, TEXT, TRACE } from './sample'
 
 const Card = ({ n, name, tip, wide, children }: { n: string; name: string; tip: string; wide?: boolean; children: ReactNode }) =>
-  <article className={wide ? 'wide' : undefined}><header><h2>{n}. {name}</h2><p>{tip}</p></header><div className="stage">{children}</div></article>
+  <article className={wide ? 'wide' : undefined}><header><h2>{name}</h2><p>{tip} <small>{/,/.test(n) ? 'Components' : 'Component'} {n}</small></p></header><div className="stage">{children}</div></article>
 
 /** Opens a passage, and puts focus back on what opened it. */
 function useOpen() {
@@ -18,7 +22,7 @@ function useOpen() {
 }
 const Paper = ({ evidence, open, onClose }: { evidence: Evidence[]; open: number; onClose: () => void }) => {
   const { sources } = evidence[open - 1].chunk
-  return <Reader title={NAMES('moths')} pages={PAGES} sources={sources} start={mainPage(sources)} onClose={onClose}>{(n) => <MockPage n={n} />}</Reader>
+  return <Reader title={NAMES('moths')} pages={PAGES} sources={sources} start={mainPage(sources)} onClose={onClose}>{(n, onDrawn) => <MockPage n={n} onDrawn={onDrawn} />}</Reader>
 }
 
 function Checked() {
@@ -34,34 +38,62 @@ function Box() {
   useEffect(() => { if (!busy) return; const t = setTimeout(() => setBusy(false), 4000); return () => clearTimeout(t) }, [busy])
   return <div className="stack"><Composer busy={busy} past={past} onAsk={(q) => { setPast((p) => [q, ...p]); setBusy(true) }} onStop={() => setBusy(false)} /><Composer busy={false} past={[]} disabled="Add a paper first, then ask about it." onAsk={() => {}} onStop={() => {}} /></div>
 }
+const STAGES = ['parse', 'chunk', 'embed', 'index']
+/** The first paper that waits or runs goes one stage on. */
+const step = (docs: Doc[]) => {
+  const d = docs.find((x) => x.state === 'running') ?? docs.find((x) => x.state === 'queued'), next = STAGES[d?.state === 'running' ? STAGES.indexOf(d.stage!) + 1 : 0]
+  return docs.map((x): Doc => (x !== d ? x : next ? { ...x, state: 'running', stage: next } : { ...x, state: 'done', stage: null }))
+}
 function Adding() {
   const [refused, setRefused] = useState<Refused[]>([{ name: 'holiday.png', reason: 'the file is not a PDF' }]), [docs, setDocs] = useState(IMPORTS)
+  const busy = docs.some((d) => d.state === 'running' || d.state === 'queued')
+  useEffect(() => { if (!busy) return; const t = setTimeout(() => setDocs(step), 1400); return () => clearTimeout(t) }, [docs])
   return <div className="stack">
     <AddPapers onFiles={(files, data_class) => { for (const f of files) if (/\.pdf$/i.test(f.name)) setDocs((d) => [...d, { ...IMPORTS[1], doc_id: `${f.name}${Date.now()}`, filename: f.name, data_class }]); else setRefused((r) => [...r, { name: f.name, reason: 'the file is not a PDF' }]) }} />
-    <Queue docs={docs} refused={refused} onDismiss={(i) => setRefused((r) => r.filter((_, k) => k !== i))} onRetry={(d) => setDocs((all) => all.map((x) => (x === d ? { ...x, state: 'queued', error: null } : x)))} />
+    <Queue docs={docs} refused={refused} onDismiss={(i) => setRefused((r) => r.filter((_, k) => k !== i))} onRetry={(d) => setDocs((all) => all.map((x) => (x === d ? { ...x, state: 'queued', stage: null, error: null } : x)))} />
+    <button type="button" className="again" disabled={busy} onClick={() => setDocs(IMPORTS)}><Icon name="retry" />Run again</button>
   </div>
 }
 function Nav() {
   const [folded, setFolded] = useState(false), [at, setAt] = useState<Screen>('ask')
-  return <div className="nav-stage" onClickCapture={(e) => { const a = (e.target as Element).closest('a'); if (a) { e.preventDefault(); setAt(a.hash.slice(2) as Screen) } }}><Sidebar current={at} count={DOCS.length} folded={folded} onFold={setFolded} /></div>
+  return <div className="nav-stage" onClickCapture={(e) => { const a = (e.target as Element).closest('a'); if (a) { e.preventDefault(); setAt(a.hash.slice(2) as Screen) } }}><Sidebar current={at} count={DOCS.length} folded={folded} onFold={setFolded} />
+    <div className="beside"><div className="column"><p className="asked">Do amber porch lights help garden moths?</p><p className="answer-text">{TEXT}</p></div></div></div>
 }
 function Shelf() { const [open, setOpen] = useState<string | null>('moths'); return <Library docs={DOCS} open={open} onOpen={(d) => setOpen(d.doc_id === open ? null : d.doc_id)} /> }
+
+/** One palette in both modes at once: the ink you press, the highlighter on the evidence, and the page they sit on. */
+const Swatch = ({ id, name, on }: { id: string; name: string; on: boolean }) =>
+  <button type="button" className="swatch" aria-pressed={on} aria-label={`${name} palette`} onClick={() => setPalette(id)}>
+    {(['light', 'dark'] as const).map((t) => <span key={t} className="mini" data-theme={t} data-palette={id} aria-hidden="true">
+      <span className="mini-page"><i /><i className="hit" /><i /></span><span className="mini-row"><b>1</b><em>Open</em></span><span className="mini-main">Ask</span></span>)}
+    <span className="swatch-name">{name}{on && <Icon name="tick" />}</span>
+  </button>
 
 function Page() {
   const theme = useTheme(), palette = usePalette()
   return <main className="show">
-    <header className="top"><div><h1>Nina</h1><p>Every component in Nina, ready to try. All papers and answers here are invented.</p></div>
-      <div className="choices"><div className="palettes" role="group" aria-label="Palette">{PALETTES.map((p) => <button key={p.id} type="button" aria-pressed={palette === p.id} onClick={() => setPalette(p.id)}>{p.swatches.map((c) => <i key={c} style={{ background: c }} />)}{p.name}{palette === p.id && <b aria-hidden="true">✓</b>}</button>)}</div>
-        <div role="group" aria-label="Light or dark">{(['light', 'dark'] as const).map((t) => <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>{t === 'light' ? 'Light' : 'Dark'}</button>)}</div></div></header>
-    <Card wide n="1, 2, 3, 4, 5, 12" name="Ask and check" tip="Press a number or a passage: the paper opens with the words marked. Drag the divider. In the paper, arrow keys turn pages, + and - zoom, Escape closes."><Checked /></Card>
+    <div className="bar"><b>Nina</b>
+      <div className="dots" role="group" aria-label="Palette">{PALETTES.map((p) => <button key={p.id} type="button" title={p.name} aria-label={p.name} aria-pressed={palette === p.id} onClick={() => setPalette(p.id)}>{p.swatches.map((c) => <i key={c} style={{ background: c }} />)}</button>)}</div>
+      <fieldset className="segmented"><legend className="sr-only">Light or dark</legend>{(['light', 'dark'] as const).map((t) => <label key={t}><input type="radio" name="mode" checked={theme === t} onChange={() => setTheme(t)} />{t === 'light' ? 'Light' : 'Dark'}</label>)}</fieldset></div>
+    <header className="top"><h1>Every answer shows its page.</h1><p>These are the parts Nina is made of, ready to try. All papers and answers here are invented.</p></header>
+    <article className="wide"><header><h2>Palettes</h2><p>An ink for what you press and a highlighter for the evidence. The greys stay quiet, so those two stand out.</p></header>
+      <div className="swatches">{PALETTES.map((p) => <Swatch key={p.id} id={p.id} name={p.name} on={palette === p.id} />)}</div></article>
+    <Card wide n="1, 2, 3, 4, 5, 12" name="Ask and check" tip="Press a number or the passage card: the paper opens with the words marked. Drag the divider. In the paper, arrow keys turn pages, which slide in from that side, + and - zoom, Escape closes."><Checked /></Card>
     <Card wide n="11" name="Honest refusal" tip="No answer is made up. The closest passages can still be opened."><Refused_ /></Card>
-    <Card n="7" name="Question box" tip="Enter asks. In an empty box, the up arrow brings back your last question."><Box /></Card>
-    <Card n="6" name="Navigation" tip="Fold it to icons. On a phone it becomes a bar at the bottom."><Nav /></Card>
-    <Card wide n="8, 9" name="Adding papers" tip="Drop files or choose them; nothing leaves this page. One segment fills for each import stage."><Adding /></Card>
-    <Card wide n="10" name="Library" tip="Point at a card and its sheet lifts. Press it to open the paper."><Shelf /></Card>
+    <Card wide n="13" name="See why" tip="Open it: each column is a search step, and each number is the place that step gave the passage."><TraceView trace={TRACE} names={NAMES} read={TRACE.passages.slice(0, 4).map((p) => p.chunk_id)} cited={TRACE.passages.slice(0, 2).map((p) => p.chunk_id)} /></Card>
+    <Card wide n="14" name="Results" tip="A dot is the measured value, its line the 95% interval. Every technique says whether it was kept."><Results data={MEASURED} /></Card>
+    <Card n="7" name="Question box" tip="Enter asks, and the arrow gives way to Stop. In an empty box, the up arrow brings back your last question."><Box /></Card>
+    <Card n="6" name="Navigation" tip="Press a screen, and the field slides to it. Fold it to icons, and press again halfway: it turns around. On a phone it becomes a bar at the bottom."><Nav /></Card>
+    <Card wide n="8, 9" name="Adding papers" tip="Drag files over the box and the pile spreads. Drop them or choose them; nothing leaves this page. Each import runs through the four real stages."><Adding /></Card>
+    <Card wide n="10" name="Library" tip="Point at a card and its sheet rises. Press it: the sheet stays up while the paper is open."><Shelf /></Card>
     <Card wide n="1" name="When something is missing" tip="An engine that is not running, a passage without a place on its page, and a paper that will not open.">
       <Problem title="Nina’s engine is not running" onRetry={() => {}}>Start it, then try again.</Problem>
-      <div className="pair"><div><Reader title={NAMES('moths')} pages={PAGES} sources={NO_PLACE[0].chunk.sources} start={2} onClose={() => {}}>{(n) => <MockPage n={n} />}</Reader></div><div><Reader title={DOCS[2].filename} pages={0} start={1} state="failed" onClose={() => {}}>{() => null}</Reader></div></div></Card>
+      <div className="pair"><div><Reader title={NAMES('moths')} pages={PAGES} sources={NO_PLACE[0].chunk.sources} start={2} onClose={() => {}}>{(n, onDrawn) => <MockPage n={n} onDrawn={onDrawn} />}</Reader></div><div><Reader title={DOCS[2].filename} pages={0} start={1} state="failed" onClose={() => {}}>{() => null}</Reader></div></div></Card>
+    <header className="top next"><h1>Four small parts.</h1><p>The ideas come from React Bits and 21st.dev. These versions are written new with Nina’s rules. The passages row and the progress line are in the app. The other two wait: cloud answers are not offered yet, and removing a paper comes in stage 5.</p></header>
+    <Card n="15" name="Ask before sending" tip="Choose for how long, then allow or not. Change brings the question back."><PermissionDemo /></Card>
+    <Card n="16" name="Passages in one row" tip="Press the row to open it. Change passage with a number, the arrows or the arrow keys. Press the card to open the paper."><SourcesDemo /></Card>
+    <Card n="17" name="Work in progress" tip="Each step appears as it starts, then all fold into one line."><WorkingDemo /></Card>
+    <Card n="18" name="Hold to remove" tip="Hold with the mouse, a finger, Space or Enter. Let go early and it goes back. After it, there are 5 seconds to undo."><HoldDemo /></Card>
   </main>
 }
 createRoot(document.getElementById('root')!).render(<Page />)

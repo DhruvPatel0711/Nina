@@ -1,5 +1,8 @@
 // Invented papers and answers. Nothing here comes from a real paper or a benchmark.
-import type { Doc, Evidence, Source } from '../src/types'
+import { useLayoutEffect } from 'react'
+import type { Summary } from '../src/Results'
+import type { Doc, Evidence, Source, Trace } from '../src/types'
+import type { OnDrawn } from '../src/ui'
 
 type Block = { page: number; top: number; left: number; width: number; size?: number; bold?: boolean; lines: string[] }
 const LINE = 1.45
@@ -32,9 +35,12 @@ export const CITED = [1, 2, 3]
 export const PAGES = 3
 
 /** A page drawn from the same places the marks use, so the marks fall on the words. */
-export const MockPage = ({ n }: { n: number }) => <svg viewBox="0 0 612 792" role="img" aria-label={`Sample page ${n}`} fontFamily="Georgia, serif" fill="#1a1a1a">
+export const MockPage = ({ n, onDrawn }: { n: number; onDrawn: OnDrawn }) => {
+  useLayoutEffect(() => onDrawn(n, 612, 792), [n])
+  return <svg viewBox="0 0 612 792" role="img" aria-label={`Sample page ${n}`} fontFamily="Georgia, serif" fill="#1a1a1a">
   {Object.values(BLOCKS as Record<Key, Block>).filter((b) => b.page === n).map((b) => b.lines.map((line, i) => <text key={line} x={b.left} y={b.top + (i + 0.76) * (b.size ?? 11) * LINE} fontSize={b.size ?? 11} fontWeight={b.bold ? 700 : 400} xmlSpace="preserve">{line}</text>))}
   <text x="306" y="760" fontSize="10" textAnchor="middle">{n}</text></svg>
+}
 
 const doc = (doc_id: string, filename: string, more: Partial<Doc> = {}): Doc => ({ doc_id, filename, data_class: 'private', ingested_at: '2026-12-20T09:00:00Z', job_id: `job-${doc_id}`, state: 'done', stage: null, error: null, ...more })
 export const DOCS = [
@@ -48,3 +54,25 @@ export const IMPORTS = [
   doc('c', 'Scanned lecture notes from the back of the archive cupboard.pdf', { state: 'failed', stage: 'parse', error: 'ValueError: no text found; scans are not supported yet' }),
 ]
 export const NAMES = (id: string) => DOCS.find((d) => d.doc_id === id)?.filename.replace(/\.pdf$/i, '') ?? 'Unknown paper'
+
+const seen = (e: Evidence, page: number, ...places: (number | null)[]) => ({ chunk_id: e.chunk.chunk_id, doc_id: 'moths', page, text: e.chunk.text, places })
+export const TRACE: Trace = {
+  steps: [{ name: 'rewrite', seconds: 1.4, found: 0, queries: ['Do amber porch lights help garden moths?', 'effect of lamp colour on moth flower visits'] }, { name: 'vector', seconds: 0.06, found: 50, queries: [] },
+    { name: 'words', seconds: 0.03, found: 21, queries: [] }, { name: 'fused', seconds: 0.001, found: 58, queries: [] }, { name: 'reranked', seconds: 0.9, found: 30, queries: [] }],
+  passages: [seen(EVIDENCE[0], 2, null, 4, 1, 2, 1), seen(EVIDENCE[1], 2, null, 2, 3, 1, 2), seen(EVIDENCE[2], 3, null, 9, 5, 6, 3), seen(EVIDENCE[3], 1, null, 1, null, 4, 4), seen(EVIDENCE[4], 1, null, 5, 2, 3, 12)],
+  calls: [{ task: 'rewrite', model: 'sample-model', seconds: 1.4, tokens_in: 96, tokens_out: 31, cached: false }, { task: 'embed', model: 'sample-embedder', seconds: 0.05, tokens_in: 14, tokens_out: 0, cached: false },
+    { task: 'rerank', model: 'sample-reranker', seconds: 0.9, tokens_in: 9120, tokens_out: 0, cached: false }, { task: 'answer', model: 'sample-model', seconds: 5.8, tokens_in: 2310, tokens_out: 84, cached: false }],
+  seconds: 8.3,
+}
+const range = (mean: number, low: number, high: number) => ({ mean, low, high, papers: 20, questions: 200 })
+const gain = (mean: number, low: number, high: number) => ({ 'section@5': { ...range(mean, low, high), keep: low > 0, better: 30, worse: 10 } })
+export const MEASURED: Summary = {
+  questions: 200, papers: 20, limits: ['These numbers are invented for the showcase.'],
+  search: [{ run: 'a', label: 'Search by meaning', against: null, 'section@5': range(0.71, 0.66, 0.76), seconds: 0.06, gain: null, decision: 'start', why: 'the simplest search' },
+    { run: 'b', label: 'Meaning and words together', against: 'a', 'section@5': range(0.8, 0.76, 0.84), seconds: 0.09, gain: gain(0.09, 0.05, 0.13), decision: 'kept', why: 'the whole interval is above zero' },
+    { run: 'c', label: 'A very long technique name that has to break over several lines', against: 'b', 'section@5': range(0.79, 0.74, 0.83), seconds: 1.8, gain: gain(-0.01, -0.04, 0.02), decision: 'dropped', why: 'no gain, and slower' }],
+  control: { gold_of_another_paper: 0, sham: { trials: 200, wrongly_kept: 5 } },
+  answers: [{ model: 'sample-model', summary: { answered_but_should_refuse: range(0.18, 0.08, 0.3), refused_but_should_answer: range(0.24, 0.12, 0.36), refused_with_gold_section_read: null, seconds_median: 5.8 } }],
+  test: { questions: 60, papers: 8, passed: true, search: [{ run: 'a', label: 'Search by meaning', 'section@5': range(0.7, 0.58, 0.81), seconds: 0.06 }, { run: 'b', label: 'Meaning and words together', 'section@5': range(0.78, 0.67, 0.88), seconds: 0.09 }],
+    answers: { model: 'sample-model', summary: { answered_but_should_refuse: range(0.1, 0.02, 0.2), refused_but_should_answer: range(0.2, 0.08, 0.34), refused_with_gold_section_read: null, seconds_median: 5.8 } } },
+}

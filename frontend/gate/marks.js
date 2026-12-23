@@ -38,17 +38,22 @@ const grey = (c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).dat
 const difference = (a, b) => { let d = 0; for (let i = 0; i < a.length; i += 4) d += Math.abs(a[i] - b[i]); return a.length === b.length ? d / (a.length / 4) : 255 }
 
 export async function check() {
-  const n = Number(document.querySelector('.passages [data-open] .number').textContent), page = Number(document.querySelector('.reader-tools input').value)
+  for (let i = 0; i < 50 && !document.querySelector('.reader-tools input'); i++) await new Promise((r) => setTimeout(r, 200))  // the paper is still opening
+  const n = Number(document.querySelector('.passages [data-open] .number, .cites:has(.cites-card[aria-pressed=true]) .cites-numbers [aria-pressed=true] .number').textContent), page = Number(document.querySelector('.reader-tools input').value)
   const all = reply.evidence[n - 1].chunk.sources, here = all.filter((s) => s.locator.page === page && s.locator.bbox)
+  // The marks come when the page is drawn, and the page slides in. Wait for the first, up to 10 seconds, and end the second: a hidden pane has no frames to end it.
+  const marked = () => [...document.querySelectorAll('.page mark')]
+  for (let i = 0; i < 50 && marked().length < here.length; i++) await new Promise((r) => setTimeout(r, 200))
+  document.querySelector('.page').getAnimations({ subtree: true }).forEach((a) => a.finish())
   const canvas = document.querySelector('.page canvas'), frame = canvas.getBoundingClientRect()
-  const view = document.querySelector('.page-view').getBoundingClientRect(), marks = [...document.querySelectorAll('.page mark')]
+  const view = document.querySelector('.page-view').getBoundingClientRect(), marks = marked()
   const pdf = await pdfjs.getDocument({ url: `/api/documents/${all[0].doc_id}/file` }).promise
   const leaf = await pdf.getPage(page), size = leaf.getViewport({ scale: 1 }), { items } = await leaf.getTextContent()
   const boxes = marks.map((m) => { const r = m.getBoundingClientRect(), k = size.width / frame.width
     return { left: (r.left - frame.left) * k, right: (r.right - frame.left) * k, top: (r.top - frame.top) * k, bottom: (r.bottom - frame.top) * k } })
   const found = here.map((s, i) => (boxes[i] ? share(s.snippet, under(items, size.height, boxes[i])) : 0))
   // Control: the same words, looked for half a page away, must not be found.
-  const wrong = here.map((s, i) => { const b = boxes[i], by = b.top > size.height / 2 ? -size.height / 2 : size.height / 2; return share(s.snippet, under(items, size.height, { ...b, top: b.top + by, bottom: b.bottom + by })) })
+  const wrong = here.map((s, i) => { const b = boxes[i]; if (!b) return 0; const by = b.top > size.height / 2 ? -size.height / 2 : size.height / 2; return share(s.snippet, under(items, size.height, { ...b, top: b.top + by, bottom: b.bottom + by })) })
   // Is this page really drawn? Compare it with a fresh drawing of it at the same size, and of another page as the control.
   const draw = async (p) => { const v = p.getViewport({ scale: (canvas.parentElement.clientWidth / p.getViewport({ scale: 1 }).width) * Math.min(devicePixelRatio, 2) }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await p.render({ canvas: c, viewport: v }).promise; return grey(c) }
   const right = await draw(leaf), another = await draw(await pdf.getPage(page === 1 ? 2 : page - 1))

@@ -1,5 +1,5 @@
 // Nina's 12 components. What each one does, and what was left out: docs/ui/interactions.md. The app and the showcase both use this file.
-import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { PALETTES, setPalette, setTheme, usePalette, useTheme } from './look'
 import { mainPage, pagesOf, type DataClass, type Doc, type Evidence, type Source } from './types'
@@ -7,6 +7,7 @@ import { mainPage, pagesOf, type DataClass, type Doc, type Evidence, type Source
 const PATHS = {
   ask: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
   library: 'M5 4h4v16H5zM9 4h4v16H9zM14.2 5.3l3.8-1 3.6 14.4-3.8 1z',
+  results: 'M4 20h16M7 16v-5M12 16V5M17 16V9',
   fold: 'M4 5h16v14H4zM9.5 5v14', left: 'M14.5 6l-6 6 6 6', right: 'M9.5 6l6 6-6 6', down: 'M6 9.5l6 6 6-6',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', close: 'M6 6l12 12M18 6L6 18', up: 'M12 19V5M6 11l6-6 6 6',
   retry: 'M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4', tick: 'M5 12.5l4.5 4.5L19 7', alert: 'M12 7v6M12 16.6v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
@@ -31,16 +32,32 @@ export function useNarrow() {
 export const Problem = ({ title, quiet, onRetry, children }: { title: string; quiet?: boolean; onRetry: () => void; children: ReactNode }) =>
   <div className="problem" data-quiet={quiet || undefined} role={quiet ? undefined : 'alert'}>{!quiet && <Icon name="alert" />}<div><b>{title}</b><p>{children}</p></div><button type="button" onClick={onRetry}><Icon name="retry" />Try again</button></div>
 
+/** The same drawing as the icon of the browser tab, in index.html. It keeps its colours in every palette. */
+const Logo = () => <svg className="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F7CC43" /><rect x="6" y="17" width="20" height="8" rx="2" fill="#8DBBF7" /><path d="M9 23V9l14 14V9" fill="none" stroke="#111113" strokeWidth="3" /></svg>
+
 /* 6. Navigation: folds to icons on a wide screen, a bar at the bottom on a phone. */
-export type Screen = 'ask' | 'library'
+export type Screen = 'ask' | 'library' | 'results'
 export function Sidebar({ current, count, folded, onFold, covered }: { current: Screen; count: number; folded: boolean; onFold: (v: boolean) => void; covered?: boolean }) {
   const theme = useTheme(), palette = usePalette(), colours = useId()
-  const next = theme === 'dark' ? 'light' : 'dark'
+  const next = theme === 'dark' ? 'light' : 'dark', nav = useRef<HTMLElement>(null)
+  // ui.css slides the panel. What stands beside it (.column, .dock) gets its new place at once, and is moved there from where it was, in the panel's own time.
+  // Read from the panel, so a press halfway, less motion and the bar on a phone need nothing here.
+  const fold = () => {
+    const beside = [...nav.current!.parentElement!.querySelectorAll('.column, .dock')], left = (e: Element) => e.getBoundingClientRect().left, was = beside.map(left)
+    flushSync(() => onFold(!folded))
+    const time = nav.current!.getAnimations?.().find((a) => (a as CSSTransition).transitionProperty === 'clip-path')?.effect?.getTiming()
+    beside.forEach((e, i) => {
+      e.getAnimations?.().forEach((a) => a.cancel())
+      const by = was[i] - left(e)
+      if (time && by) e.animate({ translate: [`${by}px`, '0px'] }, { duration: time.duration, easing: time.easing })
+    })
+  }
   return (
-    <nav className="sidebar" aria-label="Screens" data-folded={folded || undefined} inert={covered}>
-      <div className="brand"><b>Nina</b><button type="button" className="icon-button fold" aria-expanded={!folded} aria-label="Screen names" title={folded ? 'Show names' : 'Hide names'} onClick={() => onFold(!folded)}><Icon name="fold" /></button></div>
+    <nav ref={nav} className="sidebar" aria-label="Screens" data-folded={folded || undefined} inert={covered}>
+      <div className="brand"><button type="button" className="icon-button" aria-expanded={!folded} aria-label="Screen names" title={folded ? 'Show names' : 'Hide names'} onClick={fold}><Icon name="fold" /></button><b><Logo />Nina</b></div>
       <a href="#/ask" aria-current={current === 'ask' ? 'page' : undefined} title={folded ? 'Ask' : undefined}><Icon name="ask" /><span>Ask</span></a>
       <a href="#/library" aria-current={current === 'library' ? 'page' : undefined} title={folded ? 'Library' : undefined}><Icon name="library" /><span>Library</span>{count > 0 && <small aria-label={`${count} papers`}>{count}</small>}</a>
+      <a href="#/results" aria-current={current === 'results' ? 'page' : undefined} title={folded ? 'Results' : undefined}><Icon name="results" /><span>Results</span></a>
       <button type="button" className="theme" title={`Switch to ${next}`} aria-label={`Switch to ${next}`} onClick={() => setTheme(next)}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /><span>{next === 'dark' ? 'Dark' : 'Light'}</span></button>
       <button type="button" className="theme" popoverTarget={colours} title="Colours" aria-label="Colours"><Icon name="palette" /><span>Colours</span></button>
       <div id={colours} popover="auto" className="colours" role="group" aria-label="Colours">{PALETTES.map((p) =>
@@ -51,18 +68,18 @@ export function Sidebar({ current, count, folded, onFold, covered }: { current: 
 
 /* 5. The divider. On a narrow screen the paper covers the answer, and the answer stops taking focus. */
 export function Split({ children, side }: { children: ReactNode; side: ReactNode | null }) {
-  const box = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null), grab = useRef(0)  // where on the divider it was taken hold of
   const [at, setAt] = useState(48)
   const narrow = useNarrow()
-  const to = (v: number) => setAt(Math.min(70, Math.max(30, Math.round(v))))
-  const move = (e: PointerEvent) => { if (!e.currentTarget.hasPointerCapture(e.pointerId)) return; const r = box.current!.getBoundingClientRect(); to(((e.clientX - r.left) / r.width) * 100) }
+  const to = (v: number) => setAt(Math.min(70, Math.max(30, v)))
+  const move = (e: PointerEvent) => { if (!e.currentTarget.hasPointerCapture(e.pointerId)) return; const r = box.current!.getBoundingClientRect(), room = parseFloat(getComputedStyle(box.current!).getPropertyValue('--room')) || 0; to(((e.clientX - grab.current - r.left - room) / (r.width - room)) * 100) }
   const key = (e: KeyboardEvent) => { const v = { ArrowLeft: at - 2, ArrowRight: at + 2, Home: 30, End: 70 }[e.key]; if (v !== undefined) { e.preventDefault(); to(v) } }
   return (
-    <div ref={box} className="split" data-open={side ? '' : undefined} style={vars({ '--at': `${at}%` })}>
+    <div ref={box} className="split" data-open={side ? '' : undefined} style={vars({ '--at': at / 100 })}>
       <div className="split-main" inert={!!side && narrow}>{children}</div>
       {side && <>
-        <div className="divider" role="separator" aria-orientation="vertical" aria-label="Resize the paper" aria-valuenow={at} aria-valuemin={30} aria-valuemax={70} tabIndex={0} title="Drag, or use the arrow keys. Double-click resets."
-          onPointerDown={(e) => { e.preventDefault(); e.currentTarget.focus(); e.currentTarget.setPointerCapture(e.pointerId) }} onPointerMove={move} onDoubleClick={() => setAt(48)} onKeyDown={key} />
+        <div className="divider" role="separator" aria-orientation="vertical" aria-label="Resize the paper" aria-valuenow={Math.round(at)} aria-valuemin={30} aria-valuemax={70} tabIndex={0} title="Drag, or use the arrow keys. Double-click resets."
+          onPointerDown={(e) => { e.preventDefault(); grab.current = e.clientX - e.currentTarget.getBoundingClientRect().left; e.currentTarget.focus(); e.currentTarget.setPointerCapture(e.pointerId) }} onPointerMove={move} onDoubleClick={() => setAt(48)} onKeyDown={key} />
         <div className="split-side">{side}</div>
       </>}
     </div>
@@ -75,27 +92,26 @@ type Pick = (n: number) => void
 const place = (sources: Source[]) => { const p = pagesOf(sources); return p.length > 1 ? `pages ${p[0]} to ${p.at(-1)}` : `page ${p[0]}` }
 
 export function Answer({ text, cited, evidence, names, open, onOpen }: { text: string; cited: number[]; evidence: Evidence[]; names: Names; open: number | null; onOpen: Pick }) {
-  const [lit, setLit] = useState<number | null>(null)
+  const items = cited.map((n) => { const { text, sources } = evidence[n - 1].chunk, where = place(sources); return { n, title: names(sources[0].doc_id), where: where[0].toUpperCase() + where.slice(1), text } })
   return (
     <div className="answer">
       <p className="answer-text">{text}</p>
       <p className="chips"><span>From</span>{cited.map((n) => {
         const s = evidence[n - 1].chunk.sources
-        return <button key={n} type="button" className="chip" data-cite={n} aria-pressed={open === n} aria-label={`Passage ${n}, ${names(s[0].doc_id)}, ${place(s)}`} onClick={() => onOpen(n)}
-          onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLit(n) }} onPointerLeave={() => setLit(null)} onFocus={() => setLit(n)} onBlur={() => setLit(null)}><b>{n}</b> p. {mainPage(s)}</button>
+        return <button key={n} type="button" className="chip" data-cite={n} aria-pressed={open === n} aria-label={`Passage ${n}, ${names(s[0].doc_id)}, ${place(s)}`} onClick={() => onOpen(n)}><b>{n}</b> p. {mainPage(s)}</button>
       })}</p>
-      <Passages numbers={cited} evidence={evidence} names={names} open={open} lit={lit} onOpen={onOpen} />
+      <PassageStack key={cited.join()} items={items} start shown={open} onOpen={onOpen} />
     </div>
   )
 }
 
-export function Passages({ numbers, evidence, names, open, lit = null, onOpen }: { numbers: number[]; evidence: Evidence[]; names: Names; open: number | null; lit?: number | null; onOpen: Pick }) {
+export function Passages({ numbers, evidence, names, open, onOpen }: { numbers: number[]; evidence: Evidence[]; names: Names; open: number | null; onOpen: Pick }) {
   const [full, setFull] = useState<number[]>([])
   return (
     <ol className="passages">{numbers.map((n) => {
       const { chunk } = evidence[n - 1], all = full.includes(n)
       return (
-        <li key={n} data-open={open === n || undefined} data-lit={lit === n || undefined}>
+        <li key={n} data-open={open === n || undefined}>
           <button type="button" className="passage" aria-pressed={open === n} onClick={() => onOpen(n)}>
             <b className="number">{n}</b><span className="from"><span>{names(chunk.sources[0].doc_id)}</span><small>{place(chunk.sources)}</small></span><span className="go">Open <Icon name="right" /></span>
           </button>
@@ -104,6 +120,79 @@ export function Passages({ numbers, evidence, names, open, lit = null, onOpen }:
         </li>
       )
     })}</ol>
+  )
+}
+
+/** Its place in a row, for the styles. */
+export const nth = (i: number) => vars({ '--i': i })
+
+/* 2. The passages behind an answer, in one row. The pile of numbers spreads out, and the highlighter slides to the one you read. */
+export type Cite = { n: number; title: string; where: string; text: string }
+const SEEN = 4
+/** Points out of the row, to the file. */
+const ToFile = () => <svg className="icon to-file" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8.5 7H17v8.5" /></svg>
+/** start: open from the beginning. shown: the passage whose paper is open; the row follows it. */
+export function PassageStack({ items, start = false, shown = null, onOpen }: { items: Cite[]; start?: boolean; shown?: number | null; onOpen: Pick }) {
+  const [open, setOpen] = useState(start), [at, setAt] = useState(0), [all, setAll] = useState(false), [left, setLeft] = useState<{ from: number; dir: number } | null>(null)
+  const id = useId(), box = useRef<HTMLDivElement>(null), toggle = useRef<HTMLButtonElement>(null), n = items.length
+  // Arrow keys move focus along with the highlighter, but only when a number has it.
+  useEffect(() => { if (document.activeElement?.closest('.cites-numbers') && box.current?.contains(document.activeElement)) box.current.querySelector<HTMLElement>('[aria-pressed=true]')?.focus({ preventScroll: true }) }, [at])
+  useEffect(() => { const to = items.findIndex((c) => c.n === shown); if (to >= 0) { setOpen(true); go(to, Math.sign(to - at)) } }, [shown])
+  if (!n) return null
+  function go(to: number, dir: number) { const next = (to + n) % n; if (next !== at) { setLeft({ from: at, dir }); setAt(next) } }
+  const first = Math.max(0, Math.min(at - 1, n - SEEN)), place = (i: number) => (open ? i - first : Math.min(i, 2))
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!open) return
+    if (e.key === 'Escape') { setOpen(false); toggle.current?.focus() }
+    else if (e.key === 'ArrowRight') go(at + 1, 1)
+    else if (e.key === 'ArrowLeft') go(at - 1, -1)
+    else if (e.key === 'Home') go(0, -1)
+    else if (e.key === 'End') go(n - 1, 1)
+    else return
+    e.preventDefault()
+  }
+  const slide = (i: number) => <>
+    <span className="cites-meta"><span>{items[i].where}</span><span>{i + 1} of {n}</span></span>
+    <span className="cites-title"><b>{items[i].title}</b><ToFile /></span><q data-all={all || undefined}>{items[i].text}</q></>
+  return (
+    <div className="cites" ref={box} data-open={open || undefined} onKeyDown={onKeyDown}>
+      <div className="cites-bar">
+        <button type="button" ref={toggle} className="cites-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}><span>{n} {n === 1 ? 'passage' : 'passages'}</span><Icon name="down" /></button>
+        <div className="cites-numbers" role="group" aria-label="Passage" inert={!open}>
+          <i className="cites-marker" style={nth(place(at))} />
+          {items.map((c, i) => <button key={i} type="button" style={nth(place(i))} data-off={(open ? i < first || i >= first + SEEN : i > 2) || undefined} aria-pressed={i === at} aria-label={`Passage ${c.n}, ${c.where}`} onClick={() => go(i, Math.sign(i - at))}><b className="number">{c.n}</b></button>)}
+        </div>
+        <div className="cites-nav" inert={!open || n === 1}><button type="button" className="icon-button" aria-label="Previous passage" onClick={() => go(at - 1, -1)}><Icon name="left" /></button><button type="button" className="icon-button" aria-label="Next passage" onClick={() => go(at + 1, 1)}><Icon name="right" /></button></div>
+      </div>
+      <div className="unfold" id={id} inert={!open}><div>
+        <button type="button" className="cites-card" aria-label={`Open ${items[at].title}, ${items[at].where}`} aria-pressed={shown === items[at].n} onClick={() => onOpen(items[at].n)} style={vars({ '--dir': left?.dir ?? 0 })}>
+          <span className="cites-slide" key={at}>{slide(at)}</span>
+          {left && left.from !== at && <span className="cites-slide cites-left" key={`left ${left.from}`} aria-hidden="true" onAnimationEnd={() => setLeft(null)}>{slide(left.from)}</span>}
+        </button>
+        <button type="button" className="more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all'}<Icon name="down" /></button></div></div>
+      <span className="sr-only" role="status">{open && `Passage ${items[at].n}, ${items[at].where}`}</span>
+    </div>
+  )
+}
+
+/* What Nina is doing, folded into one line when it is done. The sheet is read line by line, then ticked. */
+const seconds = (s: number) => `${s.toFixed(1)} s`
+export const Draw = () => <svg className="icon draw" viewBox="0 0 24 24" aria-hidden="true"><path pathLength={1} d="M5 12.5l4.5 4.5L19 7" /></svg>
+export type Step = { text: string; found?: string }
+export function Working({ steps, working, elapsed, done = 'Answered in' }: { steps: Step[]; working: boolean; elapsed: number; done?: string }) {
+  const [open, setOpen] = useState(false), id = useId()
+  useEffect(() => { if (working) setOpen(false) }, [working])
+  const shown = working || open
+  return (
+    <div className="working" data-working={working || undefined}>
+      <div className="working-top">
+        <span className="scan" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} style={nth(i)} />)}{!working && <Draw />}</span>
+        {working ? <p className="working-head">Reading your papers<small aria-hidden="true">{seconds(elapsed)}</small></p>
+          : <button type="button" className="working-head" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{done} {seconds(elapsed)}<Icon name="down" /></button>}
+      </div>
+      <div className="unfold" data-open={shown || undefined} id={id} inert={!shown}><div>
+        <ol>{steps.map((s, i) => { const now = working && i === steps.length - 1; return <li key={s.text} data-now={now || undefined}><span className="working-mark">{now ? <i /> : <Draw />}</span><span>{s.text}</span>{!now && s.found && <small>{s.found}</small>}</li> })}</ol></div></div>
+    </div>
   )
 }
 
@@ -152,7 +241,7 @@ export function AddPapers({ onFiles }: { onFiles: (files: File[], dataClass: Dat
   return (
     <div className="add" data-over={over || undefined} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }} onDrop={drop}>
       <div><b>{over ? 'Let go to add them' : 'Drop PDFs here'}</b><small>Up to 100 MB each. Scans without text are refused for now.</small></div>
-      <fieldset aria-describedby={id}><legend className="sr-only">Who may read these papers</legend>
+      <fieldset className="segmented" aria-describedby={id}><legend className="sr-only">Who may read these papers</legend>
         {(['private', 'public'] as const).map((k) => <label key={k}><input type="radio" name={id} checked={kind === k} onChange={() => setKind(k)} />{k === 'private' ? 'Private' : 'Public'}</label>)}
       </fieldset>
       <button type="button" className="primary" onClick={() => input.current!.click()}><Icon name="plus" />Choose files</button>
@@ -162,11 +251,33 @@ export function AddPapers({ onFiles }: { onFiles: (files: File[], dataClass: Dat
   )
 }
 
-/* 8. Imports: one segment for each real stage. A failure goes to the top with its reason. */
-const STAGES = [['parse', 'Reading the pages'], ['chunk', 'Splitting into passages'], ['embed', 'Preparing for search'], ['index', 'Adding to the library']] as const
+/* 8. Imports: the four real stages, joined. A failure goes to the top with its reason. */
+const STAGES = [['parse', 'Read', 'Reading the pages'], ['chunk', 'Split', 'Splitting into passages'], ['embed', 'Prepare', 'Preparing for search'], ['index', 'Add', 'Adding to the library']] as const
+const LAST = STAGES.length, STAY = 2000  // a finished paper stays long enough to see its last tick
+function Importing({ doc, onGone }: { doc: Doc; onGone: () => void }) {
+  const done = doc.state === 'done', at = done ? LAST : doc.state === 'running' ? STAGES.findIndex(([k]) => k === doc.stage) : -1
+  useEffect(() => { if (!done) return; const t = setTimeout(onGone, STAY); return () => clearTimeout(t) }, [done])
+  return (
+    <li className="importing" data-working={(at >= 0 && !done) || undefined}>
+      <span className="scan" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} style={nth(i)} />)}{done && <Draw />}</span>
+      <div><b>{doc.filename}</b><small role="status" className={at < 0 ? undefined : 'sr-only'}>{at < 0 ? 'Waiting its turn' : done ? 'Added to the library' : `${STAGES[at][2]}, step ${at + 1} of ${LAST}`}</small>
+        {at >= 0 && <ol className="steps" aria-label="Import steps">{STAGES.map(([k, name], i) => <li key={k} data-state={i < at ? 'done' : i === at ? 'now' : undefined} aria-current={i === at ? 'step' : undefined}>
+          <span className="working-mark">{i < at ? <Draw /> : <i />}</span><span>{name}</span></li>)}</ol>}</div>
+    </li>
+  )
+}
 export type Refused = { name: string; reason: string }
+const isBusy = (d: Doc) => d.state === 'queued' || d.state === 'running'
 export function Queue({ docs, refused, onRetry, onDismiss }: { docs: Doc[]; refused: Refused[]; onRetry: (d: Doc) => void; onDismiss: (i: number) => void }) {
-  const waiting = docs.filter((d) => d.state === 'queued' || d.state === 'running').sort((a, b) => Number(b.state === 'running') - Number(a.state === 'running'))
+  const [was, setWas] = useState(docs), [stay, setStay] = useState<string[]>([])
+  // Seen while drawing, not in an effect: the row of a paper that just finished must not leave and come back.
+  if (was !== docs) {
+    const busy = was.filter(isBusy).map((d) => d.doc_id)
+    setWas(docs)
+    setStay([...stay, ...docs.filter((d) => d.state === 'done' && busy.includes(d.doc_id)).map((d) => d.doc_id)])
+  }
+  const place = (d: Doc) => (d.state === 'done' ? 0 : d.state === 'running' ? 1 : 2)
+  const waiting = docs.filter((d) => isBusy(d) || (d.state === 'done' && stay.includes(d.doc_id))).sort((a, b) => place(a) - place(b))
   const failed = docs.filter((d) => d.state === 'failed' || d.state === null)
   if (!waiting.length && !failed.length && !refused.length) return null
   return (
@@ -175,11 +286,7 @@ export function Queue({ docs, refused, onRetry, onDismiss }: { docs: Doc[]; refu
         {refused.map((r, i) => <li key={`${r.name}${i}`} className="bad"><Icon name="alert" /><div><b>{r.name}</b><small>Not added: {r.reason}</small></div><IconButton label={`Dismiss ${r.name}`} icon="close" onClick={() => onDismiss(i)} /></li>)}
         {failed.map((d) => <li key={d.doc_id} className="bad"><Icon name="alert" /><div><b>{d.filename}</b><small>{d.state ? `Import failed: ${d.error ?? 'no reason was given'}` : 'Not imported: Nina closed before the import was queued'}</small></div><button type="button" onClick={() => onRetry(d)}><Icon name="retry" />Try again</button></li>)}
       </ul></>}
-      {waiting.length > 0 && <><h3>Importing</h3><ul>{waiting.map((d) => {
-        const at = d.state === 'running' ? STAGES.findIndex(([k]) => k === d.stage) : -1
-        return <li key={d.doc_id}><div><b>{d.filename}</b><small role="status">{at < 0 ? 'Waiting its turn' : `${STAGES[at][1]}, step ${at + 1} of 4`}</small>
-          <span className="segments" aria-hidden="true">{STAGES.map(([k], i) => <i key={k} data-state={i < at ? 'done' : i === at ? 'now' : undefined} />)}</span></div></li>
-      })}</ul></>}
+      {waiting.length > 0 && <><h3>Importing</h3><ul>{waiting.map((d) => <Importing key={d.doc_id} doc={d} onGone={() => setStay((s) => s.filter((id) => id !== d.doc_id))} />)}</ul></>}
     </section>
   )
 }
@@ -208,16 +315,22 @@ export function Marks({ sources, page, size }: { sources: Source[]; page: number
 
 /* 1 and 4. The paper: page and zoom controls, and the passage marked on its page. */
 const NONE: Source[] = []
+/** A page is ready to be seen. Its size is in points, which the marks are placed by. */
+export type OnDrawn = (page: number, w: number, h: number) => void
 export function Reader({ title, pages, sources = NONE, start, state = 'ready', onClose, children }: {
   title: string; pages: number; sources?: Source[]; start: number; state?: 'loading' | 'ready' | 'failed'; onClose: () => void
-  children: (page: number, onSize: (w: number, h: number) => void) => ReactNode
+  children: (page: number, onDrawn: OnDrawn) => ReactNode
 }) {
-  const [page, setPage] = useState(start), [typed, setTyped] = useState<string | null>(null), [zoom, setZoom] = useState(1), [size, setSize] = useState<[number, number]>([612, 792])
+  const [page, setPage] = useState(start), [typed, setTyped] = useState<string | null>(null), [zoom, setZoom] = useState(1)
+  // The page that is on the screen. It stays until the next one is drawn; only then does that one slide in, and get its marks.
+  const [shown, setShown] = useState<{ page: number | null; size: [number, number]; dir: number; turns: number }>({ page: null, size: [612, 792], dir: 0, turns: 0 }), { size } = shown
   const [was, setWas] = useState({ sources, start })
   if (was.sources !== sources || was.start !== start) { setWas({ sources, start }); setPage(start) }  // another passage was opened
   const frame = useRef<HTMLElement>(null), view = useRef<HTMLDivElement>(null)
   useEffect(() => { frame.current!.focus({ preventScroll: true }) }, [sources, start, title])
-  const turn = (to: number) => { if (to >= 1 && to <= pages) { setPage(to); view.current?.scrollTo({ top: 0 }) } }
+  const turn = (to: number) => { if (to >= 1 && to <= pages) setPage(to) }
+  // Before the effect of Marks, which scrolls to the passage.
+  useLayoutEffect(() => { if (shown.turns) view.current!.scrollTo({ top: 0 }) }, [shown.turns])
   const scale = (by: number) => setZoom((z) => Math.min(3, Math.max(0.5, Math.round((z + by) * 4) / 4)))
   const key = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.stopPropagation(); return onClose() }
@@ -228,7 +341,10 @@ export function Reader({ title, pages, sources = NONE, start, state = 'ready', o
   const go = () => { const n = Number(typed); if (typed && Number.isInteger(n)) turn(Math.min(pages, Math.max(1, n))); setTyped(null) }
   const marked = pagesOf(sources), at = marked.indexOf(page), noPlace = sources.length > 0 && sources.every((s) => !s.locator.bbox)
   const other = !marked.length ? page : at < 0 ? mainPage(sources) : marked[(at + 1) % marked.length]  // the next one, so three pages can all be reached
-  const onSize = (w: number, h: number) => setSize((s) => (s[0] === w && s[1] === h ? s : [w, h]))
+  const onDrawn: OnDrawn = (n, w, h) => setShown((s) => {
+    const turned = s.page !== null && s.page !== n
+    return s.page === n && s.size[0] === w && s.size[1] === h ? s : { page: n, size: [w, h], dir: turned ? Math.sign(n - s.page!) : s.dir, turns: s.turns + Number(turned) }
+  })
   return (
     <section ref={frame} className="reader" tabIndex={-1} aria-label={`Paper: ${title}`} onKeyDown={key}>
       <header><b title={title}>{title}</b><IconButton label="Close the paper (Esc)" icon="close" onClick={onClose} /></header>
@@ -246,7 +362,9 @@ export function Reader({ title, pages, sources = NONE, start, state = 'ready', o
       <div ref={view} className="page-view" tabIndex={state === 'ready' ? 0 : -1} role="region" aria-label={`Page ${page} of ${pages}`}>
         {state === 'loading' && <p className="note" role="status">Opening the paper…</p>}
         {state === 'failed' && <p className="note" role="alert">This paper could not be opened. Its file may be missing or damaged.</p>}
-        {state === 'ready' && <div className="page" style={{ width: `${zoom * 100}%`, aspectRatio: `${size[0]} / ${size[1]}` }}>{children(page, onSize)}<Marks sources={sources} page={page} size={size} /></div>}
+        {state === 'ready' && <div className="page" style={{ width: `${zoom * 100}%`, aspectRatio: `${size[0]} / ${size[1]}` }}>
+          <div className="turning" data-turn={shown.turns ? shown.turns % 2 : undefined} style={vars({ '--dir': shown.dir })}>{children(page, onDrawn)}</div>
+          {shown.page === page && <Marks sources={sources} page={page} size={size} />}</div>}
       </div>
     </section>
   )

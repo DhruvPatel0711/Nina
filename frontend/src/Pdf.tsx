@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import * as pdfjs from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import type { OnDrawn } from './ui'
 
 pdfjs.GlobalWorkerOptions.workerSrc = worker
 
@@ -19,33 +21,42 @@ export function usePdf(url: string | null): Pdf | null | undefined {
   return state.url === url ? state.pdf : undefined
 }
 
-/** One page, drawn as wide as its box. onSize gives its size in points, which the marks are placed by. */
-export function PdfPage({ pdf, n, onSize }: { pdf: Pdf; n: number; onSize: (w: number, h: number) => void }) {
+/** One page, drawn as wide as its box. It is drawn out of sight and copied over when it is finished, so the page before it stays until then. */
+export function PdfPage({ pdf, n, onDrawn }: { pdf: Pdf; n: number; onDrawn: OnDrawn }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const box = canvas.current!.parentElement!
+    const c = canvas.current!, box = c.parentElement!
     let gone = false, was = 0, drawing: pdfjs.RenderTask | undefined
     async function draw() {
       const width = box.clientWidth
       if (!width || width === was) return
       was = width
-      const page = await pdf.get.getPage(n)
-      if (gone) return
-      const points = page.getViewport({ scale: 1 })
-      onSize(points.width, points.height)
+      const late = () => gone || width !== was  // another page or another width was asked for since
       drawing?.cancel()
-      await drawing?.promise.catch(() => {})
-      if (gone || width !== was) return
-      const viewport = page.getViewport({ scale: (width / points.width) * Math.min(devicePixelRatio, 2) })
-      const c = canvas.current!
-      c.width = viewport.width
-      c.height = viewport.height
-      drawing = page.render({ canvas: c, viewport })
-      drawing.promise.catch(() => {})  // cancelled by the next draw
+      try {
+        const page = await pdf.get.getPage(n)
+        if (late()) return
+        const points = page.getViewport({ scale: 1 }), viewport = page.getViewport({ scale: (width / points.width) * Math.min(devicePixelRatio, 2) })
+        const sheet = document.createElement('canvas')
+        sheet.width = viewport.width
+        sheet.height = viewport.height
+        drawing = page.render({ canvas: sheet, viewport })
+        await drawing.promise
+        if (late()) return
+        c.width = sheet.width
+        c.height = sheet.height
+        c.getContext('2d')!.drawImage(sheet, 0, 0)
+        c.setAttribute('aria-label', `Page ${n}`)
+        flushSync(() => onDrawn(n, points.width, points.height))  // now, or the page is seen in its place before it slides in
+      } catch {
+        if (late()) return  // cancelled
+        c.width = c.width  // clears it: the page before must not stay under this number
+        c.setAttribute('aria-label', `Page ${n} could not be drawn`)
+      }
     }
-    const watch = new ResizeObserver(() => { draw().catch(() => {}) })
+    const watch = new ResizeObserver(() => { draw() })
     watch.observe(box)
     return () => { gone = true; watch.disconnect(); drawing?.cancel() }
   }, [pdf, n])
-  return <canvas ref={canvas} role="img" aria-label={`Page ${n}`} />
+  return <canvas ref={canvas} role="img" />
 }
