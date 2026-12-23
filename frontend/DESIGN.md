@@ -12,7 +12,7 @@ Tokens are at the top of `src/ui.css`. Change a colour there and nowhere else.
 - Paper pages stay white in dark mode. They are shown as printed.
 - Text has a contrast of at least 4.5:1 and control edges 3:1, in every palette and both modes.
 
-There are five palettes, listed with the accent as it looks in dark mode: Titan (gold, blue marker), Lagoon (cyan, gold marker), Sierra (indigo, mint marker), Ember (coral, amber marker) and Olive (lime, pink marker). In light mode the accent is darkened until it can be read. `--bad` must differ from both the accent and the marker, so each palette sets its own. A new palette is added in three places: `src/ui.css`, `src/look.ts` and the list in `showcase/index.html`.
+Nina ships all five palettes and the user picks one in the app; Titan is the default. They are listed with the accent as it looks in dark mode: Titan (gold, blue marker), Lagoon (cyan, gold marker), Sierra (indigo, mint marker), Ember (coral, amber marker) and Olive (lime, pink marker). In light mode the accent is darkened until it can be read. `--bad` must differ from both the accent and the marker, so each palette sets its own. A new palette is added in three places: `src/ui.css`, `src/look.ts` and the list in `showcase/index.html`.
 
 ## Type
 
