@@ -148,26 +148,24 @@ def test_notes_alone_can_answer(tmp_path):
     assert not got.answer.abstained and got.cited == [] and got.memories[got.cited_memories[0] - 1].content == "My cat is called Pixel."
 
 
-def test_an_answer_the_notes_do_not_state_for_the_question_is_refused_and_the_papers_are_asked(tmp_path):
+def test_the_check_refuses_an_answer_the_notes_do_not_state_and_then_asks_the_papers(tmp_path):
     nina = make_service(tmp_path, {"supported": True, "answer": "A swimming class.", "passages": [1]})
-    nina.remember("Ione signed up for a swimming class.", "ana")
-    assert not nina.ask("What did Ione sign up for?", "ana").answer.abstained
-    nina.models.stated = False
-    got = nina.ask("What did Ben sign up for?", "ana")
-    assert got.answer.abstained and got.answer.citations == [] and got.cited_memories == []
-    [_, shown] = nina.models.checked
-    assert "Ben" in shown and "swimming class" in shown.split("Answer:")[1]
+    told = [nina.remember("Ione signed up for a swimming class.", "ana"), nina.remember("Ione eats walnuts.", "ana")]
     add(nina, "Ben signed up for a swimming class.")
-    got = nina.ask("What did Ben sign up for?", "ana")
-    assert got.cited == [1] and got.cited_memories == [] and len(nina.models.checked) == 3  # Papers are answered as before, without a check.
+    question = "What did Ben sign up for?"
+    context = rag.assemble(question, "ana", nina.search(question, "ana"), told)
+    assert rag.answer(nina.models, context, check=True)[1] == [2]  # The note, after the one passage.
+    nina.models.stated = False
+    got, cited = rag.answer(nina.models, context, check=True)
+    assert not got.abstained and cited == [1]  # The passage. Answers from papers are not checked.
+    assert rag.answer(nina.models, context.model_copy(update={"evidence": []}), check=True)[0].abstained
+    assert "Ben" in nina.models.checked[0] and "swimming" in nina.models.checked[0] and "walnuts" not in nina.models.checked[0]  # Only the cited note.
 
 
-def test_the_check_sees_only_the_notes_the_answer_cites(tmp_path):
+def test_the_app_does_not_use_the_check(tmp_path):
     nina = make_service(tmp_path, {"supported": True, "answer": "Pixel.", "passages": [1]})
     nina.remember("My cat is called Pixel.", "ana")
-    nina.remember("My cat eats walnuts.", "ana")
-    nina.ask("What is my cat called?", "ana")
-    assert "Pixel" in nina.models.checked[0] and "walnuts" not in nina.models.checked[0]
+    assert not nina.ask("What is my cat called?", "ana").answer.abstained and nina.models.checked == []
 
 
 def test_importing_a_paper_never_writes_a_note(tmp_path):

@@ -253,7 +253,7 @@ def search(bench: str, split: str, k: tuple[int, ...] = (5, 10, 20)) -> dict:
     return {"bench": bench, "split": split, "summary": out, "gain_of_both": {f"{m} over {w}": gain(pick("both", m), pick(w, m), group) for w in ("words", "meaning") for m in ("all@5", "all@10")}, "scores": scores}
 
 
-def reply(models: ModelClient, context: ContextBundle, i: dict, check: bool = True) -> tuple[dict, str | None]:
+def reply(models: ModelClient, context: ContextBundle, i: dict, check: bool = False) -> tuple[dict, str | None]:
     """The score of one answer, and its text. No text: the call failed, or the model never finished."""
     models.calls.clear()
     try:

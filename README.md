@@ -111,6 +111,7 @@ The last command downloads public benchmarks into `data/`. PDFs come from arXiv 
 | `eval/ladder.py`, `eval/answers.py` | Search techniques and answer models, measured on dev |
 | `eval/stage3_gate.py` | The one test run of stage 3 |
 | `eval/memory.py`, `eval/lifecycle.py`, `eval/noise.py` | Notes on two public benchmarks and the scripted cases, on dev |
+| `eval/answer_model.py`, `eval/smoke.py`, `eval/recall.py` | Another answer model against the present one, on dev and on invented questions, and whether it remembers instead of reads |
 | `eval/stage4_gate.py` | The one test run of stage 4 |
 | `frontend/gate/marks.js` | Browser check of stage 2: the marks fall on the words |
 | `eval/trials`, `eval/results` | Phase 0 trials, and all results |
