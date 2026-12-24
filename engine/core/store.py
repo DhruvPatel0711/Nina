@@ -159,37 +159,44 @@ class Store:
         """Inside the transaction that deletes, so a crash before tidy is over cannot lose the mark."""
         self.db.execute(f"PRAGMA user_version = {abs(self._untidy()) + 1}")
 
-    def tidy(self) -> tuple[int, bool]:
-        """Erase what deleted rows leave in the files. Returns the PDFs removed, and whether nothing is left to erase.
+    def tidy(self) -> bool:
+        """Erase what deleted rows leave in the files. True if nothing is left to erase.
 
         SQLite only marks deleted rows as free space, and the word index keeps deleted words until its parts are merged.
         """
-        mark, files = self._untidy(), 0
-        if mark < 0:
-            return 0, True
-        clean = True
+        if self._untidy() < 0:
+            return True
+        # One at a time: the server's worker and a request may both come here, and two would block each other.
+        lock = sqlite3.connect(self.root / "tidy.lock", timeout=30, isolation_level=None)
         try:
-            with self.transaction():  # Importing takes the same lock, so a file that is just being added is never swept away.
-                used = {r[0] for r in self.db.execute("SELECT data->>'$.version' FROM documents")}
-                for path in (self.root / "files").iterdir():
-                    if path.stem not in used:
-                        try:
-                            path.unlink()
-                            files += path.suffix == ".pdf"
-                        except PermissionError:  # Windows, while the file is open: being read by the parser or sent to the page.
-                            clean = False
-            for index in ("words", "memory_words"):
-                self.db.execute(f"INSERT INTO {index}({index}) VALUES ('optimize')")
-            self.db.execute("VACUUM")
-            clean &= not self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]  # 1: another reader still needs the old log.
+            lock.execute("BEGIN EXCLUSIVE")
+            mark = self._untidy()
+            return mark < 0 or self._erase(mark)
         except sqlite3.OperationalError:  # Locked or a full disk. The mark stays, so it is tried again.
-            clean = False
+            return False
+        finally:
+            lock.close()
+
+    def _erase(self, mark: int) -> bool:
+        clean = True
+        with self.transaction():  # Importing takes the same lock, so a file that is just being added is never swept away.
+            used = {r[0] for r in self.db.execute("SELECT data->>'$.version' FROM documents")}
+            for path in (self.root / "files").iterdir():
+                if path.stem not in used:
+                    try:
+                        path.unlink()
+                    except PermissionError:  # Windows, while the file is open: being read by the parser or sent to the page.
+                        clean = False
+        for index in ("words", "memory_words"):
+            self.db.execute(f"INSERT INTO {index}({index}) VALUES ('optimize')")
+        self.db.execute("VACUUM")
+        clean &= not self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]  # 1: another reader still needs the old log.
         if clean:
             with self.transaction():
                 if self._untidy() != mark:
-                    return files, False  # Something else was deleted meanwhile.
+                    return False  # Something else was deleted meanwhile.
                 self.db.execute(f"PRAGMA user_version = {-mark - 1}")
-        return files, clean
+        return clean
 
     # Backup
 

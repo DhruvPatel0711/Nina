@@ -151,8 +151,7 @@ def real_papers(root: Path) -> tuple[dict, list[str]]:
             if p == picked[0]:  # Control: the rows are gone, the content is not.
                 rows = nina.store.delete_document(have[p], USER)
                 control = count(root, wanted[p])
-                files, erased = nina.store.tidy()
-                receipt = {"removed": rows, "files": files, "erased": erased}
+                receipt = {"removed": rows, "erased": nina.store.tidy()}
             elif p == picked[1]:  # The PDF is open, as while the page shows it.
                 with nina.file(have[p], USER)[0].open("rb"):
                     held = nina.delete(have[p], USER)

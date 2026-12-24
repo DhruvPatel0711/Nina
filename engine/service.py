@@ -136,17 +136,18 @@ class Service:
 
     def delete(self, doc_id: str, user_id: str) -> Receipt | None:
         """Delete a paper everywhere, also while it is being imported. None if this user owns no such paper."""
-        return self._receipt(self.store.delete_document(doc_id, user_id))
-
-    def _receipt(self, removed: dict[str, int] | None) -> Receipt | None:
+        doc = self.store.document(doc_id)
+        path = self.store.file_path(doc.version) if doc else None
+        there = path is not None and path.exists()
+        removed = self.store.delete_document(doc_id, user_id)
         if removed is None:
             return None
-        files, erased = self.store.tidy()
-        return Receipt(removed=removed, files=files, erased=erased)
+        erased = self.store.tidy()
+        return Receipt(removed=removed, files=int(there and not path.exists()), erased=erased)
 
     def tidy(self) -> bool:
         """Finish a clean-up that was held up. True if nothing is left to erase."""
-        return self.store.tidy()[1]
+        return self.store.tidy()
 
     def backup(self, folder: Path) -> None:
         self.store.backup(folder)
@@ -188,7 +189,8 @@ class Service:
                            datetime.now(UTC), action, memory_id, valid_from)
 
     def forget(self, memory_id: str, user_id: str) -> Receipt | None:
-        return self._receipt(self.store.delete_memory(memory_id, user_id))
+        removed = self.store.delete_memory(memory_id, user_id)
+        return None if removed is None else Receipt(removed=removed, files=0, erased=self.store.tidy())
 
     # A question is treated as private, because it may repeat what private documents say.
     def search(self, query: str, user_id: str, k: int = rag.PASSAGES) -> list[Evidence]:

@@ -159,3 +159,26 @@ def test_a_backup_never_overwrites_and_a_damaged_one_restores_nothing(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["a", "b"]
     Service.restore(tmp_path / "b", tmp_path / "c")
     assert Store(tmp_path / "c").documents("ana")
+
+
+def test_two_clean_ups_at_once_both_say_that_nothing_is_left(tmp_path):
+    """The server's worker tidies too, at the same moment as a request that deletes."""
+    nina, worker = make_service(tmp_path), make_service(tmp_path)
+    for n in range(15):
+        add(nina, f"{SECRET} {n}", name="secret.pdf")
+        both, real = threading.Barrier(2), nina.store.tidy
+
+        def together():
+            both.wait(10)
+            return real()
+        nina.store.tidy = together
+        said = []
+        doc = paper(nina)
+        other = threading.Thread(target=lambda: (both.wait(10), said.append(worker.tidy())))
+        other.start()
+        receipt = nina.delete(doc, "ana")
+        other.join()
+        nina.store.tidy = real
+        assert receipt.erased and receipt.files == 1 and said == [True]
+        assert traces(tmp_path) == []
+    nina.close(), worker.close()
