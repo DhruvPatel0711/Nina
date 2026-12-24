@@ -30,6 +30,14 @@ def test_a_model_is_kept_only_if_it_answers_more_and_still_refuses(new, paper, f
     assert failed is None or not got["checks"][failed]
 
 
+def test_a_reply_about_a_paper_that_never_ended_is_a_mistake_of_the_model_and_another_failure_is_an_error():
+    for reason, errors in (("stopped by: length", 0), ("did not answer", 1)):
+        paper = papers(6, 1) | {"a49": {"kind": "answerable", "error": reason}, "w49": {"kind": "withheld", "error": reason}}
+        got = verdict(ASKED, rows(10), rows(30), {"old": BEFORE, "new": paper}, 0)
+        assert bool(got["errors"]) is bool(errors)
+        assert errors or (got["summary"]["papers_refused_but_should_answer"]["new"], got["summary"]["papers_answered_but_should_refuse"]["new"]) == (7, 2)
+
+
 def test_an_error_is_never_a_pass():
     broken = rows(30) | {"sample/oracle/0": {"error": "no answer", "right": False}}
     assert not verdict(ASKED, rows(10), broken, {"old": BEFORE, "new": papers(6, 1)}, 0)["keep"]

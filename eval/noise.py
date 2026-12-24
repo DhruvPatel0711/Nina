@@ -8,6 +8,7 @@ import sys
 from datetime import UTC, datetime
 
 from engine.core.contracts import Access, DataClass, Memory
+from engine.core.models import ModelError
 from engine.memory import notes
 from engine.rag import answer as rag
 from engine.rag.search import search
@@ -30,13 +31,20 @@ def run(model: str = "qwen3:4b") -> dict:
     before, scores = load("answers-" + re.sub(r"\W+", "_", model))["scores"], {}
     for n, (q, kind, info) in enumerate(asked):
         context = rag.assemble(info["query"], USER, found[q][:rag.PASSAGES], told[:rag.NOTES])
-        got, cited = rag.answer(models, context, now)
-        scores[q] = {"kind": kind, "paper": info.get("doc") or info["withheld_doc_id"], "abstained": got.abstained, "cited_a_note": any(c > len(context.evidence) for c in cited), "passages": len(context.evidence)}
-        print(n + 1, kind, got.abstained, before[q]["abstained"], flush=True)
+        row = {"kind": kind, "paper": info.get("doc") or info["withheld_doc_id"], "passages": len(context.evidence)}
+        try:
+            got, cited = rag.answer(models, context, now)
+        except ModelError as ex:
+            if answers.CUT_OFF not in str(ex):
+                raise
+            scores[q] = row | {"error": str(ex)[:80], "cited_a_note": False}
+            continue
+        scores[q] = row | {"abstained": got.abstained, "cited_a_note": any(c > len(context.evidence) for c in cited)}
+        print(n + 1, kind, got.abstained, before[q].get("abstained"), flush=True)
     paper = {q: r["paper"] for q, r in scores.items()}
     out = {}
     for kind, name in (("withheld", "answered_but_should_refuse"), ("answerable", "refused_but_should_answer")):
-        wrong = lambda rows: {q: float(rows[q]["abstained"] == (kind == "answerable")) for q in scores if scores[q]["kind"] == kind}  # noqa: E731, B023
+        wrong = lambda rows: {q: float(answers.mistake(rows[q])) for q in scores if scores[q]["kind"] == kind}  # noqa: E731, B023
         new, old = wrong(scores), wrong(before)
         out[name] = {"without_notes": sum(old.values()), "with_notes": sum(new.values()), "change": gain(new, old, paper)}
     return {"split": "dev", "model": model, "notes": len(told[:rag.NOTES]), "prompt": rag.NOTES_PROMPT, "summary": out, "cited_a_note": sum(r["cited_a_note"] for r in scores.values()),

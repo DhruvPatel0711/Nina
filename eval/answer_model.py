@@ -14,6 +14,7 @@ import sys
 from engine.core.contracts import ContextBundle
 from engine.memory import notes
 from engine.rag import answer as rag
+from eval.answers import CUT_OFF, mistake
 from eval.memory import NOT_SCORED, PUBLIC, RESULTS, SAMPLE, WORK, Models, build, questions, reply
 from eval.runs import SEED, gain, load, save
 
@@ -61,12 +62,12 @@ def verdict(asked: dict[str, dict], old: dict[str, dict], new: dict[str, dict], 
     def change(keys, field):
         return gain({k: float(new[k][field]) for k in keys}, {k: float(old[k][field]) for k in keys}, group) | {
             "old": sum(old[k][field] for k in keys), "new": sum(new[k][field] for k in keys)}
-    errors = sum("error" in r for rows in (old, new, *papers.values()) for r in rows.values())
+    errors = sum(CUT_OFF not in r.get("error", CUT_OFF) for rows in (old, new, *papers.values()) for r in rows.values())
     if errors:
         return {"errors": errors, "checks": {"no errors": False}, "keep": False}
     should = lambda part: [k for k, i in asked.items() if k.startswith(part) and not i["refuse"]]  # noqa: E731
     must = [k for k, i in asked.items() if i["refuse"]]
-    wrong = {kind: {side: sum(r["abstained"] == (kind == "answerable") for r in rows.values() if r["kind"] == kind) for side, rows in papers.items()} for kind in ("answerable", "withheld")}
+    wrong = {kind: {side: sum(mistake(r) for r in rows.values() if r["kind"] == kind) for side, rows in papers.items()} for kind in ("answerable", "withheld")}
     withheld = sum(r["kind"] == "withheld" for r in papers["old"].values())
     got = {"right_on_the_sample": change(should("sample/"), "right"), "right_on_fresh_questions": change(should("fresh/"), "right"),
            "refused_but_should_answer": change(should(""), "abstained"), "refused_when_it_should": change(must, "abstained"),

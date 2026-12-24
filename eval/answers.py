@@ -99,6 +99,14 @@ def _patient(models: ModelClient, context):
     return rag.answer(models, context)
 
 
+CUT_OFF = "stopped by: length"
+
+
+def mistake(r: dict) -> bool:
+    """A refusal that should be an answer, or the reverse. A reply that never ended is a mistake of the model too (decision 52)."""
+    return CUT_OFF in r["error"] if "error" in r else r["abstained"] == (r["kind"] == "answerable")
+
+
 def summary(scores: dict[str, dict]) -> dict:
     """Both mistakes. A refusal is split by whether search had found the gold section, or the model would be blamed for the search."""
     good = {q: r for q, r in scores.items() if "error" not in r}
