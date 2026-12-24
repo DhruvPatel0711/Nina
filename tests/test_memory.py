@@ -5,6 +5,7 @@ import pytest
 from engine.core.contracts import Access, DataClass
 from engine.memory import notes
 from engine.memory.notes import BadNote
+from engine.rag import answer as rag
 from fakes import FakeModels, add, make_service
 
 DAY = timedelta(days=1)
@@ -161,3 +162,10 @@ def test_shared_notes_can_be_read_but_only_the_owner_changes_them(tmp_path):
     assert not nina.forget(m.memory_id, "ana")
     with pytest.raises(BadNote):
         nina.remember("It opens at 9.", "ana", "supersede", m.memory_id)
+
+
+def test_notes_with_the_whole_budget_still_leave_room_for_the_question(tmp_path):
+    nina = make_service(tmp_path)
+    told = [nina.remember(f"{n} " + "word " * 60, "ana") for n in range(45)]
+    context = rag.assemble("why " * 100, "ana", [], told, rag.TOKEN_BUDGET)
+    assert context.tokens_used <= rag.TOKEN_BUDGET and 0 < len(context.memories) < 45

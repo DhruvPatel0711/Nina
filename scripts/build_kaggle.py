@@ -1,7 +1,8 @@
-"""Pack the memory evaluation for a private Kaggle dataset: python scripts/build_kaggle.py dev|test
+"""Pack the memory evaluation for a private Kaggle dataset: python scripts/build_kaggle.py dev|test [results.zip of a stopped run]
 
 Only public benchmark text and the evaluation code go in, never papers, notes or keys. The package holds one split, so the test
 split is not on Kaggle before its run. The test package needs a clean commit and the saved dev result.
+The replies of a stopped run go along, so no question is asked twice.
 """
 import json
 import subprocess
@@ -30,7 +31,7 @@ def rows(path: Path, wanted: set[str]) -> str:
         return "".join(line for line in f if (r := json.loads(line)).get("source_id", r.get("sample_id")) in wanted)
 
 
-def main(split: str) -> Path:
+def main(split: str, stopped: Path | None = None) -> Path:
     if split not in SAMPLE:
         sys.exit(__doc__)
     changed = git("status", "--porcelain", "engine", "eval/*.py", "eval/gold")
@@ -45,6 +46,8 @@ def main(split: str) -> Path:
         for name in ("lifecycle.json", "model.json"):
             if (RESULTS / name).exists():
                 z.write(RESULTS / name, f"eval/results/stage4/{name}")
+        if stopped:
+            z.writestr("data/eval/calls.db", zipfile.ZipFile(stopped).read("calls-copy.db"))
         for bench in SAMPLE[split]:
             part = "locomo" if bench == "locomo" else f"longmemeval/{bench}"
             z.write(GOLD / f"{part}/{split}.jsonl", (GOLD / f"{part}/{split}.jsonl").relative_to(ROOT).as_posix())
@@ -56,5 +59,5 @@ def main(split: str) -> Path:
 
 
 if __name__ == "__main__":
-    made = main(sys.argv[1] if len(sys.argv) > 1 else "")
+    made = main(sys.argv[1] if len(sys.argv) > 1 else "", Path(sys.argv[2]) if len(sys.argv) > 2 else None)
     print(made, f"{made.stat().st_size / 1e6:.1f} MB")

@@ -43,7 +43,7 @@ class Reply(BaseModel):
 def assemble(question: str, user_id: str, evidence: list[Evidence], memories: Sequence[Memory] = (), notes_budget: int = NOTES_BUDGET) -> ContextBundle:
     """Keep the best notes and passages that fit. Two characters per token overestimates prose and covers formulas."""
     kept, used = [], len(question) // 2 + 1
-    notes, limit = [], used + notes_budget
+    notes, limit = [], min(used + notes_budget, TOKEN_BUDGET)
     for m in memories:
         cost = len(m.content) // 2 + 30
         if used + cost > limit:
