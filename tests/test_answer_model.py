@@ -1,7 +1,7 @@
 import pytest
 
 from eval import smoke
-from eval.answer_model import verdict
+from eval.answer_model import confirm, verdict
 
 ASKED = {f"{part}/oracle/{n}": {"group": str(n), "refuse": part == "refuse"} for part in ("sample", "fresh", "refuse") for n in range(40)}
 
@@ -69,3 +69,11 @@ def test_a_remembered_answer_fails_when_the_values_are_drawn_again():
         answer = lambda case: " ".join(p.split("|")[0].replace("\\", "") for p in case[4])  # noqa: E731
         assert smoke.judge(a[4], [], answer(a), False)
         assert not smoke.judge(b[4], [], answer(a), False), a[3]
+
+
+def test_the_unseen_questions_need_a_gain_and_the_same_refusals():
+    asked = {k: i for k, i in ASKED.items() if not k.startswith("fresh")}
+    side = lambda right, refused: {k: r for k, r in rows(right, refused).items() if k in asked}  # noqa: E731
+    assert confirm(asked, side(10, 40), side(30, 38))["keep"]
+    assert not confirm(asked, side(10, 40), side(30, 37))["keep"]
+    assert not confirm(asked, side(10, 40), side(10, 40))["keep"]  # The control: no change is no gain.

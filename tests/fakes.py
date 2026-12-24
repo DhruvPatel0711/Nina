@@ -16,6 +16,7 @@ class FakeModels(ModelClient):
     def __init__(self, reply=None):
         super().__init__()
         self.reply, self.prompts, self.embedded = reply, [], 0
+        self.stated, self.checked = True, []  # What the check of an answer says, and what it was shown.
 
     def embed(self, texts, task, data_class):
         check_provider(self.provider, data_class)
@@ -29,6 +30,9 @@ class FakeModels(ModelClient):
         return out
 
     def chat(self, system, user, schema, data_class, task="answer"):
+        if task == "check":
+            self.checked.append(user)
+            return {"stated": self.stated}
         self.prompts.append(user)
         return self.reply
 

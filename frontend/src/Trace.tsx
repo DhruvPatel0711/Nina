@@ -10,7 +10,7 @@ const STEP: Record<string, [string, string]> = {
   fused: ['Joined', 'both lists put together by place'],
   reranked: ['Reread', 'a small model read each passage with the question'],
 }
-const TASK: Record<string, string> = { embed: 'Question to vector', rewrite: 'Rewording', rerank: 'Reranking', answer: 'Writing the answer' }
+const TASK: Record<string, string> = { embed: 'Question to vector', rewrite: 'Rewording', rerank: 'Reranking', answer: 'Writing the answer', check: 'Checking the answer' }
 const time = (s: number) => (s < 1 ? `${Math.max(1, Math.round(s * 1000))} ms` : `${s.toFixed(1)} s`)
 const count = new Intl.NumberFormat('en-GB')
 

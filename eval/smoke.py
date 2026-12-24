@@ -124,16 +124,16 @@ def run(name: str) -> dict:
     rounds = [c for seed in range(SEEDS) for c in cases(seed)]
     for n, (kind, notes, passages, question, expect, forbid) in enumerate(rounds):
         ctx = context(notes, passages, question)
+        models.calls.clear()
         row = {"kind": kind, "question": question, "passages_read": len(ctx.evidence)}
         try:
             got, cited = rag.answer(models, ctx, TODAY)
             row |= {"passed": judge(expect, forbid, got.text, got.abstained), "abstained": got.abstained, "answer": got.text[:300], "cited": cited}
-            if n % 18 == 0:  # The same question again must give the same answer.
-                repeats.append(rag.answer(models, ctx, TODAY)[0].text == got.text)
         except ModelError as ex:
             row |= {"passed": False, "error": str(ex)[:80]}
-        call = models.calls[-1]
-        scores[str(n)] = row | {"seconds": round(call.seconds, 2), "tokens_in": call.tokens_in, "tokens_out": call.tokens_out}
+        scores[str(n)] = row | {"seconds": round(sum(c.seconds for c in models.calls), 2), "tokens_in": max(c.tokens_in for c in models.calls), "tokens_out": sum(c.tokens_out for c in models.calls)}
+        if n % 18 == 0 and "error" not in row:  # The same question again must give the same answer.
+            repeats.append(rag.answer(models, ctx, TODAY)[0].text[:300] == row["answer"])
         print(name, "ok  " if row["passed"] else "FAIL", kind, "|", question[:70], "|", row.get("answer", row.get("error"))[:160].replace("\n", " "), "|", scores[str(n)]["seconds"], flush=True)
     kinds = dict.fromkeys(r["kind"] for r in scores.values())
     return {"origin": "synthetic", "model": name, "passed": sum(r["passed"] for r in scores.values()), "cases": len(scores), "rounds": SEEDS, "errors": sum("error" in r for r in scores.values()),

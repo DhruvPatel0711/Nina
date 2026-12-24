@@ -253,19 +253,19 @@ def search(bench: str, split: str, k: tuple[int, ...] = (5, 10, 20)) -> dict:
     return {"bench": bench, "split": split, "summary": out, "gain_of_both": {f"{m} over {w}": gain(pick("both", m), pick(w, m), group) for w in ("words", "meaning") for m in ("all@5", "all@10")}, "scores": scores}
 
 
-def reply(models: ModelClient, context: ContextBundle, i: dict) -> tuple[dict, str | None]:
+def reply(models: ModelClient, context: ContextBundle, i: dict, check: bool = True) -> tuple[dict, str | None]:
     """The score of one answer, and its text. No text: the call failed, or the model never finished."""
     models.calls.clear()
     try:
-        got, _ = rag.answer(models, context, i["today"])
+        got, _ = rag.answer(models, context, i["today"], check)
     except ModelError as ex:
         if "stopped by: length" not in str(ex):
             return {"kind": i["kind"], "error": str(ex)[:80], "right": False}, None
         got = None  # The model never finished its reply. That is its own wrong answer, not a broken run.
-    call = models.calls[-1]
-    if call.tokens_in > models.window - 1000:
+    seconds, tokens = sum(c.seconds for c in models.calls), max(c.tokens_in for c in models.calls)  # The answer, and its check.
+    if tokens > models.window - 1000:
         raise SystemExit(f"{i['question'][:60]}: the history does not fit the window")
-    row = {"kind": i["kind"], "refuse": i["refuse"], "abstained": bool(got and got.abstained), "right": False, "seconds": round(call.seconds, 2), "tokens_in": call.tokens_in}
+    row = {"kind": i["kind"], "refuse": i["refuse"], "abstained": bool(got and got.abstained), "right": False, "seconds": round(seconds, 2), "tokens_in": tokens}
     if not got:
         return row | {"cut_off": True}, None
     return row | {"right": got.abstained if i["refuse"] else not got.abstained and right(i["gold"], got.text)}, got.text
