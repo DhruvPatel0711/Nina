@@ -88,3 +88,6 @@ def test_parts_made_with_different_code_are_not_joined(tmp_path, monkeypatch):
     (tmp_path / "part-dev-2.json").write_text(json.dumps(made | {"commit": "b", "runs": {}}))
     with pytest.raises(SystemExit, match="commit"):
         gate.join("dev")
+    for n, commit in zip("12", gate.SAME_ANSWERS):
+        (tmp_path / f"part-dev-{n}.json").write_text(json.dumps(made | {"commit": commit, "runs": {}}))
+    assert gate.join("dev")["part_commits"] == gate.SAME_ANSWERS

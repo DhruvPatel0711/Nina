@@ -17,6 +17,7 @@ from eval.memory import RESULTS, WORK, answers, judged, questions, search, wrong
 from eval.runs import gain, save
 
 RESULT = RESULTS / "test.json"
+SAME_ANSWERS = ["021e41e", "0bf13df"]  # The second only stops notes from passing the token budget, where the first crashed (decision 49).
 PARTS = {"1": [("oracle", "model"), ("oracle", "notes"), ("oracle", "full")], "2": [("locomo", "notes"), ("locomo", "full"), ("s", "notes")]}
 
 
@@ -79,9 +80,10 @@ def part(number: str, split: str) -> int:
 def join(split: str) -> dict:
     """Both parts as one. They must have used the same code, models and settings."""
     one, two = (json.loads((RESULTS / f"part-{split}-{n}.json").read_text(encoding="utf-8")) for n in PARTS)
-    if differs := [k for k in ("commit", "split", "chat_model", "embed_model", "prompts", "notes_read") if one[k] != two[k]]:
+    commits = [one["commit"], two["commit"]]
+    if differs := [k for k in ("commit",) if one[k] != two[k] and commits != SAME_ANSWERS] + [k for k in ("split", "chat_model", "embed_model", "prompts", "notes_read") if one[k] != two[k]]:
         sys.exit(f"The two parts differ in: {differs}")
-    return one | {k: one[k] | two[k] for k in ("runs", "controls", "search")}
+    return one | {k: one[k] | two[k] for k in ("runs", "controls", "search")} | {"part_commits": commits}
 
 
 def main(do: str) -> int:
@@ -103,7 +105,7 @@ def main(do: str) -> int:
     lifecycle = json.loads((RESULTS / "lifecycle.json").read_text(encoding="utf-8"))
     gate = checks(runs, controls, over_nothing, lifecycle, dev["keep"], model)
     out = {"split": split, "passed": all(gate.values()), "gate": gate, "against": against, "model": model, "controls_gold_of_another_question": controls | {"pooled": pooled(controls, runs)},
-           **{k: both[k] for k in ("chat_model", "embed_model", "prompts", "notes_read", "search")}, "answers": {k: r["summary"] for k, r in both["runs"].items()}}
+           **{k: both[k] for k in ("part_commits", "chat_model", "embed_model", "prompts", "notes_read", "search")}, "answers": {k: r["summary"] for k, r in both["runs"].items()}}
     for k in ("gate", "against", "model", "controls_gold_of_another_question", "answers"):
         print(k, json.dumps(out[k], indent=1))
     if do == "rehearse":
