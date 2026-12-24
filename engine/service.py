@@ -6,18 +6,21 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from engine.core.contracts import Access, Answer, Chunk, DataClass, Document, Evidence, ParseResult, Record, stable_id
+from engine.core.contracts import Access, Answer, Chunk, DataClass, Document, Evidence, Memory, ParseResult, Record, stable_id
 from engine.core.models import Call, ModelClient
 from engine.core.store import DIMENSIONS, Store
 from engine.docs import parse as docling
 from engine.docs.chunk import CHUNKER, chunk
 from engine.jobs import queue
+from engine.memory import notes
+from engine.memory.notes import Action
 from engine.rag import answer as rag
 from engine.rag.search import Plan, Step, search
 
 STORAGE = Path(__file__).parents[1] / "storage"
 MAX_BYTES = 100_000_000
 PLAN = Plan(words=True)  # Measured in stage 3: docs/DECISIONS.md, eval/results/stage3.
+SUGGEST = False  # A model suggesting which note a new sentence changes made answers worse on dev: decision 45, eval/results/stage4/model.json.
 CHUNKS = TypeAdapter(list[Chunk])
 
 
@@ -44,6 +47,7 @@ class Seen(Record):
 class Trace(Record):
     steps: list[TraceStep]
     passages: list[Seen]  # The best few of every step, in the final order.
+    notes: TraceStep | None = None  # The search over the user's notes, if there are any.
     calls: list[Call]
     seconds: float
 
@@ -52,7 +56,16 @@ class AskResult(Record):
     answer: Answer
     evidence: list[Evidence]  # The passages the model saw, shown also when it abstains.
     cited: list[int]  # Positions in evidence, from 1, of the passages the answer used, in the model's order.
+    memories: list[Memory]  # The notes the model saw, the oldest first.
+    cited_memories: list[int]  # Positions in memories, from 1.
     trace: Trace
+
+
+class Suggestion(Record):
+    """What a new sentence might change. Nothing is saved until the user says so."""
+    action: Action
+    memory_id: str | None  # The note it changes: one of near.
+    near: list[Memory]
 
 
 class Service:
@@ -115,6 +128,9 @@ class Service:
         for r in self.store.db.execute("""SELECT doc_id FROM jobs j WHERE state = 'done' AND NOT EXISTS
                 (SELECT 1 FROM chunks c WHERE c.doc_id = j.doc_id AND c.embed_model = ?)""", (self.models.embed_model,)).fetchall():
             queue.enqueue(self.store, r["doc_id"])
+        for m in self.store.old_memories(self.models.embed_model):
+            [vector] = self.models.embed([m.content], "search_document", m.access.data_class)
+            self.store.save_memory(m, self.models.embed_model, vector, replaces=m)
 
     def work(self) -> bool:
         return queue.run_all(self.store, self.stages())
@@ -125,6 +141,24 @@ class Service:
             if not self.work():
                 time.sleep(0.5)
         return job
+
+    # Notes are always private: only the user's own words go in, never text from a document.
+    def memories(self, user_id: str) -> list[Memory]:
+        return self.store.memories(user_id)
+
+    def check(self, text: str, user_id: str) -> Suggestion:
+        """The open notes closest to a new sentence, and what to do with them. The user decides."""
+        mine = [m for m in notes.search(self.store, self.models, text, user_id, DataClass.PRIVATE, open_only=True) if m.access.owner_id == user_id]
+        action, memory_id = notes.propose(self.models, text, mine, datetime.now(UTC), DataClass.PRIVATE) if SUGGEST else ("create", None)
+        return Suggestion(action=action, memory_id=memory_id, near=mine)
+
+    def remember(self, text: str, user_id: str, action: Action = "create", memory_id: str | None = None,
+                 valid_from: datetime | None = None) -> Memory:
+        return notes.write(self.store, self.models, text, Access(owner_id=user_id, data_class=DataClass.PRIVATE), notes.said(text),
+                           datetime.now(UTC), action, memory_id, valid_from)
+
+    def forget(self, memory_id: str, user_id: str) -> bool:
+        return self.store.delete_memory(memory_id, user_id)
 
     # A question is treated as private, because it may repeat what private documents say.
     def search(self, query: str, user_id: str, k: int = rag.PASSAGES) -> list[Evidence]:
@@ -137,11 +171,18 @@ class Service:
         start = time.perf_counter()
         self.models.calls.clear()
         steps = self._steps(question, user_id)
-        context = rag.assemble(question, user_id, steps[-1].hits[:rag.PASSAGES])
-        answer, cited = rag.answer(self.models, context)
+        found, searched = [], None
+        if self.store.memories(user_id):
+            begun = time.perf_counter()
+            found = notes.search(self.store, self.models, question, user_id, DataClass.PRIVATE, k=rag.NOTES)
+            searched = TraceStep(name="notes", seconds=time.perf_counter() - begun, found=len(found), queries=[])
+        context = rag.assemble(question, user_id, steps[-1].hits[:rag.PASSAGES], found)
+        answer, cited = rag.answer(self.models, context, datetime.now().astimezone())
+        papers = len(context.evidence)
         trace = Trace(steps=[TraceStep(name=s.name, seconds=s.seconds, found=len(s.hits), queries=s.queries) for s in steps],
-                      passages=seen(steps), calls=list(self.models.calls), seconds=time.perf_counter() - start)
-        return AskResult(answer=answer, evidence=context.evidence, cited=cited, trace=trace)
+                      passages=seen(steps), notes=searched, calls=list(self.models.calls), seconds=time.perf_counter() - start)
+        return AskResult(answer=answer, evidence=context.evidence, cited=[n for n in cited if n <= papers],
+                         memories=context.memories, cited_memories=[n - papers for n in cited if n > papers], trace=trace)
 
 
 def seen(steps: list[Step]) -> list[Seen]:

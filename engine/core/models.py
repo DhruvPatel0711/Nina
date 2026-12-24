@@ -77,6 +77,7 @@ class ModelClient:
         if any(m.endswith("cloud") for m in (chat_model, embed_model)):
             raise PrivacyError("Ollama cloud models are not local")
         self.chat_model, self.embed_model = chat_model, embed_model
+        self.window = 8192  # Tokens the chat model reads and writes. Ollama cuts a longer prompt without a word.
         self.http = httpx.Client(base_url=base_url, timeout=300, trust_env=False)
         self.cache = Cache(cache) if cache else None
         self.calls: list[Call] = []
@@ -137,7 +138,7 @@ class ModelClient:
     def chat(self, system: str, user: str, schema: dict, data_class: DataClass, task: str = "answer") -> dict:
         r = self._post("/api/chat", data_class, {
             "model": self.chat_model, "stream": False, "think": False, "format": schema,
-            "options": {"temperature": 0, "seed": 0, "num_ctx": 8192, "num_predict": 1000},
+            "options": {"temperature": 0, "seed": 0, "num_ctx": self.window, "num_predict": 1000},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}, task)
         try:
             return json.loads(r["message"]["content"])

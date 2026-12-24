@@ -7,6 +7,7 @@ import { mainPage, pagesOf, type DataClass, type Doc, type Evidence, type Source
 const PATHS = {
   ask: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
   library: 'M5 4h4v16H5zM9 4h4v16H9zM14.2 5.3l3.8-1 3.6 14.4-3.8 1z',
+  memory: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1zM9 8.5h6M9 11.5h4',
   results: 'M4 20h16M7 16v-5M12 16V5M17 16V9',
   fold: 'M4 5h16v14H4zM9.5 5v14', left: 'M14.5 6l-6 6 6 6', right: 'M9.5 6l6 6-6 6', down: 'M6 9.5l6 6 6-6',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', close: 'M6 6l12 12M18 6L6 18', up: 'M12 19V5M6 11l6-6 6 6',
@@ -36,7 +37,7 @@ export const Problem = ({ title, quiet, onRetry, children }: { title: string; qu
 const Logo = () => <svg className="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#F7CC43" /><rect x="6" y="17" width="20" height="8" rx="2" fill="#8DBBF7" /><path d="M9 23V9l14 14V9" fill="none" stroke="#111113" strokeWidth="3" /></svg>
 
 /* 6. Navigation: folds to icons on a wide screen, a bar at the bottom on a phone. */
-export type Screen = 'ask' | 'library' | 'results'
+export type Screen = 'ask' | 'library' | 'memory' | 'results'
 export function Sidebar({ current, count, folded, onFold, covered }: { current: Screen; count: number; folded: boolean; onFold: (v: boolean) => void; covered?: boolean }) {
   const theme = useTheme(), palette = usePalette(), colours = useId()
   const next = theme === 'dark' ? 'light' : 'dark', nav = useRef<HTMLElement>(null)
@@ -57,6 +58,7 @@ export function Sidebar({ current, count, folded, onFold, covered }: { current: 
       <div className="brand"><button type="button" className="icon-button" aria-expanded={!folded} aria-label="Screen names" title={folded ? 'Show names' : 'Hide names'} onClick={fold}><Icon name="fold" /></button><b><Logo />Nina</b></div>
       <a href="#/ask" aria-current={current === 'ask' ? 'page' : undefined} title={folded ? 'Ask' : undefined}><Icon name="ask" /><span>Ask</span></a>
       <a href="#/library" aria-current={current === 'library' ? 'page' : undefined} title={folded ? 'Library' : undefined}><Icon name="library" /><span>Library</span>{count > 0 && <small aria-label={`${count} papers`}>{count}</small>}</a>
+      <a href="#/memory" aria-current={current === 'memory' ? 'page' : undefined} title={folded ? 'Memory' : undefined}><Icon name="memory" /><span>Memory</span></a>
       <a href="#/results" aria-current={current === 'results' ? 'page' : undefined} title={folded ? 'Results' : undefined}><Icon name="results" /><span>Results</span></a>
       <button type="button" className="theme" title={`Switch to ${next}`} aria-label={`Switch to ${next}`} onClick={() => setTheme(next)}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /><span>{next === 'dark' ? 'Dark' : 'Light'}</span></button>
       <button type="button" className="theme" popoverTarget={colours} title="Colours" aria-label="Colours"><Icon name="palette" /><span>Colours</span></button>
@@ -96,11 +98,11 @@ export function Answer({ text, cited, evidence, names, open, onOpen }: { text: s
   return (
     <div className="answer">
       <p className="answer-text">{text}</p>
-      <p className="chips"><span>From</span>{cited.map((n) => {
+      {cited.length > 0 && <><p className="chips"><span>From</span>{cited.map((n) => {
         const s = evidence[n - 1].chunk.sources
         return <button key={n} type="button" className="chip" data-cite={n} aria-pressed={open === n} aria-label={`Passage ${n}, ${names(s[0].doc_id)}, ${place(s)}`} onClick={() => onOpen(n)}><b>{n}</b> p. {mainPage(s)}</button>
       })}</p>
-      <PassageStack key={cited.join()} items={items} start shown={open} onOpen={onOpen} />
+      <PassageStack key={cited.join()} items={items} start shown={open} onOpen={onOpen} /></>}
     </div>
   )
 }
@@ -197,10 +199,10 @@ export function Working({ steps, working, elapsed, done = 'Answered in' }: { ste
 }
 
 /* 11. A refusal. The passages are what was read, and are never called sources. */
-export function Refusal({ evidence, names, open, onOpen }: { evidence: Evidence[]; names: Names; open: number | null; onOpen: Pick }) {
+export function Refusal({ evidence, names, open, onOpen, notes }: { notes?: boolean; evidence: Evidence[]; names: Names; open: number | null; onOpen: Pick }) {
   return (
     <div className="refusal">
-      <h3>Your papers do not answer this</h3>
+      <h3>Your papers {notes ? 'and notes ' : ''}do not answer this</h3>
       {evidence.length > 0
         ? <><p>Nina read the closest passages and did not find enough evidence. They are listed here so you can judge for yourself.</p><Passages numbers={evidence.map((_, i) => i + 1)} evidence={evidence} names={names} open={open} onOpen={onOpen} /></>
         : <p>No passage came back for this question. Add a paper that covers it, then ask again.</p>}

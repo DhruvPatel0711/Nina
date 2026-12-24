@@ -12,7 +12,7 @@ from pathlib import Path
 
 import sqlite_vec
 
-from engine.core.contracts import Access, Chunk, Document, Evidence
+from engine.core.contracts import Access, Chunk, Document, Evidence, Memory
 
 DIMENSIONS = 768
 SCHEMA = f"""
@@ -29,10 +29,23 @@ CREATE TABLE IF NOT EXISTS chunks(
   embed_model TEXT NOT NULL, text TEXT NOT NULL, sources TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS chunks_doc ON chunks(doc_id);
 CREATE VIRTUAL TABLE IF NOT EXISTS vectors USING vec0(id INTEGER PRIMARY KEY, e FLOAT[{DIMENSIONS}] distance_metric=cosine);
+CREATE TABLE IF NOT EXISTS memories(
+  id INTEGER PRIMARY KEY, memory_id TEXT NOT NULL UNIQUE, owner_id TEXT NOT NULL, embed_model TEXT NOT NULL, data TEXT NOT NULL);
+CREATE VIRTUAL TABLE IF NOT EXISTS memory_vectors USING vec0(id INTEGER PRIMARY KEY, e FLOAT[{DIMENSIONS}] distance_metric=cosine);
+CREATE VIRTUAL TABLE IF NOT EXISTS memory_words USING fts5(text, tokenize='porter unicode61');
 """
 # The chunks a user may see. Both searches use it inside the query, so nothing else is ranked.
 VISIBLE = """SELECT c.id FROM chunks c JOIN documents d USING(doc_id) WHERE c.embed_model = ? AND (d.owner_id = ?
   OR EXISTS (SELECT 1 FROM json_each(d.access, '$.shared_with') WHERE value = ?))"""
+
+MINE = """(m.owner_id = :user OR EXISTS (SELECT 1 FROM json_each(m.data, '$.access.shared_with') WHERE value = :user))"""
+VISIBLE_MEMORIES = f"""SELECT m.id FROM memories m WHERE m.embed_model = :model AND {MINE}
+  AND (NOT :open_only OR m.data->>'$.valid_to' IS NULL)"""
+
+
+def any_word(query: str) -> str:
+    """Quoted, so no word is read as search syntax. OR, because no text holds every word of a question."""
+    return " OR ".join(f'"{w}"' for w in dict.fromkeys(re.findall(r"\w+", query.lower())))
 
 
 def now() -> str:
@@ -156,8 +169,7 @@ class Store:
         shortcut: SQLite counts how rare a word is over all users' chunks; give each user a table if accounts are added.
         """
         # The plus keeps SQLite from running the whole match again for each chunk the user may see.
-        # Quoted, so no word is read as search syntax. OR, because no passage holds every word of a question.
-        words = " OR ".join(f'"{w}"' for w in dict.fromkeys(re.findall(r"\w+", query.lower())))
+        words = any_word(query)
         return self._evidence("words", f"""SELECT rowid AS id, -bm25(words) AS score FROM words
             WHERE words MATCH ? AND +rowid IN ({VISIBLE}) ORDER BY bm25(words) LIMIT ?""",
                               (words, embed_model, user_id, user_id, k)) if words else []
@@ -168,3 +180,60 @@ class Store:
         return [Evidence(chunk=Chunk(chunk_id=r["chunk_id"], text=r["text"], sources=json.loads(r["sources"]),
                                      access=Access.model_validate_json(r["access"])),
                          score=r["score"], retriever=retriever) for r in rows]
+
+    # Memories
+
+    def save_memory(self, memory: Memory, embed_model: str, vector: bytes, replaces: Memory | None = None) -> bool:
+        """Write a note, and with it the change to the note it replaces or adds to. False if that one is no longer as it was read."""
+        with self.transaction():
+            if replaces:
+                if self.memory(replaces.memory_id) != replaces:
+                    return False
+                if replaces.memory_id == memory.memory_id:
+                    self._drop_memory(memory.memory_id)
+                else:
+                    closed = Memory.model_validate({**replaces.model_dump(), "valid_to": memory.valid_from})
+                    self.db.execute("UPDATE memories SET data = ? WHERE memory_id = ?", (closed.model_dump_json(), closed.memory_id))
+            row = self.db.execute("INSERT INTO memories(memory_id, owner_id, embed_model, data) VALUES (?,?,?,?)",
+                                  (memory.memory_id, memory.access.owner_id, embed_model, memory.model_dump_json()))
+            self.db.execute("INSERT INTO memory_vectors(id, e) VALUES (?,?)", (row.lastrowid, vector))
+            self.db.execute("INSERT INTO memory_words(rowid, text) VALUES (?,?)", (row.lastrowid, memory.content))
+        return True
+
+    def _drop_memory(self, memory_id: str) -> None:
+        row = self.db.execute("SELECT id FROM memories WHERE memory_id = ?", (memory_id,)).fetchone()
+        for table, key in (("memory_vectors", "id"), ("memory_words", "rowid"), ("memories", "id")):
+            self.db.execute(f"DELETE FROM {table} WHERE {key} = ?", (row["id"],))
+
+    def delete_memory(self, memory_id: str, owner_id: str) -> bool:
+        with self.transaction():
+            if not self.db.execute("SELECT 1 FROM memories WHERE memory_id = ? AND owner_id = ?", (memory_id, owner_id)).fetchone():
+                return False
+            self._drop_memory(memory_id)
+        return True
+
+    def memory(self, memory_id: str) -> Memory | None:
+        row = self.db.execute("SELECT data FROM memories WHERE memory_id = ?", (memory_id,)).fetchone()
+        return Memory.model_validate_json(row["data"]) if row else None
+
+    def memories(self, user_id: str) -> list[Memory]:
+        """The notes this user may see, the latest fact first."""
+        rows = self.db.execute(f"SELECT m.data FROM memories m WHERE {MINE}", {"user": user_id})
+        return sorted((Memory.model_validate_json(r["data"]) for r in rows), key=lambda m: (m.valid_from, m.learned_at), reverse=True)
+
+    def old_memories(self, embed_model: str) -> list[Memory]:
+        """Notes whose vector another embedding model made, so the current one cannot find them."""
+        return [Memory.model_validate_json(r["data"]) for r in self.db.execute("SELECT data FROM memories WHERE embed_model != ?", (embed_model,))]
+
+    def nearest_memories(self, vector: bytes, embed_model: str, user_id: str, k: int, open_only: bool = False) -> list[Memory]:
+        return self._memories(f"""SELECT id, distance AS place FROM memory_vectors WHERE e MATCH :vector AND k = :k AND id IN ({VISIBLE_MEMORIES})""",
+                              {"vector": vector, "k": k, "model": embed_model, "user": user_id, "open_only": open_only})
+
+    def matching_memories(self, query: str, embed_model: str, user_id: str, k: int, open_only: bool = False) -> list[Memory]:
+        return self._memories(f"""SELECT rowid AS id, bm25(memory_words) AS place FROM memory_words WHERE memory_words MATCH :words
+            AND +rowid IN ({VISIBLE_MEMORIES}) ORDER BY place LIMIT :k""",
+                              {"words": words, "k": k, "model": embed_model, "user": user_id, "open_only": open_only}) if (words := any_word(query)) else []
+
+    def _memories(self, hits: str, values: dict) -> list[Memory]:
+        rows = self.db.execute(f"WITH hits AS ({hits}) SELECT m.data FROM hits JOIN memories m USING(id) ORDER BY hits.place, m.id", values)
+        return [Memory.model_validate_json(r["data"]) for r in rows]

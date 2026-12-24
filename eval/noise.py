@@ -1,0 +1,46 @@
+"""Do notes on other subjects hurt answers from papers? python -m eval.noise
+
+The 100 dev questions of stage 3, with the same passages, model and seed, and ten invented notes that answer none of them.
+"""
+import json
+from datetime import UTC, datetime
+
+from engine.core.contracts import Access, DataClass, Memory
+from engine.memory import notes
+from engine.rag import answer as rag
+from engine.rag.search import search
+from engine.service import PLAN
+from eval import answers
+from eval.corpus import USER, WORK, build
+from eval.memory import RESULTS, Models
+from eval.runs import gain, load, save
+
+SAID = ["I work at Larkfield Labs.", "My cat is called Pixel.", "The grant deadline is 18 March.", "I am allergic to walnuts.", "My sister Ione lives in Dunmarrow.",
+        "I prefer tea to coffee.", "Our group meets on Tuesdays at ten.", "My flight leaves from gate C11.", "I am writing a thesis on search engines.", "My laptop has 16 GB of memory."]
+
+
+def run() -> dict:
+    models, now = Models(cache=WORK / "calls.db"), datetime(2026, 12, 1, tzinfo=UTC)
+    store, asked = build(models.embed_model), answers.sample("dev")
+    access = Access(owner_id=USER, data_class=DataClass.PUBLIC)
+    told = [Memory(memory_id=f"noise-{i}", type="semantic", content=t, sources=[notes.said(t)], learned_at=now, valid_from=now, confidence=1, access=access) for i, t in enumerate(SAID)]
+    found = {q: search(store, models, i["query"], USER, DataClass.PUBLIC, PLAN)[-1].hits for q, _, i in asked}
+    before, scores = load("answers-qwen3_4b")["scores"], {}
+    for n, (q, kind, info) in enumerate(asked):
+        context = rag.assemble(info["query"], USER, found[q][:rag.PASSAGES], told[:rag.NOTES])
+        got, cited = rag.answer(models, context, now)
+        scores[q] = {"kind": kind, "paper": info.get("doc") or info["withheld_doc_id"], "abstained": got.abstained, "cited_a_note": any(c > len(context.evidence) for c in cited), "passages": len(context.evidence)}
+        print(n + 1, kind, got.abstained, before[q]["abstained"], flush=True)
+    paper = {q: r["paper"] for q, r in scores.items()}
+    out = {}
+    for kind, name in (("withheld", "answered_but_should_refuse"), ("answerable", "refused_but_should_answer")):
+        wrong = lambda rows: {q: float(rows[q]["abstained"] == (kind == "answerable")) for q in scores if scores[q]["kind"] == kind}  # noqa: E731, B023
+        new, old = wrong(scores), wrong(before)
+        out[name] = {"without_notes": sum(old.values()), "with_notes": sum(new.values()), "change": gain(new, old, paper)}
+    return {"split": "dev", "notes": len(told[:rag.NOTES]), "prompt": rag.NOTES_PROMPT, "summary": out, "cited_a_note": sum(r["cited_a_note"] for r in scores.values()),
+            "fewer_passages_read": sum(r["passages"] < rag.PASSAGES for r in scores.values()), "scores": scores}
+
+
+if __name__ == "__main__":
+    result = run()
+    print(save("noise", result, RESULTS), json.dumps({k: v for k, v in result.items() if k != "scores"}))

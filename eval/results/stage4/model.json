@@ -1,0 +1,11 @@
+{
+ "run": "model",
+ "date": "2026-12-24",
+ "commit": "23f17e7",
+ "uncommitted_changes": true,
+ "seed": 20261223,
+ "split": "dev",
+ "gains": {"updated_facts": {"mean": -0.0541, "low": -0.1622, "high": 0.0541, "papers": 37, "questions": 37, "keep": false, "better": 1, "worse": 3}, "all_questions": {"mean": -0.05, "low": -0.125, "high": 0.0125, "papers": 80, "questions": 80, "keep": false, "better": 2, "worse": 6}},
+ "closed_notes": {"right": 11, "false": 62, "not_labelled": 195, "could_be_right": 37, "added_to_a_note": 0, "said": 843},
+ "keep": false
+}

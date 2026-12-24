@@ -23,6 +23,8 @@ The models in [`engine/core/contracts.py`](../../engine/core/contracts.py) are t
 
 **Superseding keeps history.** A changed fact closes the old record and points to it. A deletion removes the record. They are different requests.
 
+**A note is the user's own sentence.** `content` is what the user wrote, and its source holds the same words with a turn locator. An addition joins the note and adds a source. No model writes into a note (decision 41). The IDs are random, because a hash of a deleted secret could be guessed back.
+
 **Invalid states cannot be built.** These raise an error instead of relying on a reviewer:
 
 - an answer with neither citations nor an abstention;
@@ -31,7 +33,7 @@ The models in [`engine/core/contracts.py`](../../engine/core/contracts.py) are t
 - evidence marked as trusted;
 - a time without a time zone.
 
-**Stable IDs.** An ID is a hash of its inputs, so ingesting the same file twice gives the same IDs and no duplicates.
+**Stable IDs.** A document's ID is a hash of its inputs, so ingesting the same file twice gives the same IDs and no duplicates.
 
 ## Limits
 

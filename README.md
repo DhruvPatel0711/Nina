@@ -40,6 +40,14 @@ uv run python -m engine ingest paper.pdf
 uv run python -m engine ask "What does the paper measure?"
 ```
 
+Nina also remembers what you tell it. A new fact closes the old one and keeps it, so both can be asked about. `notes` lists the notes with their IDs.
+
+```powershell
+uv run python -m engine remember "The grant deadline is 4 March."
+uv run python -m engine notes
+uv run python -m engine remember "The deadline moved to 18 March." --replaces ID
+```
+
 To use the app, install [Node.js](https://nodejs.org) 24 or newer. Start the engine:
 
 ```powershell
@@ -76,13 +84,15 @@ The last command downloads public benchmarks into `data/`. PDFs come from arXiv 
 | `engine/jobs` | Import queue that resumes |
 | `engine/rag` | Search and cited answers |
 | `engine/service.py` | Joins the modules; the API and command line call it |
-| `engine/memory` | Empty until stage 4 |
-| `frontend/src` | The app: `App.tsx` joins the components in `ui.tsx`; `Pdf.tsx` draws the pages |
+| `engine/memory` | Dated notes: what the user said, when it was true, and what replaced it |
+| `frontend/src` | The app: `App.tsx` joins the components in `ui.tsx`; `Pdf.tsx` draws the pages; `Memory.tsx` is the timeline |
 | `frontend/showcase` | Every component on one page that opens by itself |
 | `eval/gold` | Synthetic gold documents and lifecycle cases |
 | `eval/stage1_gate.py` | Real end-to-end check of stage 1 |
 | `eval/ladder.py`, `eval/answers.py` | Search techniques and answer models, measured on dev |
 | `eval/stage3_gate.py` | The one test run of stage 3 |
+| `eval/memory.py`, `eval/lifecycle.py`, `eval/noise.py` | Notes on two public benchmarks and the scripted cases, on dev |
+| `eval/stage4_gate.py` | The one test run of stage 4 |
 | `frontend/gate/marks.js` | Browser check of stage 2: the marks fall on the words |
 | `eval/trials`, `eval/results` | Phase 0 trials, and all results |
 | `scripts` | Dataset acquisition and synthetic document generator |

@@ -70,3 +70,17 @@ def test_model_failure_is_a_clear_error(tmp_path):
         return s
     r = TestClient(create_app(broken), base_url="http://127.0.0.1").post("/ask", json={"question": "x"})
     assert r.status_code == 502 and "Ollama" in r.json()["detail"]
+
+
+def test_a_note_is_checked_then_saved_then_forgotten(api):
+    old = api.post("/memories", json={"text": "I like tea."}).json()
+    seen = api.post("/memories/check", json={"text": "I prefer coffee."}).json()
+    assert [m["memory_id"] for m in seen["near"]] == [old["memory_id"]] and len(api.get("/memories").json()) == 1
+    r = api.post("/memories", json={"text": "I prefer coffee.", "action": "supersede", "memory_id": old["memory_id"]})
+    assert r.status_code == 201 and r.json()["supersedes"] == old["memory_id"]
+    assert [bool(m["valid_to"]) for m in api.get("/memories").json()] == [False, True]
+    again = api.post("/memories", json={"text": "Water.", "action": "supersede", "memory_id": old["memory_id"]})
+    assert again.status_code == 422 and "closed" in again.json()["detail"]
+    assert api.post("/memories", json={"text": "x", "action": "delete"}).status_code == 422
+    assert api.delete(f"/memories/{old['memory_id']}").status_code == 204
+    assert api.delete(f"/memories/{old['memory_id']}").status_code == 404

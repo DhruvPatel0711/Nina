@@ -1,0 +1,45 @@
+/* 19. Telling Nina something */
+.tell { display: grid; gap: 14px; padding: 18px; border-radius: var(--panel); background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.tell > label:first-child, .changes legend { font-weight: 600; }
+.tell textarea { width: 100%; max-height: 240px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r); background: none; resize: none; field-sizing: content; line-height: 1.5; }
+.tell textarea::placeholder { color: var(--quiet); opacity: 1; }
+.since { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--quiet); }
+.since input { min-height: 36px; padding: 0 10px; border: 1px solid var(--edge); border-radius: var(--r); background: none; color: var(--ink); }
+.changes { display: grid; gap: 4px; min-width: 0; }
+.changes legend { margin-bottom: 6px; }
+.changes > p { color: var(--quiet); }
+.choice { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 12px; border-radius: var(--r); cursor: pointer; }
+.choice:has(:checked) { background: var(--tint); }
+.choice:has(:focus-visible) { outline: 2px solid var(--accent); }
+.choice input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; outline: 0; accent-color: var(--accent); }
+.choice > span { min-width: 0; display: grid; }
+.changes .segmented { max-width: 300px; margin: 8px 0 8px 40px; }
+.note-text { overflow-wrap: anywhere; white-space: pre-line; }
+.tell-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.tell-actions button { min-height: 40px; }
+.tell-actions [aria-disabled=true] { background: var(--soft); color: var(--quiet); cursor: not-allowed; }
+.tell-bad { color: var(--bad); overflow-wrap: anywhere; }
+
+/* 20. The timeline. A filled dot is true now, a ring was true once. The line joins a fact to what it replaced. */
+.facts { display: grid; gap: 12px; }
+.facts > li { padding: 16px 18px; border-radius: var(--group); background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.facts ol { display: grid; gap: 18px; }
+.facts ol > li { position: relative; padding-left: 26px; }
+.facts ol > li::before { content: ''; position: absolute; left: 2px; top: 6px; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--edge); }
+.facts ol > li[data-now]::before { background: var(--accent); box-shadow: none; }
+.facts ol > li:not(:last-child)::after { content: ''; position: absolute; left: 6px; top: 20px; bottom: -20px; width: 2px; border-radius: 1px; background: var(--line); }
+.facts li[data-now] > .note-text { font: 1.125rem/1.45 var(--read); }
+.facts li:not([data-now]) > .note-text { color: var(--quiet); }
+.facts summary { width: fit-content; min-height: 32px; padding: 6px 0; color: var(--accent); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.facts blockquote { margin: 4px 0 8px; padding-left: 12px; border-left: 2px solid var(--line); font-family: var(--read); overflow-wrap: anywhere; white-space: pre-line; }
+.facts .hold { justify-items: start; margin-top: 12px; }
+
+/* 21. Notes under an answer */
+.notes-used { display: grid; gap: 10px; }
+.notes-used ul { display: grid; gap: 12px; padding: 14px 16px; border-radius: var(--group); background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.notes-used a { width: fit-content; color: var(--accent); font-weight: 600; }
+
+@media (max-width: 40rem) {
+  .tell-actions button, .since input { min-height: 44px; }
+  .facts summary { min-height: 44px; padding: 12px 0; }
+}

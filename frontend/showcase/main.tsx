@@ -3,14 +3,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PALETTES, setPalette, setTheme, usePalette, useTheme } from '../src/look'
 import { AddPapers, Answer, Composer, Icon, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, type Refused, type Screen } from '../src/ui'
+import { NotesUsed, Tell, Timeline } from '../src/Memory'
 import { Results } from '../src/Results'
 import { TraceView } from '../src/Trace'
-import { mainPage, type Doc, type Evidence } from '../src/types'
+import { mainPage, type Doc, type Evidence, type Memory } from '../src/types'
 import '../src/ui.css'
 import '../src/trace.css'
 import './showcase.css'
 import { HoldDemo, PermissionDemo, SourcesDemo, WorkingDemo } from './bits'
-import { CITED, DOCS, EVIDENCE, IMPORTS, MEASURED, MockPage, NAMES, NO_PLACE, PAGES, TEXT, TRACE } from './sample'
+import { CITED, DOCS, EVIDENCE, IMPORTS, MEASURED, MockPage, NAMES, NO_PLACE, NOTES, PAGES, TEXT, TRACE } from './sample'
 
 const Card = ({ n, name, tip, wide, children }: { n: string; name: string; tip: string; wide?: boolean; children: ReactNode }) =>
   <article className={wide ? 'wide' : undefined}><header><h2>{name}</h2><p>{tip} <small>{/,/.test(n) ? 'Components' : 'Component'} {n}</small></p></header><div className="stage">{children}</div></article>
@@ -61,6 +62,18 @@ function Nav() {
 }
 function Shelf() { const [open, setOpen] = useState<string | null>('moths'); return <Library docs={DOCS} open={open} onOpen={(d) => setOpen(d.doc_id === open ? null : d.doc_id)} /> }
 
+/** The same rules as the engine: a replaced note is closed and stays, and an addition joins its note. */
+function Remembering() {
+  const [notes, setNotes] = useState(NOTES)
+  const save = async (content: string, action: string, id: string | null, from: string | null) => setNotes((all) => {
+    if (action === 'update') return all.map((m) => (m.memory_id === id ? { ...m, content: `${m.content}\n${content}`, sources: [...m.sources, { snippet: content }] } : m))
+    const at = from ?? new Date().toISOString(), added: Memory = { memory_id: `n${Date.now()}`, content, sources: [{ snippet: content }], learned_at: at, valid_from: at, valid_to: null, supersedes: id }
+    return [added, ...all.map((m) => (m.memory_id === id ? { ...m, valid_to: at } : m))]
+  })
+  const check = async () => { const near = notes.filter((m) => !m.valid_to); return { action: 'create' as const, memory_id: null, near } }
+  return <div className="stack"><Tell onCheck={check} onSave={save} /><Timeline notes={notes} onForget={async (id) => setNotes((all) => all.filter((m) => m.memory_id !== id))} /></div>
+}
+
 /** One palette in both modes at once: the ink you press, the highlighter on the evidence, and the page they sit on. */
 const Swatch = ({ id, name, on }: { id: string; name: string; on: boolean }) =>
   <button type="button" className="swatch" aria-pressed={on} aria-label={`${name} palette`} onClick={() => setPalette(id)}>
@@ -86,6 +99,8 @@ function Page() {
     <Card n="6" name="Navigation" tip="Press a screen, and the field slides to it. Fold it to icons, and press again halfway: it turns around. On a phone it becomes a bar at the bottom."><Nav /></Card>
     <Card wide n="8, 9" name="Adding papers" tip="Drag files over the box and the pile spreads. Drop them or choose them; nothing leaves this page. Each import runs through the four real stages."><Adding /></Card>
     <Card wide n="10" name="Library" tip="Point at a card and its sheet rises. Press it: the sheet stays up while the paper is open."><Shelf /></Card>
+    <Card wide n="19, 20" name="Memory that changes" tip="Write a fact, then say what it changes. The old note is closed, not lost. A filled dot is true now, a ring was true once."><Remembering /></Card>
+    <Card wide n="21" name="An answer from your notes" tip="The notes an answer used, with the time each was true."><NotesUsed notes={NOTES.slice(0, 1)} /></Card>
     <Card wide n="1" name="When something is missing" tip="An engine that is not running, a passage without a place on its page, and a paper that will not open.">
       <Problem title="Nina’s engine is not running" onRetry={() => {}}>Start it, then try again.</Problem>
       <div className="pair"><div><Reader title={NAMES('moths')} pages={PAGES} sources={NO_PLACE[0].chunk.sources} start={2} onClose={() => {}}>{(n, onDrawn) => <MockPage n={n} onDrawn={onDrawn} />}</Reader></div><div><Reader title={DOCS[2].filename} pages={0} start={1} state="failed" onClose={() => {}}>{() => null}</Reader></div></div></Card>

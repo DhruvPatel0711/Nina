@@ -1,16 +1,19 @@
-"""Command line: python -m engine ingest paper.pdf, ask "question", search "words", serve."""
+"""Command line: python -m engine ingest paper.pdf, ask "question", search "words", remember "fact", notes, forget ID, serve."""
 import argparse
 import sys
 from pathlib import Path
 
 from engine.core.contracts import DataClass
 from engine.core.models import ModelError
+from engine.memory.notes import BadNote
 from engine.service import STORAGE, BadFile, Service
 
 USER = "local"
 
 
 def show(source) -> str:
+    if source.locator.kind == "turn":
+        return f"you said: {source.snippet[:160]}"
     return f"p. {source.locator.page}: {' '.join(source.snippet.split())[:160]}"
 
 
@@ -23,6 +26,13 @@ def main() -> int:
     p.add_argument("--data-class", type=DataClass, choices=list(DataClass), default=DataClass.PRIVATE)
     commands.add_parser("ask", help="get a cited answer").add_argument("text")
     commands.add_parser("search", help="list the closest passages").add_argument("text")
+    p = commands.add_parser("remember", help="tell Nina a fact")
+    p.add_argument("text")
+    change = p.add_mutually_exclusive_group()
+    change.add_argument("--replaces", metavar="ID", help="the note that is no longer true")
+    change.add_argument("--adds-to", metavar="ID", help="the note this belongs to")
+    commands.add_parser("notes", help="list what Nina remembers, with IDs")
+    commands.add_parser("forget", help="delete a note for good").add_argument("id")
     commands.add_parser("serve", help="run the API on this machine").add_argument("--port", type=int, default=8020)
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
@@ -45,13 +55,26 @@ def main() -> int:
             for e in nina.search(args.text, USER):
                 print(f"{e.score:.3f}  {show(e.chunk.sources[-1])}")
             return 0
+        if args.command == "remember":
+            action = "supersede" if args.replaces else "update" if args.adds_to else "create"
+            print(nina.remember(args.text, USER, action, args.replaces or args.adds_to).memory_id)
+            return 0
+        if args.command == "notes":
+            for m in nina.memories(USER):
+                until = f"until {m.valid_to.astimezone():%Y-%m-%d}" if m.valid_to else "now"
+                print(f"{m.memory_id}  {m.valid_from.astimezone():%Y-%m-%d} {until:16}  {' '.join(m.content.split())}")
+            return 0
+        if args.command == "forget":
+            found = nina.forget(args.id, USER)
+            print("deleted" if found else "no such note")
+            return not found
         result = nina.ask(args.text, USER)
         print(result.answer.text)
         print("\nClosest passages:" if result.answer.abstained else "\nSources:")
         for s in [e.chunk.sources[-1] for e in result.evidence] if result.answer.abstained else result.answer.citations:
             print(f"  {show(s)}")
         return 0
-    except (BadFile, ModelError, OSError) as ex:
+    except (BadFile, BadNote, ModelError, OSError) as ex:
         print(f"error: {ex}", file=sys.stderr)
         return 1
     finally:

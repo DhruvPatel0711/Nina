@@ -3,17 +3,18 @@ import logging
 import threading
 from collections.abc import Callable
 from contextlib import asynccontextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from engine.core.contracts import DataClass, Evidence
+from engine.core.contracts import DataClass, Evidence, Memory
 from engine.core.models import ModelError
-from engine.service import MAX_BYTES, AskResult, BadFile, Service
+from engine.memory.notes import MAX_CHARS, BadNote
+from engine.service import MAX_BYTES, AskResult, BadFile, Service, Suggestion
 
 USER = "local"  # shortcut: one local user; read it from a login if accounts are ever added.
 LOCAL_HOSTS = ["127.0.0.1", "localhost"]
@@ -27,6 +28,16 @@ class Search(BaseModel):
 
 class Ask(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
+
+
+class Check(BaseModel):
+    text: str = Field(min_length=1, max_length=MAX_CHARS)
+
+
+class Remember(Check):
+    action: Literal["create", "update", "supersede"] = "create"
+    memory_id: str | None = None
+    valid_from: AwareDatetime | None = None
 
 
 def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
@@ -110,5 +121,26 @@ def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
     @app.post("/ask")
     def ask(nina: Nina, body: Ask) -> AskResult:
         return nina.ask(body.question, USER)
+
+    @app.get("/memories")
+    def memories(nina: Nina) -> list[Memory]:
+        return nina.memories(USER)
+
+    @app.post("/memories/check")
+    def check(nina: Nina, body: Check) -> Suggestion:
+        """Saves nothing. It shows what the new note might change, so the user can decide."""
+        return nina.check(body.text, USER)
+
+    @app.post("/memories", status_code=201)
+    def remember(nina: Nina, body: Remember) -> Memory:
+        try:
+            return nina.remember(body.text, USER, body.action, body.memory_id, body.valid_from)
+        except BadNote as ex:
+            raise HTTPException(422, str(ex)) from ex
+
+    @app.delete("/memories/{memory_id}", status_code=204)
+    def forget(nina: Nina, memory_id: str) -> None:
+        if not nina.forget(memory_id, USER):
+            raise HTTPException(404, "no such note")
 
     return app

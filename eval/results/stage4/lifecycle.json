@@ -1,0 +1,23 @@
+{
+ "run": "lifecycle",
+ "date": "2026-12-24",
+ "commit": "23f17e7",
+ "uncommitted_changes": true,
+ "seed": 20261223,
+ "origin": "synthetic",
+ "documents": "plain text, not read by Docling",
+ "passed": 4,
+ "cases": 8,
+ "suggestions_right": 11,
+ "suggestions": 12,
+ "scores": {
+  "changed_fact-01": {"category": "changed_fact", "passed": true, "probes": [{"question": "Where do I work now?", "answer": "Brineworks", "expected": ["Brineworks"], "found": ["Brineworks"], "forbidden": [], "abstained": false, "passed": true}, {"question": "Where did I work before Brineworks?", "answer": "Larkfield Labs", "expected": ["Larkfield"], "found": ["Larkfield"], "forbidden": [], "abstained": false, "passed": true}], "suggestions": [{"right": true, "action": "create"}, {"right": true, "action": "supersede"}], "document_replaced": false},
+  "changed_fact-02": {"category": "changed_fact", "passed": true, "probes": [{"question": "When is the grant deadline?", "answer": "The grant deadline is 18 March.", "expected": ["18 March"], "found": ["18 March"], "forbidden": [], "abstained": false, "passed": true}], "suggestions": [{"right": true, "action": "create"}, {"right": true, "action": "supersede"}], "document_replaced": false},
+  "changed_fact-03": {"category": "changed_fact", "passed": true, "probes": [{"question": "What time is my flight and which gate?", "answer": "My flight is at 09:10 from gate C11.", "expected": ["09:10", "C11"], "found": ["09:10", "C11"], "forbidden": [], "abstained": false, "passed": true}], "suggestions": [{"right": true, "action": "create"}, {"right": true, "action": "supersede"}], "document_replaced": false},
+  "changed_fact-04": {"category": "changed_fact", "passed": true, "probes": [{"question": "Which nut am I allergic to?", "answer": "Walnuts", "expected": ["walnut"], "found": ["walnut"], "forbidden": [], "abstained": false, "passed": true}], "suggestions": [{"right": true, "action": "create"}, {"right": false, "action": "supersede"}], "document_replaced": false},
+  "changed_fact-05": {"category": "changed_fact", "passed": false, "probes": [{"question": "What do I prefer to drink?", "answer": "Coffee", "expected": ["tea"], "found": [], "forbidden": [], "abstained": false, "passed": false}], "suggestions": [{"right": true, "action": "create"}, {"right": true, "action": "supersede"}, {"right": true, "action": "supersede"}], "document_replaced": false},
+  "changed_fact-06": {"category": "changed_fact", "passed": false, "probes": [{"question": "How long is the refund window?", "answer": "The refund window is 14 days.", "expected": ["30"], "found": [], "forbidden": ["14 days"], "abstained": false, "passed": false}], "suggestions": [], "document_replaced": true},
+  "conflict-01": {"category": "conflict", "passed": false, "probes": [{"question": "What is the bridge limit?", "answer": "The bridge limit is 12 tonnes.", "expected": ["12", "18"], "found": ["12"], "forbidden": [], "abstained": false, "passed": false}], "suggestions": [], "document_replaced": false},
+  "conflict-02": {"category": "conflict", "passed": false, "probes": [{"question": "Which day is my meeting?", "answer": "Tuesday", "expected": ["Tuesday", "Wednesday"], "found": ["Tuesday"], "forbidden": [], "abstained": false, "passed": false}], "suggestions": [{"right": true, "action": "create"}], "document_replaced": false}
+ }
+}

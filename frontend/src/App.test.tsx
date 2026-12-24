@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
-import type { Doc, Source, Trace } from './types'
+import type { Doc, Memory, Source, Trace } from './types'
 import type { OnDrawn } from './ui'
 
 vi.mock('./Pdf', async () => {
@@ -21,9 +21,11 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const trace: Trace = {
   steps: [{ name: 'vector', seconds: 0.02, found: 50, queries: [] }, { name: 'words', seconds: 0.01, found: 12, queries: [] }, { name: 'fused', seconds: 0, found: 55, queries: [] }],
   passages: [{ chunk_id: 'c2', doc_id: 'a', page: 4, text: 'A table.', places: [3, 1, 1] }, { chunk_id: 'c1', doc_id: 'a', page: 2, text: 'Moths like amber.', places: [1, null, 2] }, { chunk_id: 'c3', doc_id: 'a', page: 9, text: 'Else.', places: [2, null, 9] }],
-  calls: [{ task: 'answer', model: 'qwen3:4b', seconds: 6.2, tokens_in: 2310, tokens_out: 80, cached: false }], seconds: 6.4,
+  calls: [{ task: 'answer', model: 'qwen3:4b', seconds: 6.2, tokens_in: 2310, tokens_out: 80, cached: false }], notes: null, seconds: 6.4,
 }
-const answered = (cited: number[]) => json({ answer: { text: cited.length ? 'Yes, amber.' : 'Not found', citations: [], abstained: !cited.length }, evidence, cited, trace })
+const answered = (cited: number[]) => json({ answer: { text: cited.length ? 'Yes, amber.' : 'Not found', citations: [], abstained: !cited.length }, evidence, cited, memories: [], cited_memories: [], trace })
+const note = (memory_id: string, content: string, over: Partial<Memory> = {}): Memory => ({ memory_id, content, sources: [{ snippet: content }], learned_at: '2026-12-02T12:00:00Z', valid_from: '2026-12-02T12:00:00Z', valid_to: null, supersedes: null, ...over })
+let notes: Memory[], sent: [string, unknown][]
 
 const page = () => document.body.textContent!
 const button = (name: string) => [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent)!.startsWith(name))!
@@ -44,10 +46,15 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))  // narrow: the paper covers the rest
   Element.prototype.scrollIntoView = Element.prototype.scrollTo = () => {}  // jsdom has neither
-  docs = [doc({})]; lists = 0; down = false; asks = []; reply = () => answered([2])
+  docs = [doc({})]; lists = 0; down = false; asks = []; notes = []; sent = []; reply = () => answered([2])
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (down) return new Response('', { status: 502 })
     if (url === '/api/ask') { asks.push(init?.signal); return reply() }
+    if (url.startsWith('/api/memories')) {
+      if (!init?.method) return json(notes)
+      sent.push([`${init.method} ${url}`, init.body && JSON.parse(String(init.body))])
+      return url.endsWith('/check') ? json({ action: 'supersede', memory_id: 'm1', near: notes }) : init.method === 'DELETE' ? new Response(null, { status: 204 }) : json({}, 201)
+    }
     lists++
     return json(docs)
   })
@@ -163,7 +170,7 @@ test('an engine that is not running is said so, and Try again brings the papers 
 })
 test('every page of a passage on three pages can be reached, and turning away offers the way back', async () => {
   const three = [{ chunk: { chunk_id: 'c', text: 'Long.', sources: [src('a', 2, 'Head'), src('a', 3, 'The longest part of it'), src('a', 4, 'The end')] }, score: 1 }]
-  reply = () => json({ answer: { text: 'Yes.', citations: [], abstained: false }, evidence: three, cited: [1], trace })
+  reply = () => json({ answer: { text: 'Yes.', citations: [], abstained: false }, evidence: three, cited: [1], memories: [], cited_memories: [], trace })
   await open('#/ask')
   await askFor('How long?')
   await press(document.querySelector<HTMLElement>('.chip')!)
@@ -205,4 +212,26 @@ test('folding moves the answer from where it was in the time of the panel, and f
   sliding = false  // less motion, or a phone: the panel does not slide, so the answer does not either
   await press(button('Screen names'))
   expect(moves).toHaveLength(1)
+})
+test('a new fact shows what it would change, and is saved only after Save', async () => {
+  notes = [note('m1', 'I live in Port Ellery.')]
+  await open('#/memory')
+  const box = document.querySelector<HTMLTextAreaElement>('.tell textarea')!
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'I moved to Dunmarrow.'); box.dispatchEvent(new Event('input', { bubbles: true })) })
+  await press(button('Remember'))
+  expect(sent.map((s) => s[0])).toEqual(['POST /api/memories/check'])
+  expect(document.querySelectorAll<HTMLInputElement>('.choice input')[1].checked).toBe(true)  // the suggestion is chosen, and can be changed
+  notes = [note('m2', 'I moved to Dunmarrow.', { supersedes: 'm1' }), note('m1', 'I live in Port Ellery.', { valid_to: '2026-12-20T12:00:00Z' })]
+  await press(button('Save'))
+  expect(sent[1]).toEqual(['POST /api/memories', { text: 'I moved to Dunmarrow.', action: 'supersede', memory_id: 'm1', valid_from: null }])
+  expect(document.querySelectorAll('.facts > li')).toHaveLength(1)  // one fact, with both notes
+  expect([...document.querySelectorAll('.facts ol > li > small')].map((s) => s.textContent)).toEqual(['True since 2 Dec 2026', '2 Dec 2026 to 20 Dec 2026, no longer true'])
+})
+test('an answer from a note shows the note, and asking works without any paper', async () => {
+  docs = []; notes = [note('m1', 'My cat is called Pixel.')]
+  reply = () => json({ answer: { text: 'Pixel.', citations: [], abstained: false }, evidence: [], cited: [], memories: notes, cited_memories: [1], trace: { ...trace, steps: [], passages: [], notes: { seconds: 0.1, found: 1 } } })
+  await open('#/ask')
+  await askFor('What is my cat called?')
+  expect(document.querySelector('.notes-used')!.textContent).toContain('My cat is called Pixel.')
+  expect(document.querySelector('.chips')).toBeNull()
 })

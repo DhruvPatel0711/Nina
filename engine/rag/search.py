@@ -3,6 +3,7 @@ import time
 
 from pydantic import BaseModel, ValidationError
 
+from engine.core import ranks
 from engine.core.contracts import DataClass, Evidence, Record
 from engine.core.models import ModelClient, ModelError
 from engine.core.store import Store
@@ -32,14 +33,9 @@ class Queries(BaseModel):
     queries: list[str]
 
 
-def fuse(lists: list[list[Evidence]], k: int = 60) -> list[Evidence]:
-    """Reciprocal rank fusion: a passage gets 1 / (k + rank) from each list. Ranks, because the scores have different scales."""
-    score, found = {}, {}
-    for hits in lists:
-        for rank, e in enumerate(hits, 1):
-            score[e.chunk.chunk_id] = score.get(e.chunk.chunk_id, 0) + 1 / (k + rank)
-            found.setdefault(e.chunk.chunk_id, e)
-    return [found[c].model_copy(update={"score": score[c], "retriever": "fused"}) for c in sorted(score, key=lambda c: -score[c])]
+def fuse(lists: list[list[Evidence]]) -> list[Evidence]:
+    found = {e.chunk.chunk_id: e for hits in reversed(lists) for e in reversed(hits)}
+    return [found[c].model_copy(update={"score": s, "retriever": "fused"}) for c, s in ranks.fuse([[e.chunk.chunk_id for e in hits] for hits in lists]).items()]
 
 
 def search(store: Store, models: ModelClient, query: str, user_id: str, data_class: DataClass, plan: Plan) -> list[Step]:

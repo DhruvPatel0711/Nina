@@ -46,6 +46,10 @@ Only for controls that content scrolls under: the question box, the colour list 
 - Progress shows only the stages the engine reports. No made-up percentages or time left.
 - A control that does nothing yet is left out. The list is in `docs/ui/interactions.md`.
 
+- The user picks what a new note changes, and nothing is saved before Save. If a model ever suggests it again (off since decision 45), the choice is marked "Nina’s suggestion".
+- A note that is no longer true stays in sight with its dates. A filled dot is true now, a ring was true once.
+- Forgetting deletes for good, so the button is held, and there are 5 seconds to undo.
+
 ## Motion
 
 200 ms or less, transform, opacity and clip-path only. The marker sweep plays once when a passage opens, to lead the eye to it. A loop is allowed only while Nina works, because a wait of several seconds needs a sign of life. Reduced motion turns off movement and keeps colour changes, because those are feedback.

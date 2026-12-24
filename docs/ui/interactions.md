@@ -41,7 +41,7 @@ They would be controls that do nothing, or claims Nina cannot support.
 | `@` mentions and `/` commands | Search cannot be limited to one paper yet. |
 | Percentages and time left on an import | Docling does not report progress inside a stage. |
 | "Verified" badges | Nothing checks an answer against its passage. Stage 3 used no automatic judge, because no person marked answers to test one against (decision 37). |
-| Cancelling an import, deleting a paper | A cancelled import would leave a paper that cannot be removed (decision 26). Deletion is stage 5. |
+| Cancelling an import, deleting a paper | A cancelled import would leave a paper that cannot be removed (decision 26). Deleting papers is stage 5. Notes can be forgotten. |
 
 ## Added when the app was built
 
@@ -50,6 +50,8 @@ They would be controls that do nothing, or claims Nina cannot support.
 | Colours, in the navigation | Opens a list of the five palettes. The browser's own popover closes it with Escape or a press outside, and returns focus. |
 | Passages row | One passage of the answer at a time. The highlighter slides to its number, and the card slides in from that side. Numbers, arrow buttons and arrow keys change passage, the card opens the paper, and Escape closes the row. It starts open, so the evidence is always in sight. A refusal keeps the full list. Written new, after SourceStack from React Bits. The user picked it on 2026-12-23. |
 | Work in progress | A reading sheet and a clock while Nina works. After it, one line with the time, which opens to the search steps and what each found. The engine reports steps only with the answer, so none are shown during the wait. Written new, after ThoughtLine from React Bits. |
+| Memory | A box to tell Nina a fact, with the day since it is true. If notes are close to it, she asks what it changes: nothing, a note that is no longer true, or a note it adds to. Below it each fact stands with the notes it replaced. "Where this comes from" opens the user's own sentence and the button to forget. Added 2026-12-24. |
+| Notes under an answer | The notes the answer used, with the time each was true. They have no number, because they open no page. |
 | Problem | Says what went wrong, with Try again: the engine is not running, the model failed, or the question was stopped. |
 | Ask and Stop | One button that changes its name, so it keeps the keyboard focus. The arrow gives way to Stop, and a ring runs around it while Nina works. Text typed while waiting is kept. |
 

@@ -12,35 +12,9 @@
 .permission-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .permission-actions button { min-height: 40px; }
 
-/* 18. Hold. Two labels lie on each other, so the letters change colour exactly where the fill passes. */
-.hold { display: grid; justify-items: center; gap: 8px; }
-.hold button { position: relative; min-height: 44px; padding: 0 20px; overflow: hidden; font-weight: 600; animation: pill 240ms var(--move); -webkit-touch-callout: none; }
-@keyframes pill { from { opacity: 0; transform: scale(0.95); } }
-.hold-button-nina { color: var(--bad); }
-.hold-label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.hold-over { min-height: 44px; color: var(--quiet); }
-.lid { transform-origin: 20px 6.5px; transition: transform 200ms var(--move); }
-.hold[data-state=holding] .lid { transform: translateY(-1.5px) rotate(24deg); }
-.hold-fill { position: absolute; inset: 0; display: grid; place-items: center; background: var(--bad); color: var(--card); clip-path: inset(0 100% 0 0); transition: clip-path 240ms var(--move); }
-.hold[data-state=holding] .hold-fill { clip-path: inset(0); transition: clip-path var(--hold) linear; }
-.hold-undo b { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; padding-left: 12px; border-left: 1px solid var(--edge); color: var(--accent); }
-.undo-ring { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; transform: rotate(-90deg); }
-.undo-ring circle:first-child { opacity: 0.25; }
-.undo-ring circle:last-child { stroke-dasharray: 1; animation: run-out var(--undo) linear forwards; }
-@keyframes run-out { to { stroke-dashoffset: 1; } }
-.hold small { min-height: 1.45em; }
-
-@media (hover: hover) and (pointer: fine) {
-  .hold-button-nina:hover .lid { transform: rotate(12deg); }
-}
 @media (max-width: 48rem) {
   .bit-stage { min-height: 0; }
 }
 @media (max-width: 40rem) {
   .permission button, .bit-again { min-height: 44px; }
-}
-/* Without movement the fill fades in over the same time: it must still show how long is left. */
-@media (prefers-reduced-motion: reduce) {
-  .hold-fill { clip-path: none; opacity: 0; transition: opacity 200ms ease-out; }
-  .hold[data-state=holding] .hold-fill { clip-path: none; opacity: 1; transition: opacity var(--hold) linear; }
 }

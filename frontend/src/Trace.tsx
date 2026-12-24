@@ -30,6 +30,7 @@ export function TraceView({ trace, names, read, cited }: { trace: Trace; names: 
       <summary>How this was found <small>{time(trace.seconds)}</small></summary>
       <div className="trace-body">
         {reworded.length > 0 && <p>Also searched for: {reworded.map((q) => `“${q}”`).join(' and ')}</p>}
+        {trace.notes && <p>Also searched your notes: {trace.notes.found} read in {time(trace.notes.seconds)}.</p>}
         <p className="key">Place of each passage in each step. Nina read the first {read.length}.</p>
         <div className="trace-scroll" tabIndex={0} role="region" aria-label="Places of the passages">
           <table style={{ '--steps': columns.length } as CSSProperties}>

@@ -1,19 +1,20 @@
 // Nina's screens. Components: ui.tsx. Words marked on a page: Pdf.tsx.
 import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { addPaper, ApiError, ask, fileUrl, listDocs, retryPaper } from './client'
+import { addPaper, ApiError, ask, checkNote, fileUrl, forgetNote, listDocs, listNotes, retryPaper, saveNote } from './client'
+import { NotesUsed, Tell, Timeline } from './Memory'
 import { PdfPage, usePdf } from './Pdf'
 import { Results, type Summary } from './Results'
 import { TraceView } from './Trace'
 import measured from '../../eval/results/stage3/summary.json'
-import { mainPage, type AskResult, type DataClass, type Doc, type Source } from './types'
+import { mainPage, type AskResult, type DataClass, type Doc, type Memory, type Source } from './types'
 import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, useNarrow, Working, type Refused, type Screen, type Step } from './ui'
 
 const POLL = 1000
 const why = (ex: unknown) => (ex instanceof Error ? ex.message : String(ex))
 const onHash = (fn: () => void) => { addEventListener('hashchange', fn); return () => removeEventListener('hashchange', fn) }
-const SCREENS = ['ask', 'library', 'results'] as const
-const TITLE = { ask: 'Ask', library: 'Library', results: 'Results' }
+const SCREENS = ['ask', 'library', 'memory', 'results'] as const
+const TITLE = { ask: 'Ask', library: 'Library', memory: 'Memory', results: 'Results' }
 const useScreen = () => useSyncExternalStore<Screen>(onHash, () => SCREENS.find((s) => location.hash === `#/${s}`) ?? 'ask')
 
 /** The papers, asked for again only while an import is queued or running. */
@@ -30,6 +31,13 @@ function useDocs() {
   useEffect(() => { load() }, [])
   useEffect(() => { if (!busy) return; const t = setTimeout(load, POLL); return () => clearTimeout(t) }, [busy, asked])
   return { docs, failure, load }
+}
+
+function useNotes() {
+  const [notes, setNotes] = useState<Memory[] | null>(null), [failure, setFailure] = useState<unknown>(null)
+  const load = async () => { try { setNotes(await listNotes()); setFailure(null) } catch (ex) { setFailure(ex) } }
+  useEffect(() => { load() }, [])
+  return { notes, failure, load }
 }
 
 type Turn = { question: string; state: 'waiting' | 'stopped' } | { question: string; state: 'done'; result: AskResult } | { question: string; state: 'failed'; reason: string }
@@ -57,9 +65,11 @@ function Waiting() {
   return <Working steps={[]} working elapsed={elapsed} />
 }
 const DID: Record<string, string> = { rewrite: 'Reworded the question', vector: 'Searched by meaning', words: 'Searched by words', fused: 'Joined both lists', reranked: 'Reread the closest' }
-const stepsOf = ({ trace, evidence }: AskResult): Step[] => [
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+const stepsOf = ({ trace, evidence, memories }: AskResult): Step[] => [
   ...trace.steps.map((s) => ({ text: DID[s.name] ?? s.name, found: s.name === 'rewrite' ? `${Math.max(0, s.queries.length - 1)} more wording${s.queries.length === 2 ? '' : 's'}` : `${s.found} passages` })),
-  { text: 'Read for the answer', found: evidence.length === 1 ? '1 passage' : `${evidence.length} passages` }]
+  ...(trace.notes ? [{ text: 'Searched your notes', found: count(trace.notes.found, 'note') }] : []),
+  { text: 'Read for the answer', found: [count(evidence.length, 'passage'), ...(memories.length ? [count(memories.length, 'note')] : [])].join(', ') }]
 
 type Opened = { doc_id: string; sources: Source[]; page: number; n: number | null }
 function Paper({ opened, title, onClose }: { opened: Opened; title: string; onClose: () => void }) {
@@ -71,7 +81,7 @@ function Paper({ opened, title, onClose }: { opened: Opened; title: string; onCl
 
 export function App() {
   const screen = useScreen(), narrow = useNarrow()
-  const { docs, failure, load } = useDocs(), { turn, past, start, stop } = useAsk()
+  const { docs, failure, load } = useDocs(), { turn, past, start, stop } = useAsk(), memory = useNotes()
   const [refused, setRefused] = useState<Refused[]>([]), [folded, setFolded] = useState(false), [paper, setPaper] = useState<Opened | null>(null)
   const opener = useRef<HTMLElement | null>(null), main = useRef<HTMLElement>(null)
   useEffect(() => { setPaper(null); document.title = `${TITLE[screen]} · Nina` }, [screen])
@@ -95,8 +105,10 @@ export function App() {
   const noDrop = (e: DragEvent) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }  // a missed drop must not leave the page
 
   const passages = { evidence, names, open: paper?.n ?? null, onOpen: openPassage }
-  const lead = !failure ? null : !(failure instanceof ApiError && failure.offline) ? <Problem title="The library could not be read" onRetry={load}>{why(failure)}</Problem> : <Problem title="Nina’s engine is not running" onRetry={load}>Start it with <code>uv run --no-sync python -m engine serve</code>, then try again.</Problem>
-  const missing = !docs || done.length ? undefined : docs.some((d) => d.state === 'queued' || d.state === 'running') ? 'You can ask as soon as the first paper is imported.' : 'Add a paper first, then ask about it.'
+  const reload = async () => { await Promise.all([load(), memory.load()]) }
+  const problem = (what: string, ex: unknown) => !ex ? null : !(ex instanceof ApiError && ex.offline) ? <Problem title={`${what} could not be read`} onRetry={reload}>{why(ex)}</Problem> : <Problem title="Nina’s engine is not running" onRetry={reload}>Start it with <code>uv run --no-sync python -m engine serve</code>, then try again.</Problem>
+  const lead = problem('The library', failure)
+  const missing = !docs || done.length || memory.notes?.length ? undefined : docs.some((d) => d.state === 'queued' || d.state === 'running') ? 'You can ask as soon as the first paper is imported.' : 'Add a paper or tell Nina something first, then ask about it.'
 
   return (
     <div className="app" onDragOver={noDrop} onDrop={noDrop}>
@@ -110,6 +122,13 @@ export function App() {
             <Queue docs={docs ?? []} refused={refused} onRetry={retry} onDismiss={(i) => setRefused((r) => r.filter((_, k) => k !== i))} />
             {done.length > 0 && <Library docs={done} open={paper?.doc_id ?? null} onOpen={(d) => show({ doc_id: d.doc_id, sources: [], page: 1, n: null })} />}
             {docs?.length === 0 && !failure && <p className="empty">No papers yet. Add one, and it appears here when Nina has read it.</p>}
+          </div> : screen === 'memory' ? <div className="column">
+            <h1>Memory</h1>
+            {problem('Your notes', memory.failure)}
+            <p className="empty">Nina remembers only what you write here, and never adds a note from a paper or a question. It stays on this computer.</p>
+            <Tell onCheck={checkNote} onSave={async (...note) => { await saveNote(...note); await memory.load() }} />
+            {memory.notes && memory.notes.length > 0 && <Timeline notes={memory.notes} onForget={async (id) => { await forgetNote(id); await memory.load() }} />}
+            {memory.notes?.length === 0 && !memory.failure && <p className="empty">No notes yet.</p>}
           </div> : screen === 'results' ? <div className="column">
             <h1>Results</h1>
             <Results data={measured as unknown as Summary} />
@@ -125,7 +144,8 @@ export function App() {
                 {turn.state === 'failed' && <Problem title="No answer came back" onRetry={() => onAsk(turn.question)}>{turn.reason}</Problem>}
                 {turn.state === 'done' && <>
                   <Working steps={stepsOf(turn.result)} working={false} elapsed={turn.result.trace.seconds} done={turn.result.answer.abstained ? 'Searched for' : 'Answered in'} />
-                  {turn.result.answer.abstained ? <Refusal {...passages} /> : <Answer text={turn.result.answer.text} cited={turn.result.cited} {...passages} />}
+                  {turn.result.answer.abstained ? <Refusal {...passages} notes={turn.result.memories.length > 0} /> : <Answer text={turn.result.answer.text} cited={turn.result.cited} {...passages} />}
+                  {turn.result.cited_memories.length > 0 && <NotesUsed notes={turn.result.cited_memories.map((n) => turn.result.memories[n - 1])} />}
                   <TraceView trace={turn.result.trace} names={names} read={evidence.map((e) => e.chunk.chunk_id)} cited={turn.result.cited.map((n) => evidence[n - 1].chunk.chunk_id)} />
                 </>}
               </>}

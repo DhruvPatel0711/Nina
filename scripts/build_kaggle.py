@@ -1,0 +1,60 @@
+"""Pack the memory evaluation for a private Kaggle dataset: python scripts/build_kaggle.py dev|test
+
+Only public benchmark text and the evaluation code go in, never papers, notes or keys. The package holds one split, so the test
+split is not on Kaggle before its run. The test package needs a clean commit and the saved dev result.
+"""
+import json
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT))
+
+from eval.memory import GOLD, INPUTS, RESULTS, SAMPLE, questions  # noqa: E402
+
+
+def git(*args: str) -> list[str]:
+    return subprocess.run(["git", *args], capture_output=True, check=True, text=True, encoding="utf-8", cwd=ROOT).stdout.splitlines()
+
+
+def code() -> list[str]:
+    names = git("ls-files", "--cached", "--others", "--exclude-standard", "engine", "eval", "pyproject.toml", "uv.lock")
+    return [n for n in names if not n.startswith(("eval/results/", "eval/trials/", "eval/kaggle/")) and (ROOT / n).exists()]
+
+
+def rows(path: Path, wanted: set[str]) -> str:
+    """The original lines of the histories that are asked about."""
+    with path.open(encoding="utf-8", newline="\n") as f:
+        return "".join(line for line in f if (r := json.loads(line)).get("source_id", r.get("sample_id")) in wanted)
+
+
+def main(split: str) -> Path:
+    if split not in SAMPLE:
+        sys.exit(__doc__)
+    changed = git("status", "--porcelain", "engine", "eval/*.py", "eval/gold")
+    if split == "test" and (changed or not (RESULTS / "model.json").exists()):
+        sys.exit("Commit the code and the dev result first. The test split is used once.")
+    out = ROOT / f"data/kaggle/nina-memory-{split}.zip"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("nina-package.json", json.dumps({"split": split, "commit": git("rev-parse", "--short", "HEAD")[0], "uncommitted_changes": bool(changed)}))
+        for name in code():
+            z.write(ROOT / name, name)
+        for name in ("lifecycle.json", "model.json"):
+            if (RESULTS / name).exists():
+                z.write(RESULTS / name, f"eval/results/stage4/{name}")
+        for bench in SAMPLE[split]:
+            part = "locomo" if bench == "locomo" else f"longmemeval/{bench}"
+            z.write(GOLD / f"{part}/{split}.jsonl", (GOLD / f"{part}/{split}.jsonl").relative_to(ROOT).as_posix())
+            source = INPUTS / f"{part}/agent_inputs/{split}.jsonl"
+            # Search runs over every history of the two small sets, and over the sample of the large one.
+            wanted = {i["history"] for i in questions(bench, split, sample=bench == "s").values()}
+            z.writestr(source.relative_to(ROOT).as_posix(), rows(source, wanted))
+    return out
+
+
+if __name__ == "__main__":
+    made = main(sys.argv[1] if len(sys.argv) > 1 else "")
+    print(made, f"{made.stat().st_size / 1e6:.1f} MB")

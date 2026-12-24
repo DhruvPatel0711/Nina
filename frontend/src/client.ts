@@ -1,5 +1,5 @@
 // The only code that talks to Nina's API. Vite passes /api on to port 8020 (vite.config.ts).
-import type { AskResult, DataClass, Doc } from './types'
+import type { AskResult, Change, DataClass, Doc, Memory, Suggestion } from './types'
 
 /** offline: the API could not be reached, so nothing was tried. Otherwise the API answered and `message` is its reason. */
 export class ApiError extends Error {
@@ -24,8 +24,14 @@ async function call(path: string, init?: RequestInit): Promise<Response> {
 
 export const fileUrl = (docId: string) => `/api/documents/${encodeURIComponent(docId)}/file`
 export const listDocs = (): Promise<Doc[]> => call('/documents').then((r) => r.json())
-export const ask = (question: string, signal: AbortSignal): Promise<AskResult> =>
-  call('/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question }), signal }).then((r) => r.json())
+const post = (path: string, body: object, signal?: AbortSignal) => call(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal }).then((r) => r.json())
+export const ask = (question: string, signal: AbortSignal): Promise<AskResult> => post('/ask', { question }, signal)
+
+export const listNotes = (): Promise<Memory[]> => call('/memories').then((r) => r.json())
+/** Saves nothing: it returns the notes this sentence might change. */
+export const checkNote = (text: string): Promise<Suggestion> => post('/memories/check', { text })
+export const saveNote = (text: string, action: Change, memory_id: string | null, valid_from: string | null): Promise<Memory> => post('/memories', { text, action, memory_id, valid_from })
+export const forgetNote = async (id: string) => { await call(`/memories/${encodeURIComponent(id)}`, { method: 'DELETE' }) }
 
 export async function addPaper(file: Blob, name: string, dataClass: DataClass) {
   const form = new FormData()

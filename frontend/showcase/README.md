@@ -1,12 +1,12 @@
 # Component showcase
 
-Nina's 18 components with their interactions, in five palettes, light and dark. Every paper and answer on the page is invented.
+Nina's 21 components with their interactions, in five palettes, light and dark. Every paper and answer on the page is invented.
 
 - **Look at it**: open `nina-showcase.html`. It is one file and needs nothing else.
-- **Reuse it**: copy `../src/ui.tsx`, `ui.css`, `look.ts` and `types.ts`. They need only React.
+- **Reuse it**: copy `../src/ui.tsx`, `ui.css`, `look.ts` and `types.ts`. For the memory page also `Memory.tsx`, `Hold.tsx` and their styles. They need only React.
 - **Change it**: run `npm run dev`, open `/showcase/index.html`, edit, then run `npm run showcase` to rebuild the single file.
 
-**Four small parts** (components 15 to 18): ideas from [React Bits](https://reactbits.dev) and the [Delete Button](https://21st.dev/@krish-bj/components/delete-button) by krish-bj on 21st.dev, written new with Nina's rules. The passages row and the progress line are in `src/ui.tsx` and the app uses them. `bits.tsx` and `bits.css` hold the other two, which wait for cloud answers and for deletion (stage 5). They need only React. The original components are not in this repository: React Bits forbids passing its components on by themselves, and 21st.dev gave no licence with the button.
+**Four small parts** (components 15 to 18): ideas from [React Bits](https://reactbits.dev) and the [Delete Button](https://21st.dev/@krish-bj/components/delete-button) by krish-bj on 21st.dev, written new with Nina's rules. The passages row and the progress line are in `src/ui.tsx` and the app uses them. Hold to remove is in `src/Hold.tsx` and forgets a note. `bits.tsx` and `bits.css` hold the question before sending, which waits for cloud answers. It needs only React. The original components are not in this repository: React Bits forbids passing its components on by themselves, and 21st.dev gave no licence with the button.
 
 **Moved into the app** (proposals 19 to 24): the navigation, adding papers, imports, library cards, Ask and Stop, and turning pages. They are components 6, 9, 8, 10, 7 and 4 now. To see an import run through its steps, press Run again under Adding papers.
 

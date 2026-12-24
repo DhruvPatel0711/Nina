@@ -48,11 +48,13 @@ def sham(new: dict[str, float], old: dict[str, float], paper: dict[str, str], tr
     return {"trials": trials, "wrongly_kept": wrong, "share": round(wrong / trials, 3), "expected": 0.025}
 
 
-def save(name: str, body: dict) -> Path:
+def save(name: str, body: dict, results: Path = RESULTS) -> Path:
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "engine", "eval/*.py"], capture_output=True, text=True, cwd=ROOT).stdout.strip())
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    path = RESULTS / f"{name}.json"
+    if (package := ROOT / "nina-package.json").exists():  # On Kaggle there is no repository.
+        commit, dirty = (json.loads(package.read_text(encoding="utf-8"))[k] for k in ("commit", "uncommitted_changes"))
+    results.mkdir(parents=True, exist_ok=True)
+    path = results / f"{name}.json"
     head = {"run": name, "date": date.today().isoformat(), "commit": commit, "uncommitted_changes": dirty, "seed": SEED}
     # One line for each top-level field and each question keeps the file short and its changes readable.
     lines = [f' {json.dumps(k)}: ' + ("{\n" + ",\n".join(f"  {json.dumps(q)}: {json.dumps(v)}" for q, v in body[k].items()) + "\n }"

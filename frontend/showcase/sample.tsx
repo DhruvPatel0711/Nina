@@ -1,7 +1,7 @@
 // Invented papers and answers. Nothing here comes from a real paper or a benchmark.
 import { useLayoutEffect } from 'react'
 import type { Summary } from '../src/Results'
-import type { Doc, Evidence, Source, Trace } from '../src/types'
+import type { Doc, Evidence, Source, Trace, Memory } from '../src/types'
 import type { OnDrawn } from '../src/ui'
 
 type Block = { page: number; top: number; left: number; width: number; size?: number; bold?: boolean; lines: string[] }
@@ -60,7 +60,7 @@ export const TRACE: Trace = {
   steps: [{ name: 'rewrite', seconds: 1.4, found: 0, queries: ['Do amber porch lights help garden moths?', 'effect of lamp colour on moth flower visits'] }, { name: 'vector', seconds: 0.06, found: 50, queries: [] },
     { name: 'words', seconds: 0.03, found: 21, queries: [] }, { name: 'fused', seconds: 0.001, found: 58, queries: [] }, { name: 'reranked', seconds: 0.9, found: 30, queries: [] }],
   passages: [seen(EVIDENCE[0], 2, null, 4, 1, 2, 1), seen(EVIDENCE[1], 2, null, 2, 3, 1, 2), seen(EVIDENCE[2], 3, null, 9, 5, 6, 3), seen(EVIDENCE[3], 1, null, 1, null, 4, 4), seen(EVIDENCE[4], 1, null, 5, 2, 3, 12)],
-  calls: [{ task: 'rewrite', model: 'sample-model', seconds: 1.4, tokens_in: 96, tokens_out: 31, cached: false }, { task: 'embed', model: 'sample-embedder', seconds: 0.05, tokens_in: 14, tokens_out: 0, cached: false },
+  notes: null, calls: [{ task: 'rewrite', model: 'sample-model', seconds: 1.4, tokens_in: 96, tokens_out: 31, cached: false }, { task: 'embed', model: 'sample-embedder', seconds: 0.05, tokens_in: 14, tokens_out: 0, cached: false },
     { task: 'rerank', model: 'sample-reranker', seconds: 0.9, tokens_in: 9120, tokens_out: 0, cached: false }, { task: 'answer', model: 'sample-model', seconds: 5.8, tokens_in: 2310, tokens_out: 84, cached: false }],
   seconds: 8.3,
 }
@@ -76,3 +76,12 @@ export const MEASURED: Summary = {
   test: { questions: 60, papers: 8, passed: true, search: [{ run: 'a', label: 'Search by meaning', 'section@5': range(0.7, 0.58, 0.81), seconds: 0.06 }, { run: 'b', label: 'Meaning and words together', 'section@5': range(0.78, 0.67, 0.88), seconds: 0.09 }],
     answers: { model: 'sample-model', summary: { answered_but_should_refuse: range(0.1, 0.02, 0.2), refused_but_should_answer: range(0.2, 0.08, 0.34), refused_with_gold_section_read: null, seconds_median: 5.8 } } },
 }
+
+const note = (memory_id: string, content: string, valid_from: string, valid_to: string | null = null, supersedes: string | null = null, sources = [content]): Memory =>
+  ({ memory_id, content, valid_from, valid_to, supersedes, learned_at: valid_from, sources: sources.map((snippet) => ({ snippet })) })
+export const NOTES: Memory[] = [
+  note('n3', 'I moved to the moth lab in Lisbon.', '2026-11-03T09:00:00Z', null, 'n2'),
+  note('n4', 'My field trip starts on 4 June.\nWe meet at the north gate.', '2026-10-12T09:00:00Z', null, null, ['My field trip starts on 4 June.', 'We meet at the north gate.']),
+  note('n2', 'I work in the light lab in Porto.', '2026-03-10T09:00:00Z', '2026-11-03T09:00:00Z', 'n1'),
+  note('n1', 'I am a student in Braga.', '2024-09-01T09:00:00Z', '2026-03-10T09:00:00Z'),
+]

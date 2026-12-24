@@ -51,8 +51,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .brand b { display: flex; align-items: center; gap: 9px; font: 600 1.375rem/1 var(--read); letter-spacing: -0.015em; }
 .logo { flex: none; width: 26px; height: 26px; }
 .sidebar:has([href='#/library'][aria-current]) { --place: 1; }
-.sidebar:has([href='#/results'][aria-current]) { --place: 2; }
-/* One field for the three screens. It slides to the one you choose. */
+.sidebar:has([href='#/memory'][aria-current]) { --place: 2; }
+.sidebar:has([href='#/results'][aria-current]) { --place: 3; }
+/* One field for the four screens. It slides to the one you choose. */
 .sidebar::before { content: ''; position: absolute; top: 60px; left: 10px; width: 184px; height: 40px; border-radius: var(--r); background: var(--tint); transform: translateY(calc(var(--place) * 42px)); transition: transform 320ms var(--move); }
 .sidebar a, .sidebar .theme { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 40px; padding: 0 10px; border-radius: var(--r); background: none; color: var(--quiet); font-weight: 500; text-decoration: none; }
 .sidebar a { position: relative; transition: color 200ms ease-out; }
@@ -336,7 +337,7 @@ kbd { padding: 0 5px; border-radius: 4px; background: var(--soft); font: 0.75rem
 @media (max-width: 40rem) {
   .sidebar { flex-direction: row; justify-content: space-around; width: auto; margin: 0; padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); border-radius: 0; }
   .sidebar .brand { display: none; }
-  .sidebar::before { top: 4px; left: 8px; width: calc((100% - 24px) / 5); height: 50px; transform: translateX(calc(var(--place) * (100% + 2px))); }
+  .sidebar::before { top: 4px; left: 8px; width: calc((100% - 26px) / 6); height: 50px; transform: translateX(calc(var(--place) * (100% + 2px))); }
   .sidebar a, .sidebar .theme, .sidebar .theme + .theme { position: relative; flex: 1; flex-direction: column; justify-content: center; gap: 0; min-height: 50px; margin: 0; padding: 0 4px; font-size: 0.8125rem; }
   .sidebar a small { position: absolute; top: 2px; left: calc(50% + 14px); font-size: 0.75rem; }
   .icon-button { width: 44px; min-height: 44px; }
