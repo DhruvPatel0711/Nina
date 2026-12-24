@@ -1,0 +1,35 @@
+import pytest
+
+from eval.answer_model import verdict
+
+ASKED = {f"{part}/oracle/{n}": {"group": str(n), "refuse": part == "refuse"} for part in ("sample", "fresh", "refuse") for n in range(40)}
+
+
+def rows(right: int, refused: int = 40) -> dict:
+    """The first `right` questions of each part answered right, and the first `refused` refused that should be."""
+    return {k: {"right": (n := int(k.split("/")[2])) < (refused if i["refuse"] else right), "abstained": n < refused if i["refuse"] else n >= right} for k, i in ASKED.items()}
+
+
+def papers(wrongly_refused: int, wrongly_answered: int) -> dict:
+    return {f"a{n}": {"kind": "answerable", "abstained": n < wrongly_refused} for n in range(50)} | {f"w{n}": {"kind": "withheld", "abstained": n >= wrongly_answered} for n in range(50)}
+
+
+BEFORE = papers(13, 1)
+
+
+@pytest.mark.parametrize("new, paper, from_a_note, failed", [
+    (rows(30), papers(6, 3), 2, None),
+    (rows(10), papers(6, 1), 0, "more right on the sample, whole interval above zero"),  # The control: no change is no gain.
+    (rows(30, refused=37), papers(6, 1), 0, "still refuses questions about notes it should refuse"),
+    (rows(30), papers(6, 4), 0, "still refuses questions about papers it should refuse"),
+    (rows(30), papers(14, 1), 0, "does not refuse more questions about papers"),
+    (rows(30), papers(6, 1), 3, "does not answer questions about papers from other notes")])
+def test_a_model_is_kept_only_if_it_answers_more_and_still_refuses(new, paper, from_a_note, failed):
+    got = verdict(ASKED, rows(10), new, {"old": BEFORE, "new": paper}, from_a_note)
+    assert got["keep"] is (failed is None)
+    assert failed is None or not got["checks"][failed]
+
+
+def test_an_error_is_never_a_pass():
+    broken = rows(30) | {"sample/oracle/0": {"error": "no answer", "right": False}}
+    assert not verdict(ASKED, rows(10), broken, {"old": BEFORE, "new": papers(6, 1)}, 0)["keep"]

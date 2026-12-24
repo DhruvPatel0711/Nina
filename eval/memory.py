@@ -253,6 +253,24 @@ def search(bench: str, split: str, k: tuple[int, ...] = (5, 10, 20)) -> dict:
     return {"bench": bench, "split": split, "summary": out, "gain_of_both": {f"{m} over {w}": gain(pick("both", m), pick(w, m), group) for w in ("words", "meaning") for m in ("all@5", "all@10")}, "scores": scores}
 
 
+def reply(models: ModelClient, context: ContextBundle, i: dict) -> tuple[dict, str | None]:
+    """The score of one answer, and its text. No text: the call failed, or the model never finished."""
+    models.calls.clear()
+    try:
+        got, _ = rag.answer(models, context, i["today"])
+    except ModelError as ex:
+        if "stopped by: length" not in str(ex):
+            return {"kind": i["kind"], "error": str(ex)[:80], "right": False}, None
+        got = None  # The model never finished its reply. That is its own wrong answer, not a broken run.
+    call = models.calls[-1]
+    if call.tokens_in > models.window - 1000:
+        raise SystemExit(f"{i['question'][:60]}: the history does not fit the window")
+    row = {"kind": i["kind"], "refuse": i["refuse"], "abstained": bool(got and got.abstained), "right": False, "seconds": round(call.seconds, 2), "tokens_in": call.tokens_in}
+    if not got:
+        return row | {"cut_off": True}, None
+    return row | {"right": got.abstained if i["refuse"] else not got.abstained and right(i["gold"], got.text)}, got.text
+
+
 def answers(bench: str, split: str, arm: str, limit: int | None = None) -> tuple[dict, dict]:
     """Scores for each question, and the texts, which must stay out of git."""
     models = Models(cache=WORK / "calls.db")
@@ -272,24 +290,10 @@ def answers(bench: str, split: str, arm: str, limit: int | None = None) -> tuple
         models.window = WINDOW
     scores, texts = {}, {}
     for n, (q, i) in enumerate(asked.items()):
-        models.calls.clear()
-        try:
-            got, _ = rag.answer(models, context[q], i["today"])
-        except ModelError as ex:
-            if "stopped by: length" not in str(ex):
-                scores[q] = {"kind": i["kind"], "error": str(ex)[:80], "right": False}
-                continue
-            got = None  # The model never finished its reply. That is its own wrong answer, not a broken run.
-        call = models.calls[-1]
-        if call.tokens_in > models.window - 1000:
-            raise SystemExit(f"{q}: the history does not fit the window")
-        if not got:
-            scores[q] = {"kind": i["kind"], "refuse": i["refuse"], "abstained": False, "right": False, "cut_off": True, "seconds": round(call.seconds, 2), "tokens_in": call.tokens_in}
-            continue
-        scores[q] = {"kind": i["kind"], "refuse": i["refuse"], "abstained": got.abstained, "right": got.abstained if i["refuse"] else not got.abstained and right(i["gold"], got.text),
-                     "seconds": round(call.seconds, 2), "tokens_in": call.tokens_in}
-        texts[q] = {"kind": i["kind"], "question": i["question"], "gold": i["gold"], "answer": got.text, "right": scores[q]["right"]}
-        print(bench, arm, n + 1, scores[q]["right"], scores[q]["seconds"], scores[q]["tokens_in"], flush=True)
+        scores[q], text = reply(models, context[q], i)
+        if text is not None:
+            texts[q] = {"kind": i["kind"], "question": i["question"], "gold": i["gold"], "answer": text, "right": scores[q]["right"]}
+            print(bench, arm, n + 1, scores[q]["right"], scores[q]["seconds"], scores[q]["tokens_in"], flush=True)
     store.close()
     file = WORK / "answers" / f"memory-{bench}-{split}-{arm}.json"
     file.parent.mkdir(parents=True, exist_ok=True)
