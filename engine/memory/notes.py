@@ -5,6 +5,7 @@ and nothing is saved until the user agrees.
 """
 import re
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 from typing import Literal
 
@@ -16,6 +17,7 @@ from engine.core.ranks import fuse
 from engine.core.store import Store
 
 Action = Literal["create", "update", "supersede", "delete"]
+Scorer = Callable[[str, list[str], DataClass], list[float]]
 MAX_CHARS = 2000  # The embedding model takes 2,048 tokens.
 POOL = 50  # Candidates taken from each list, as in the search over passages.
 NEAR = 5  # Notes shown beside a new one, to the user and to the model.
@@ -92,8 +94,11 @@ def write(store: Store, models: ModelClient, text: str, access: Access, source: 
 
 
 def search(store: Store, models: ModelClient, query: str, user_id: str, data_class: DataClass, k: int = NEAR,
-           open_only: bool = False, vector: bool = True, words: bool = True) -> list[Memory]:
-    """The notes closest to the query, by meaning and by words. Closed notes too, because a question may be about the past."""
+           open_only: bool = False, vector: bool = True, words: bool = True, scorer: Scorer | None = None) -> list[Memory]:
+    """The notes closest to the query, by meaning and by words. Closed notes too, because a question may be about the past.
+
+    scorer: models.rerank or models.match, to put the first notes in a new order. Off in the app.
+    """
     lists = []
     if vector:
         [v] = models.embed([query], "search_query", data_class)
@@ -101,7 +106,11 @@ def search(store: Store, models: ModelClient, query: str, user_id: str, data_cla
     if words:
         lists.append(store.matching_memories(query, models.embed_model, user_id, POOL, open_only))
     found = {m.memory_id: m for hits in lists for m in hits}
-    return [found[i] for i in list(fuse([[m.memory_id for m in hits] for hits in lists]))[:k]]
+    best = [found[i] for i in fuse([[m.memory_id for m in hits] for hits in lists])]
+    if scorer and best:
+        scores = scorer(query, [m.content for m in best[:POOL]], data_class)
+        best = [m for _, m in sorted(zip(scores, best[:POOL], strict=True), key=lambda x: -x[0])]
+    return best[:k]
 
 
 def propose(models: ModelClient, text: str, near: list[Memory], now: datetime, data_class: DataClass) -> tuple[Action, str | None]:

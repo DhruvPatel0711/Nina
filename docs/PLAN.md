@@ -1,6 +1,6 @@
 # Build plan
 
-Status: approved 2026-12-23. Phase 0 and stages 1 to 5 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4's gate passed. Stage 5 is built, and its gate failed one of 13 checks (decision 62). Stage 5b is next.
+Status: approved 2026-12-23. Phase 0 and stages 1 to 5 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4's gate passed. Stage 5 is built, and its gate failed one of 13 checks (decision 62). Stage 5b is being built: its first two methods are ready to be measured (decision 65).
 
 ## The app
 

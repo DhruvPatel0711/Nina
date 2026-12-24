@@ -57,9 +57,10 @@ def test_fusion_prefers_what_both_lists_found(nina):
 def test_steps_are_recorded_in_order_and_the_reranker_has_the_last_word(nina, monkeypatch):
     add(nina, PAPER)
     monkeypatch.setattr(nina.models, "rerank", lambda q, texts, dc: [float("Rocks" in t) for t in texts], raising=False)
+    monkeypatch.setattr(nina.models, "match", lambda q, texts, dc: [float("Birds" in t) for t in texts])
     nina.models.reply = {"queries": ["heron diet", " ", "bird food", "one too many"]}
-    steps = run(nina, "What does the heron eat?", words=True, rewrite=True, rerank=True)
-    assert [s.name for s in steps] == ["rewrite", "vector", "words", "vector", "words", "vector", "words", "fused", "reranked"][:len(steps)]
+    steps = run(nina, "What does the heron eat?", words=True, rewrite=True, match=True, rerank=True)
+    assert [s.name for s in steps] == ["rewrite", "vector", "words", "vector", "words", "vector", "words", "fused", "matched", "reranked"]
     assert steps[0].queries == ["What does the heron eat?", "heron diet", "bird food"]
     assert steps[-1].hits[0].chunk.text.startswith("Rocks") and steps[-2].hits[0].chunk.text.startswith("Birds")
 

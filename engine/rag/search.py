@@ -16,9 +16,10 @@ class Plan(Record):
     vector: bool = True
     words: bool = False
     rewrite: bool = False
+    match: bool = False
     rerank: bool = False
     pool: int = 50  # Candidates taken from each list.
-    rerank_pool: int = 30
+    rerank_pool: int = 30  # Passages that match and rerank put in a new order.
 
 
 class Step(Record):
@@ -65,10 +66,11 @@ def search(store: Store, models: ModelClient, query: str, user_id: str, data_cla
         if plan.words:
             lists.append(step("words", lambda: store.matching(q, models.embed_model, user_id, plan.pool), **extra))
     hits = step("fused", lambda: fuse(lists)) if len(lists) > 1 else lists[0]
-    if plan.rerank and hits:
-        def rerank():
-            top = hits[:plan.rerank_pool]
-            scores = models.rerank(query, [e.chunk.text for e in top], data_class)
-            return sorted((e.model_copy(update={"score": s, "retriever": "reranked"}) for e, s in zip(top, scores)), key=lambda e: -e.score)
-        step("reranked", rerank)
+    for on, name, scorer in ((plan.match, "matched", models.match), (plan.rerank, "reranked", models.rerank)):
+        if on and hits:
+            def again():
+                top = hits[:plan.rerank_pool]
+                scores = scorer(query, [e.chunk.text for e in top], data_class)  # noqa: B023
+                return sorted((e.model_copy(update={"score": s, "retriever": name}) for e, s in zip(top, scores, strict=True)), key=lambda e: -e.score)  # noqa: B023
+            hits = step(name, again)
     return steps

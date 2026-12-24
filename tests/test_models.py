@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 
@@ -77,3 +79,25 @@ def test_cloud_needs_a_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(ModelError, match="GEMINI_API_KEY"):
         CloudModels("gemini", "m")
+
+
+def test_the_reranker_scores_are_the_share_of_yes():
+    sent, tops = [], [[("yes", -0.1), ("no", -2.3)], [("no", -0.01), (" no", -9.0)], [("Yes", -0.1)]]
+
+    def handler(request):
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json={"response": "", "prompt_eval_count": 90, "logprobs": [{"top_logprobs": [{"token": t, "logprob": p} for t, p in tops[len(sent) - 1]]}]})
+    m = client(handler)
+    first, second = m.rerank("What {is} this?", ["A <text>.", "Other"], DataClass.PRIVATE)
+    assert first == pytest.approx(0.9, abs=0.001) and second < 0.001  # "yes" is not listed, so it is as unlikely as the last one that is.
+    assert "<Query>: What {is} this?\n\n<Document>: A <text>.<|im_end|>" in sent[0]["prompt"] and sent[0]["raw"]
+    with pytest.raises(ModelError):  # Neither "yes" nor "no": the model is not the reranker.
+        m.rerank("q", ["a"], DataClass.PRIVATE)
+
+
+def test_word_matching_adds_up_the_closest_word_of_each_word(monkeypatch):
+    np = pytest.importorskip("numpy")
+    m = ModelClient()
+    vectors = {"q": [[1, 0], [0, 1]], "both": [[0, 1], [1, 0], [0, 1]], "half": [[1, 0]]}
+    monkeypatch.setattr(m, "word_vectors", lambda texts, query, dc: [np.array(vectors[t], dtype=float) for t in texts])
+    assert m.match("q", ["half", "both"], DataClass.PRIVATE) == [1.0, 2.0]

@@ -8,6 +8,7 @@ const STEP: Record<string, [string, string]> = {
   vector: ['Meaning', 'passages closest in meaning'],
   words: ['Words', 'passages that share the rarest words'],
   fused: ['Joined', 'both lists put together by place'],
+  matched: ['Word by word', 'each word of the question with its closest word in the passage'],
   reranked: ['Reread', 'a small model read each passage with the question'],
 }
 const TASK: Record<string, string> = { embed: 'Question to vector', rewrite: 'Rewording', rerank: 'Reranking', answer: 'Writing the answer', check: 'Checking the answer' }
@@ -39,7 +40,7 @@ export function TraceView({ trace, names, read, cited }: { trace: Trace; names: 
               <tr key={p.chunk_id} data-read={read.includes(p.chunk_id) || undefined}>
                 <th scope="row"><span>{names(p.doc_id)}</span><small>p. {p.page}{cited.includes(p.chunk_id) ? ' · used in the answer' : read.includes(p.chunk_id) ? ' · read' : ' · not read'}</small><q>{p.text}</q></th>
                 {columns.map((s) => <td key={s.i}>{p.places[s.i] ?? <span title="Not found by this step"><span aria-hidden="true">–</span><span className="sr-only">not found</span></span>}
-                  {(s.name === 'reranked' || (s.name === 'fused' && columns[0].name === 'fused')) && <Move from={p.places[s.i - 1]} to={p.places[s.i]} />}</td>)}
+                  {(s.name === 'reranked' || s.name === 'matched' || (s.name === 'fused' && columns[0].name === 'fused')) && <Move from={p.places[s.i - 1]} to={p.places[s.i]} />}</td>)}
               </tr>
             ))}</tbody>
           </table>

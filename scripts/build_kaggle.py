@@ -1,4 +1,7 @@
-"""Pack the memory evaluation for a private Kaggle dataset: python scripts/build_kaggle.py dev|test [results.zip of a stopped run]
+"""Pack an evaluation for a private Kaggle dataset or for Colab.
+
+python scripts/build_kaggle.py dev|test [results.zip of a stopped run]   the memory evaluation of stage 4
+python scripts/build_kaggle.py look                                      the second look at passages and notes, stage 5b
 
 Only public benchmark text and the evaluation code go in, never papers, notes or keys. The package holds one split, so the test
 split is not on Kaggle before its run. The test package needs a clean commit and the saved dev result.
@@ -31,7 +34,23 @@ def rows(path: Path, wanted: set[str]) -> str:
         return "".join(line for line in f if (r := json.loads(line)).get("source_id", r.get("sample_id")) in wanted)
 
 
+def look() -> Path:
+    """The code, the questions and what the search found for them. The gold answers stay here."""
+    from eval.second_look import pack
+    out = ROOT / "data/kaggle/nina-look.zip"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("nina-package.json", json.dumps({"look": True, "commit": git("rev-parse", "--short", "HEAD")[0], "uncommitted_changes": bool(git("status", "--porcelain", "engine", "eval/*.py"))}))
+        for name in code():
+            if not name.startswith("eval/gold/"):
+                z.write(ROOT / name, name)
+        z.writestr("data/eval/look/package.json", pack())
+    return out
+
+
 def main(split: str, stopped: Path | None = None) -> Path:
+    if split == "look":
+        return look()
     if split not in SAMPLE:
         sys.exit(__doc__)
     changed = git("status", "--porcelain", "engine", "eval/*.py", "eval/gold")

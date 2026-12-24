@@ -4,7 +4,7 @@ import sys
 
 from engine.core.models import ModelClient
 from eval.answers import summary
-from eval.ladder import RUNGS, compare, score
+from eval.ladder import compare, score
 from eval.corpus import questions
 from eval.runs import RESULTS, load, sham
 
@@ -38,7 +38,7 @@ def main() -> int:
         if not (RESULTS / f"{name}.json").exists():
             continue
         run = load(name)
-        rows.append({"run": name, "label": label, "embed_model": RUNGS[name][0], "against": base,
+        rows.append({"run": name, "label": label, "embed_model": run["embed_model"], "against": base,
                      "decision": DECISIONS.get(name, ("open", ""))[0], "why": DECISIONS.get(name, ("open", ""))[1],
                      **{m: run["summary"][m] for m in ("section@5", "paper@5", "section_mrr")}, "seconds": run["seconds"]["median"],
                      "gain": compare(name, base) if base else None})

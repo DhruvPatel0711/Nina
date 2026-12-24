@@ -1,6 +1,7 @@
 """The one client for every model call. Nothing else may contact a model, so the privacy rule cannot be skipped."""
 import hashlib
 import json
+import math
 import os
 import sqlite3
 import struct
@@ -20,7 +21,23 @@ PREFIXES = {
     "embeddinggemma": ("title: none | text: ", "task: search result | query: "),
     "qwen3-embedding:0.6b": ("", "Instruct: Given a question, retrieve passages that answer the question\nQuery: "),
 }
-RERANKER = Path(__file__).parents[2] / "data/models/ms-marco-MiniLM-L6-v2"
+RERANKER = "hf.co/mradermacher/Yuanbao-Reranker-0.6B-GGUF:Q8_0"  # Switched off. Runs in Ollama.
+# The exact words the reranker was trained with, from its card. It answers "yes" or "no".
+RERANK = """<|im_start|>system
+Judge whether the Document meets the requirements based on the Query and the Instruct provided. Note that the answer can only be "yes" or "no".<|im_end|>
+<|im_start|>user
+<Instruct>: Given a web search query, retrieve relevant passages that answer the query
+
+<Query>: {query}
+
+<Document>: {text}<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+"""
+MATCHER = Path(__file__).parents[2] / "data/models/LateOn"  # Switched off. model_int8.onnx, tokenizer.json and onnx_config.json.
 
 
 class ModelError(RuntimeError):
@@ -82,7 +99,7 @@ class ModelClient:
         self.cache = Cache(cache) if cache else None
         self.calls: list[Call] = []
         self._digests: dict[str, str] = {}
-        self._reranker = None
+        self._matcher = None
 
     def _digest(self, model: str) -> str:
         """The exact weights behind a name. A model pulled again under the same name must not reuse old replies."""
@@ -146,29 +163,51 @@ class ModelClient:
             raise ModelError(f"the model's reply was not valid JSON (stopped by: {r.get('done_reason')})") from ex
 
     def rerank(self, query: str, texts: list[str], data_class: DataClass) -> list[float]:
-        """How well each text answers the query, read together by a small cross-encoder on the CPU."""
+        """How well each text answers the query, from 0 to 1: the share of "yes" in the model's next word."""
+        out = []
+        for text in texts:
+            r = self._post("/api/generate", data_class, {
+                "model": RERANKER, "raw": True, "stream": False, "truncate": False, "prompt": RERANK.format(query=query, text=text),
+                "logprobs": True, "top_logprobs": 20, "options": {"temperature": 0, "num_predict": 1, "num_ctx": 4096}}, "rerank")
+            if not r.get("logprobs"):
+                raise ModelError("the reranker returned no probabilities")
+            found = {t["token"]: t["logprob"] for t in r["logprobs"][0]["top_logprobs"]}
+            if not found.keys() & {"yes", "no"}:
+                raise ModelError("the reranker answered neither yes nor no")
+            yes, no = (found.get(w, min(found.values())) for w in ("yes", "no"))  # One left out is less likely than any listed.
+            out.append(1 / (1 + math.exp(no - yes)))
+        return out
+
+    def word_vectors(self, texts: list[str], query: bool, data_class: DataClass) -> list:
+        """One vector for each word piece of a text, from a small model on the CPU. Punctuation in a passage is left out."""
         check_provider("in_process", data_class)
-        key = Cache.key("in_process", RERANKER.name, query, texts) if self.cache and data_class != DataClass.PRIVATE else None
-        if key and (found := self.cache.get(key)):
-            self._log("rerank", RERANKER.name, *found, cached=True)
-            return found[0]["scores"]
-        import torch
-        if self._reranker is None:
-            from transformers import AutoModelForSequenceClassification, AutoTokenizer
-            if not RERANKER.exists():
-                raise ModelError(f"the reranker is not in {RERANKER.name}")
-            self._reranker = (AutoTokenizer.from_pretrained(RERANKER, local_files_only=True),
-                              AutoModelForSequenceClassification.from_pretrained(RERANKER, local_files_only=True).eval())
-        tokenizer, model = self._reranker
+        import numpy as np
+        if self._matcher is None:
+            import onnxruntime
+            from tokenizers import Tokenizer
+            if not (MATCHER / "model_int8.onnx").exists():
+                raise ModelError(f"the word matching model is not in {MATCHER.name}")
+            self._matcher = (Tokenizer.from_file(str(MATCHER / "tokenizer.json")), json.loads((MATCHER / "onnx_config.json").read_text(encoding="utf-8")),
+                             onnxruntime.InferenceSession(str(MATCHER / "model_int8.onnx"), providers=["CPUExecutionProvider"]))
+            self._matcher[0].no_padding()
+            self._matcher[0].no_truncation()  # Its own limit of 300 word pieces would cut our passages.
+        tokenizer, config, session = self._matcher
+        skip = set() if query else {tokenizer.token_to_id(w) for w in config["skiplist_words"]}
+        mark = config["query_prefix_id" if query else "document_prefix_id"]
+        ids = [[e[0], mark, *e[1:]] for e in (t.ids for t in tokenizer.encode_batch(texts))]
+        wide = max(map(len, ids))
+        batch = np.array([i + [config["pad_token_id"]] * (wide - len(i)) for i in ids], dtype=np.int64)
+        mask = np.array([[1] * len(i) + [0] * (wide - len(i)) for i in ids], dtype=np.int64)
         start = time.perf_counter()
-        with torch.inference_mode():
-            batch = tokenizer([query] * len(texts), texts, truncation="only_second", max_length=512, padding=True, return_tensors="pt")
-            scores = model(**batch).logits[:, 0].tolist()
-        reply, seconds = {"scores": scores, "prompt_eval_count": int(batch["attention_mask"].sum())}, time.perf_counter() - start
-        if key:
-            self.cache.put(key, reply, seconds)
-        self._log("rerank", RERANKER.name, reply, seconds)
-        return scores
+        out = session.run(None, {"input_ids": batch, "attention_mask": mask})[0]
+        self._log("match", MATCHER.name, {"prompt_eval_count": int(mask.sum())}, time.perf_counter() - start)
+        out = out / np.maximum(np.linalg.norm(out, axis=2, keepdims=True), 1e-9)
+        return [v[[n for n, i in enumerate(row) if i not in skip]] for v, row in zip(out, ids)]
+
+    def match(self, query: str, texts: list[str], data_class: DataClass) -> list[float]:
+        """Late interaction, as in ColBERT: each word of the query takes its closest word in the text, and these are added up."""
+        [asked], passages = self.word_vectors([query], True, data_class), self.word_vectors(texts, False, data_class)
+        return [float((asked @ p.T).max(axis=1).sum()) for p in passages]
 
 
 # provider: (address, name of the key in the environment). Both speak OpenAI's chat format.

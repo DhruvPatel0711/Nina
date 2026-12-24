@@ -29,7 +29,6 @@ RUNGS = {
     "hybrid-gemma": (GEMMA, False, Plan(words=True)),
     # embeddinggemma won, so what follows is added to that.
     "gemma-rewrite": (GEMMA, False, Plan(words=True, rewrite=True)),
-    "gemma-rerank": (GEMMA, False, Plan(words=True, rerank=True)),
 }
 MEASURES = ("section@5", "paper@5", "section_mrr")
 

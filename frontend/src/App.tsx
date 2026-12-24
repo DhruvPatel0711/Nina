@@ -67,7 +67,7 @@ function Waiting() {
   useEffect(() => { const from = performance.now(), t = setInterval(() => setElapsed((performance.now() - from) / 1000), 100); return () => clearInterval(t) }, [])
   return <Working steps={[]} working elapsed={elapsed} />
 }
-const DID: Record<string, string> = { rewrite: 'Reworded the question', vector: 'Searched by meaning', words: 'Searched by words', fused: 'Joined both lists', reranked: 'Reread the closest' }
+const DID: Record<string, string> = { rewrite: 'Reworded the question', vector: 'Searched by meaning', words: 'Searched by words', fused: 'Joined both lists', matched: 'Compared word by word', reranked: 'Reread the closest' }
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 const stepsOf = ({ trace, evidence, memories }: AskResult): Step[] => [
   ...trace.steps.map((s) => ({ text: DID[s.name] ?? s.name, found: s.name === 'rewrite' ? `${Math.max(0, s.queries.length - 1)} more wording${s.queries.length === 2 ? '' : 's'}` : `${s.found} passages` })),

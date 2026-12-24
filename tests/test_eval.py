@@ -88,14 +88,6 @@ def test_a_limit_without_a_stated_time_waits_a_minute_and_a_long_one_stops(monke
         answers._patient(None, None)
 
 
-def test_reranker_scores_are_saved_so_a_stopped_run_goes_on(tmp_path):
-    from engine.core.models import RERANKER, Cache
-    m = ModelClient(cache=tmp_path / "calls.db")
-    m.cache.put(Cache.key("in_process", RERANKER.name, "q", ["a", "b"]), {"scores": [0.1, 0.9], "prompt_eval_count": 12}, 2.5)
-    assert m.rerank("q", ["a", "b"], DataClass.PUBLIC) == [0.1, 0.9]
-    assert m.calls[0].cached and m.calls[0].seconds == 2.5 and m.calls[0].tokens_in == 12
-
-
 def test_marking_form_draws_formulas_and_tables_and_loses_no_text():
     from eval.marking import readable
     page = readable("Energy <b>\nsystem | fidelity\nA | 99 %\nEnd.")

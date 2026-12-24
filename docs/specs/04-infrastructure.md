@@ -42,6 +42,8 @@ The key is a hash of the provider, the model's own version, the address called a
 
 The memory benchmarks ran on Kaggle and Colab, because half of the answer model does not fit on this graphics card (decision 43). `scripts/build_kaggle.py` packs the committed code and one split of public data, `eval/kaggle/memory.ipynb` runs it on either site, and the halves are joined and judged here. The notebook stops if the model files are not the ones the app uses. The app itself never uses a cloud GPU.
 
+Stage 5b measures its methods there too, because long tests do not run on the user's computer (decision 65). `python scripts/build_kaggle.py look` packs the questions and what the search found, without the gold answers, and `eval/kaggle/look.ipynb` runs the reranker on Kaggle and the word matching on Colab. Only the scores come back.
+
 ## Recovery
 
 `backup FOLDER` writes a compacted copy of the database (`VACUUM INTO`, which reads one consistent state while Nina is in use), its checksum, and every PDF that the copy names. `restore FOLDER` checks the checksum and each PDF against its own hash, and fills only an empty storage folder. Both build the copy beside its place and rename it at the end, so a failure leaves nothing half done.
