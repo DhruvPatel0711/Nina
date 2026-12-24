@@ -69,6 +69,15 @@ def test_a_reply_cut_off_at_the_limit_is_a_wrong_answer_and_other_failures_are_e
     assert run["summary"]["right_when_it_should_answer"]["mean"] == (1.0 if errors else 0.5)
 
 
+def test_the_control_is_pooled_by_the_answers_given():
+    from eval.stage4_gate import pooled
+    said = lambda n: {"scores": {str(i): {"refuse": False, "abstained": False} for i in range(n)} | {"no": {"refuse": False, "abstained": True}}}  # noqa: E731
+    runs = {("a", "notes"): said(8), ("b", "notes"): said(32), ("b", "full"): said(1)}
+    assert pooled({"a-notes": 0.125, "b-notes": 0, "b-full": None}, runs) == 0.025
+    assert pooled({"a-notes": 0.5, "b-notes": 0.5}, runs) == 0.5
+    assert pooled({"b-full": None}, runs) == 1.0  # Nothing to compare is not a pass.
+
+
 def test_parts_made_with_different_code_are_not_joined(tmp_path, monkeypatch):
     from eval import stage4_gate as gate
     monkeypatch.setattr(gate, "RESULTS", tmp_path)
