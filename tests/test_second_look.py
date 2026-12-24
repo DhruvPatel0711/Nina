@@ -57,3 +57,21 @@ def test_a_scorer_reorders_the_notes_before_they_are_cut(tmp_path):
         nina.remember(text, "ana")
     found = notes.search(nina.store, nina.models, "What does the heron eat?", "ana", DataClass.PRIVATE, k=1, scorer=lambda q, texts, dc: [float("Rocks" in t) for t in texts])
     assert [m.content for m in found] == ["Rocks are old."]
+
+
+def test_a_stopped_run_goes_on_and_drops_a_line_that_was_cut_off(tmp_path, monkeypatch):
+    monkeypatch.setattr(look, "LOOK", tmp_path)
+    monkeypatch.setattr(look, "ready", lambda models, method: {})
+    monkeypatch.setattr(look.ModelClient, "_digest", lambda self, model: "one model")
+    asked = []
+    monkeypatch.setattr(look.ModelClient, "rerank", lambda self, q, texts, dc: asked.append(q) or [0.5] * len(texts))
+    (tmp_path / "package.json").write_text(json.dumps({"texts": ["a", "b"], "questions": {f"papers/{n}": {"question": str(n), "texts": [1, 0]} for n in range(3)}}), encoding="utf-8")
+    look.score("rerank")
+    out = tmp_path / "rerank.jsonl"
+    whole = out.read_text(encoding="utf-8")
+    out.write_text(whole[:-20], encoding="utf-8")  # Stopped while it wrote the last line.
+    look.score("rerank")
+    assert asked == ["0", "1", "2", "2"] and [json.loads(line).get("q") for line in out.read_text(encoding="utf-8").splitlines()] == [None, "papers/0", "papers/1", "papers/2"]
+    monkeypatch.setattr(look.ModelClient, "_digest", lambda self, model: "another")
+    with pytest.raises(SystemExit, match="another setup"):
+        look.score("rerank")

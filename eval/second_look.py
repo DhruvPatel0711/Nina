@@ -2,6 +2,7 @@
 
 python scripts/build_kaggle.py look       on this computer: questions and what the search found for them, without the gold answers
 python -m eval.second_look score METHOD   on a cloud GPU: METHOD is rerank (Kaggle) or match (Colab)
+python -m eval.second_look reference REV  on a cloud GPU: is LateOn set up as in PyLate, the library of its makers?
 python -m eval.second_look judge METHOD   on this computer, after unpacking the scores into data/eval/look
 
 The first search is the app's own. Its saved question vectors are used, so nothing here runs a model on this computer.
@@ -86,6 +87,20 @@ def pack() -> bytes:
     return body
 
 
+class Pace:
+    """How long the rest will take, told after a minute and then every minute. A line of it is also the sign to save."""
+    def __init__(self, what: str, unit: str, total: int):
+        self.what, self.unit, self.total, self.done, self.start = what, unit, total, 0, time.time()
+        self.told = self.start
+
+    def add(self, n: int) -> None:
+        self.done += n
+        if time.time() - self.told >= 60:
+            self.told = time.time()
+            speed = self.done / (self.told - self.start)
+            print(f"{self.what}: {self.done:,} of {self.total:,} {self.unit}, {speed:,.0f} a second, about {(self.total - self.done) / speed / 60:.0f} more minutes", flush=True)
+
+
 class Known(ModelClient):
     """Word vectors of the texts are made once, as an index would keep them."""
     def __init__(self):
@@ -97,15 +112,12 @@ class Known(ModelClient):
             return [self.known[t].astype("float32") for t in texts]
         return super().word_vectors(texts, query, data_class)
 
-    def learn(self, texts: list[str]) -> None:
-        texts, start, done, total = sorted(texts, key=len), time.time(), 0, sum(map(len, texts))
+    def learn(self, texts: set[str], pace: Pace) -> None:
+        texts = sorted(texts - self.known.keys(), key=len)  # Texts of one length together, so little is filled up.
         for n in range(0, len(texts), 16):
             batch = texts[n:n + 16]
             self.known |= zip(batch, (v.astype("float16") for v in super().word_vectors(batch, False, PUBLIC)))
-            done += sum(map(len, batch))
-            if n % 1600 == 0:
-                spent = time.time() - start
-                print(f"word vectors: {n + len(batch)} of {len(texts)} texts, about {spent * (total - done) / done / 60:.0f} more minutes", flush=True)
+            pace.add(sum(map(len, batch)))
 
 
 def ready(models: ModelClient, method: str) -> dict:
@@ -122,28 +134,66 @@ def ready(models: ModelClient, method: str) -> dict:
 
 
 def score(method: str) -> None:
-    """One line for each question, so a run that stops can go on."""
+    """One line for each question, so a run that stops can go on. Papers first: they decide most."""
     body = (LOOK / "package.json").read_bytes()
     sent, out = json.loads(body), LOOK / f"{method}.jsonl"
     models = Known() if method == "match" else ModelClient()
     head = {"package": hashlib.sha256(body).hexdigest(), "method": method, "model": models._digest(RERANKER)[:12] if method == "rerank" else MATCHER.name, **ready(models, method)}
     print("ready:", head, flush=True)
-    done = {json.loads(line)["q"] for line in out.read_text(encoding="utf-8").splitlines()[1:]} if out.exists() else set()
-    if not out.exists():
-        out.write_text(json.dumps(head) + "\n", encoding="utf-8")
-    left = {q: i for q, i in sent["questions"].items() if q not in done}
+    before = out.read_text(encoding="utf-8") if out.exists() else ""
+    lines = [json.loads(line) for line in before[:before.rfind("\n") + 1].splitlines()] or [head]  # A line cut off by a stop is dropped.
+    if any(lines[0][k] != head[k] for k in ("package", "method", "model")):  # Not the examples: another graphics card may round otherwise.
+        raise SystemExit(f"the earlier scores were made with another setup: {lines[0]}")
+    out.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+    done = {line["q"] for line in lines[1:]}
+    left = {q: [sent["texts"][n] for n in i["texts"]] for q, i in sent["questions"].items() if q not in done}
+    print(f"{len(done)} questions done before, {len(left)} left", flush=True)
     if method == "match":
-        models.learn([sent["texts"][n] for n in sorted({n for i in left.values() for n in i["texts"]})])
-    start = time.time()
+        pace = Pace("word vectors", "characters", sum(map(len, {t for texts in left.values() for t in texts})))
+    else:
+        pace = Pace("rerank", "pairs", sum(map(len, left.values())))
     with out.open("a", encoding="utf-8") as f:
-        for n, (q, i) in enumerate(left.items(), 1):
-            models.calls.clear()
-            began = time.perf_counter()
-            scores = getattr(models, method)(i["question"], [sent["texts"][t] for t in i["texts"]], PUBLIC)
-            f.write(json.dumps({"q": q, "scores": [round(s, 6) for s in scores], "seconds": round(time.perf_counter() - began, 3), "tokens": sum(c.tokens_in for c in models.calls)}) + "\n")
-            f.flush()
-            if n % 50 == 0:
-                print(f"{method}: {n} of {len(left)} questions, about {(time.time() - start) / n * (len(left) - n) / 60:.0f} more minutes", flush=True)
+        for part in PARTS:
+            mine = {q: texts for q, texts in left.items() if q.startswith(f"{part}/")}
+            if method == "match":
+                models.learn({t for texts in mine.values() for t in texts}, pace)
+            for q, texts in mine.items():
+                models.calls.clear()
+                began = time.perf_counter()
+                scores = getattr(models, method)(sent["questions"][q]["question"], texts, PUBLIC)
+                f.write(json.dumps({"q": q, "scores": [round(s, 6) for s in scores], "seconds": round(time.perf_counter() - began, 3), "tokens": sum(c.tokens_in for c in models.calls)}) + "\n")
+                f.flush()
+                if method == "rerank":
+                    pace.add(len(texts))
+            print(f"*** {part} done: {len(mine)} questions", flush=True)
+
+
+def reference(revision: str) -> None:
+    """Our own reading of LateOn against PyLate, the library of its makers. The word pieces must be the same; the numbers may
+    differ a little, because we use the 8-bit file. Without this, a bad result could be a fault of ours."""
+    import numpy as np
+    from pylate import models as pylate
+    sent, ours = json.loads((LOOK / "package.json").read_bytes()), ModelClient()
+    theirs = pylate.ColBERT("lightonai/LateOn", revision=revision, query_length=512, document_length=2048, device="cpu")
+    asked = random.Random(SEED).sample(sorted(sent["questions"]), 5)
+    alike, pieces = [], 0
+    for q in asked:
+        question, texts = sent["questions"][q]["question"], [sent["texts"][n] for n in sent["questions"][q]["texts"][:20]]
+        for these, query in (([question], True), (texts, False)):
+            got = theirs.tokenize(these, is_query=query)
+            want = [[int(i) for i, on in zip(row, mask) if on] for row, mask in zip(got["input_ids"], got["attention_mask"])]
+            if want != ours.word_pieces(these, query):
+                raise SystemExit("our word pieces are not those of PyLate")
+            pieces += sum(map(len, want))
+        [a], passages = theirs.encode([question], is_query=True), theirs.encode(texts, is_query=False)
+        if [len(p) for p in passages] != [len(p) for p in ours.word_vectors(texts, False, PUBLIC)]:
+            raise SystemExit("we leave out other words than PyLate")
+        alike.append(float(np.corrcoef([(a @ p.T).max(axis=1).sum() for p in passages], ours.match(question, texts, PUBLIC))[0, 1]))
+    result = {"questions": len(asked), "same_word_pieces": pieces, "correlation_of_scores": [round(v, 4) for v in alike]}
+    (LOOK / "reference.json").write_text(json.dumps(result), encoding="utf-8")
+    print("against PyLate:", result, flush=True)
+    if min(alike) < 0.95:
+        raise SystemExit("our scores are not those of PyLate")
 
 
 def order(places: list, scores: list[float]) -> list:
@@ -186,16 +236,18 @@ def judge(method: str) -> dict:
     if any(p["control_scores_by_chance"]["mean"] >= 0 for p in parts.values()):
         raise SystemExit("the control passed: scores dealt out by chance must do worse")
     read = {p: r["gain"]["read"] for p, r in parts.items()}
+    against = LOOK / "reference.json"
     checks = {"papers": read["papers"]["keep"],
               "notes": any(read[p]["keep"] for p in ("oracle", "locomo")) and all(read[p]["mean"] >= 0 for p in ("oracle", "s", "locomo"))}
-    return {"split": "dev", **{k: v for k, v in head.items() if k != "package"}, "read": READ, "looked_at": {"papers": PASSAGES, "notes": NOTES}, "passed": checks,
+    return {"split": "dev", **{k: v for k, v in head.items() if k != "package"}, "against_pylate": json.loads(against.read_text(encoding="utf-8")) if method == "match" and against.exists() else None,
+            "read": READ, "looked_at": {"papers": PASSAGES, "notes": NOTES}, "passed": checks,
             "summary": {p: {k: v for k, v in r.items() if k != "scores"} for p, r in parts.items()},
             "scores": {f"{p}/{q}": s for p, r in parts.items() for q, s in r["scores"].items()}}
 
 
 def main(do: str, method: str) -> int:
-    if do == "score":
-        score(method)
+    if do in ("score", "reference"):
+        {"score": score, "reference": reference}[do](method)
         return 0
     result = judge(method)
     print(save(f"look-{method}", result, RESULTS), json.dumps({k: v for k, v in result.items() if k != "scores"}, indent=1))
@@ -203,4 +255,4 @@ def main(do: str, method: str) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(*sys.argv[1:]) if re.fullmatch(r"(score|judge) (rerank|match)", " ".join(sys.argv[1:])) else __doc__)
+    sys.exit(main(*sys.argv[1:]) if re.fullmatch(r"(score|judge) (rerank|match)|reference \w+", " ".join(sys.argv[1:])) else __doc__)

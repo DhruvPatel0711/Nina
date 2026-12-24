@@ -178,10 +178,8 @@ class ModelClient:
             out.append(1 / (1 + math.exp(no - yes)))
         return out
 
-    def word_vectors(self, texts: list[str], query: bool, data_class: DataClass) -> list:
-        """One vector for each word piece of a text, from a small model on the CPU. Punctuation in a passage is left out."""
-        check_provider("in_process", data_class)
-        import numpy as np
+    def word_pieces(self, texts: list[str], query: bool) -> list[list[int]]:
+        """The numbers of the word pieces, with the mark for a query or a passage after the first."""
         if self._matcher is None:
             import onnxruntime
             from tokenizers import Tokenizer
@@ -191,10 +189,17 @@ class ModelClient:
                              onnxruntime.InferenceSession(str(MATCHER / "model_int8.onnx"), providers=["CPUExecutionProvider"]))
             self._matcher[0].no_padding()
             self._matcher[0].no_truncation()  # Its own limit of 300 word pieces would cut our passages.
+        tokenizer, config, _ = self._matcher
+        mark = config["query_prefix_id" if query else "document_prefix_id"]
+        return [[e[0], mark, *e[1:]] for e in (t.ids for t in tokenizer.encode_batch([t.strip() for t in texts]))]
+
+    def word_vectors(self, texts: list[str], query: bool, data_class: DataClass) -> list:
+        """One vector for each word piece of a text, from a small model on the CPU. Punctuation in a passage is left out."""
+        check_provider("in_process", data_class)
+        import numpy as np
+        ids = self.word_pieces(texts, query)
         tokenizer, config, session = self._matcher
         skip = set() if query else {tokenizer.token_to_id(w) for w in config["skiplist_words"]}
-        mark = config["query_prefix_id" if query else "document_prefix_id"]
-        ids = [[e[0], mark, *e[1:]] for e in (t.ids for t in tokenizer.encode_batch(texts))]
         wide = max(map(len, ids))
         batch = np.array([i + [config["pad_token_id"]] * (wide - len(i)) for i in ids], dtype=np.int64)
         mask = np.array([[1] * len(i) + [0] * (wide - len(i)) for i in ids], dtype=np.int64)
