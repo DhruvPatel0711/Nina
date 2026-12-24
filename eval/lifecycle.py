@@ -1,13 +1,15 @@
-"""The scripted changed-fact and conflict cases, through the app's own service with real models: python -m eval.lifecycle
+"""The scripted changed-fact and conflict cases, through the app's own service with real models: python -m eval.lifecycle [MODEL]
 
 The user's choice of which note a sentence replaces comes from the case, as a person would choose it on the page. What the model
 would have suggested is noted beside it. Documents are plain text, not PDFs read by Docling. All cases are synthetic.
 """
 import json
 import re
+import sys
 import tempfile
 
 from engine.core.contracts import Block, ParseResult
+from engine.core.models import ModelClient
 from engine.service import Service
 from eval.cases import Case, load_cases
 from eval.runs import save
@@ -44,19 +46,19 @@ def play(case: Case, nina: Service) -> dict:
             "document_replaced": any(s.op == "ingest" and s.replaces for s in case.steps)}
 
 
-def run() -> dict:
+def run(model: str = "qwen3:4b") -> dict:
     out = {}
     for case in load_cases():
         if case.category in KINDS:
             with tempfile.TemporaryDirectory() as root:
-                nina = Service(root, parse=_parse, parser_version="plain")
+                nina = Service(root, ModelClient(chat_model=model), parse=_parse, parser_version="plain")
                 try:
                     out[case.case_id] = play(case, nina)
                 finally:
                     nina.close()
             print(case.case_id, out[case.case_id]["passed"], [(p["answer"], p["found"], p["forbidden"]) for p in out[case.case_id]["probes"]], out[case.case_id]["suggestions"], flush=True)
     said = [s for r in out.values() for s in r["suggestions"]]
-    return {"origin": "synthetic", "documents": "plain text, not read by Docling", "passed": sum(r["passed"] for r in out.values()), "cases": len(out),
+    return {"origin": "synthetic", "model": model, "documents": "plain text, not read by Docling", "passed": sum(r["passed"] for r in out.values()), "cases": len(out),
             "suggestions_right": sum(s["right"] for s in said), "suggestions": len(said), "scores": out}
 
 
@@ -64,5 +66,5 @@ if __name__ == "__main__":
     from engine import service
     from eval.memory import RESULTS
     service.SUGGEST = True  # Off in the app (decision 45). Here it is only noted beside the user's choice.
-    result = run()
-    print(save("lifecycle", result, RESULTS), json.dumps({k: v for k, v in result.items() if k != "scores"}))
+    result = run(*sys.argv[1:2])
+    print(save("lifecycle" + "".join("-" + re.sub(r"\W+", "_", m) for m in sys.argv[1:2]), result, RESULTS), json.dumps({k: v for k, v in result.items() if k != "scores"}))

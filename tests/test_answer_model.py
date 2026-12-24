@@ -1,5 +1,6 @@
 import pytest
 
+from eval import smoke
 from eval.answer_model import verdict
 
 ASKED = {f"{part}/oracle/{n}": {"group": str(n), "refuse": part == "refuse"} for part in ("sample", "fresh", "refuse") for n in range(40)}
@@ -41,3 +42,20 @@ def test_a_reply_about_a_paper_that_never_ended_is_a_mistake_of_the_model_and_an
 def test_an_error_is_never_a_pass():
     broken = rows(30) | {"sample/oracle/0": {"error": "no answer", "right": False}}
     assert not verdict(ASKED, rows(10), broken, {"old": BEFORE, "new": papers(6, 1)}, 0)["keep"]
+
+
+@pytest.mark.parametrize("expect, forbid, text, abstained, passed", [
+    (["27"], [], "Your latest time is 27 minutes.", False, True),
+    (["27"], [], "Your latest time is 127 minutes.", False, False),
+    (["214"], ["banana"], "214. BANANA", False, False),
+    (["int_|∫|integral"], [], r"It is $\\int_{0}^{1} x\\,dt$.", False, True),
+    (None, [], "", True, True),
+    (None, [], "Paris", False, False),
+    (["214"], [], "", True, False)])
+def test_a_smoke_check_passes_only_on_the_expected_answer(expect, forbid, text, abstained, passed):
+    assert smoke.judge(expect, forbid, text, abstained) is passed
+
+
+def test_the_longest_smoke_contexts_reach_the_model_whole():
+    long = [c for c in smoke.CASES if c[0] == "long text"]
+    assert all(len(smoke.context(*c[1:4]).evidence) == 5 for c in long)
