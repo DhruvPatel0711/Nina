@@ -26,17 +26,17 @@ All runs are in `eval/results/stage3`. `uv run --no-sync python -m eval.ladder r
 
 One run on public test questions that were not used for any choice, answered by `qwen3:4b`. An answer is right if it holds the numbers and most words of the expected answer. No model and no person judged it.
 
-| Right answers | LongMemEval (53 questions) | LoCoMo (32 questions, 2 conversations) |
+| Right answers | LongMemEval, short histories (53 questions) | LoCoMo (32 questions, 2 conversations) |
 |---|---|---|
 | From dated notes (used in the app) | 39.6% | 18.8% |
 | From the full history | 20.8% | 18.8% |
 | Without memory, where Nina always refuses | 0% | 0% |
 
 - **Refusing is the main weakness.** From notes, the model refused 53% and 59% of the questions it should have answered. It also refused all 15 it should have refused.
-- The lead of notes over the full history is proven on LongMemEval only (17 points over all questions, interval 7 to 28). On LoCoMo it is 5 points, -5 to 16.
-- With 48 sessions of history, 23.7% of 38 answers were right.
+- The short histories hold only the sessions with the evidence, so they are easier than real use. In histories of 48 sessions, notes gave 23.7% right answers of 38. Those do not fit the model's window, so there is no full history to compare with.
+- The lead of notes over the full history is proven on the short histories only (17 points over all questions, interval 7 to 28). On LoCoMo it is 5 points, -5 to 16.
 - **Letting the model suggest which note a new fact replaces was dropped.** It gave no more right answers, and closed notes that answers needed. The user decides instead.
-- Of 8 scripted cases of changed facts and conflicts, 4 pass. Nina cannot yet tell that one document replaces another, and gives one value where two sources disagree.
+- Of 8 scripted cases of changed facts and conflicts, 4 pass. Nina cannot yet tell that one document replaces another, and gives one value where two sources disagree. After a fact had changed twice, the timeline was right but the model still named the old value.
 - The first attempt at half of the test run was stopped by a fault in the evaluation. [Decision 49](docs/DECISIONS.md) says how it was completed.
 
 All runs are in `eval/results/stage4`.

@@ -84,8 +84,8 @@ export function Timeline({ notes, onForget }: { notes: Memory[]; onForget: (id: 
   const [failure, setFailure] = useState<string | null>(null)
   const list = useRef<HTMLUListElement>(null), wasHere = useRef(false)
   // A forgotten note takes its button along. Without this the focus falls to the top of the page.
-  useLayoutEffect(() => { if (wasHere.current && !list.current?.contains(document.activeElement)) list.current?.focus({ preventScroll: true }); wasHere.current = false }, [notes])
-  const forget = async (id: string) => { wasHere.current = !!list.current?.contains(document.activeElement); setFailure(null); try { await onForget(id) } catch (ex) { setFailure(why(ex)) } }
+  useLayoutEffect(() => { if (wasHere.current && document.activeElement === document.body) list.current?.focus({ preventScroll: true }); wasHere.current = false }, [notes])
+  const forget = async (id: string) => { wasHere.current = !!list.current?.contains(document.activeElement); setFailure(null); try { await onForget(id) } catch (ex) { wasHere.current = false; setFailure(why(ex)) } }
   return <>
     {failure && <p className="tell-bad" role="alert">The note was not deleted: {failure}</p>}
     <ul className="facts" ref={list} tabIndex={-1} aria-label="What Nina remembers">{facts(notes).map((chain) => (

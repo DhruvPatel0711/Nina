@@ -1,0 +1,18 @@
+{
+ "run": "stopped-test-part-2",
+ "date": "2026-12-24",
+ "commit": "021e41e",
+ "split": "test",
+ "where": "Colab",
+ "fault": "our own: a context of 6,015 tokens was rejected, the budget is 6,000 (decision 49)",
+ "finished": [
+  "locomo-notes",
+  "locomo-full"
+ ],
+ "not_started": [
+  "s-notes answers",
+  "search"
+ ],
+ "replies_carried_into_the_next_run": 125,
+ "completed_by": "part-test-2.json, commit 0bf13df, with the same LoCoMo answers"
+}
