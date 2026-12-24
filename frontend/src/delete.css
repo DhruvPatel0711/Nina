@@ -1,0 +1,25 @@
+/* 22. Delete a paper */
+.delete summary { width: max-content; min-height: 32px; display: flex; align-items: center; padding: 0 14px; color: var(--quiet); font-size: 13px; cursor: pointer; border-radius: 8px; list-style: none; }
+.delete summary::-webkit-details-marker { display: none; }
+.delete[open] summary { color: var(--bad); }
+.delete .hold { padding: 4px 0 8px; }
+.delete .hold button { padding: 0 14px; }
+.library li { display: flex; flex-direction: column; }
+.library .paper { flex: 1; height: auto; }
+/* Or the cards beside an open one would grow with it. */
+.library:has(.delete[open]) { align-items: start; }
+.queue li > .delete { margin-left: auto; }
+
+/* 23. Receipt */
+.receipt { padding: 16px; border-radius: var(--group); background: var(--card); box-shadow: 0 0 0 1px var(--line); outline-offset: 2px; }
+.receipt header { display: flex; align-items: start; gap: 8px; }
+.receipt h3 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.receipt ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 16px; margin: 10px 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.receipt small { color: var(--quiet); }
+
+@media (hover: hover) and (pointer: fine) {
+  .delete summary:hover { color: var(--bad); }
+}
+@media (pointer: coarse) {
+  .delete summary { min-height: 44px; }
+}

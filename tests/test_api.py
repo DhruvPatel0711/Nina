@@ -82,5 +82,20 @@ def test_a_note_is_checked_then_saved_then_forgotten(api):
     again = api.post("/memories", json={"text": "Water.", "action": "supersede", "memory_id": old["memory_id"]})
     assert again.status_code == 422 and "closed" in again.json()["detail"]
     assert api.post("/memories", json={"text": "x", "action": "delete"}).status_code == 422
-    assert api.delete(f"/memories/{old['memory_id']}").status_code == 204
+    assert api.delete(f"/memories/{old['memory_id']}").json() == {"removed": {"memory_vectors": 1, "memory_words": 1, "memories": 1}, "files": 0, "erased": True}
     assert api.delete(f"/memories/{old['memory_id']}").status_code == 404
+
+
+def test_a_deleted_paper_is_gone_and_other_users_papers_cannot_be_deleted(tmp_path):
+    nina = make_service(tmp_path)
+    nina.ingest(PDF + b"\nMine.", "mine.pdf", "local")
+    nina.ingest(PDF + b"\nSecret.", "secret.pdf", "ben")
+    mine, secret = nina.documents("local")[0]["doc_id"], nina.documents("ben")[0]["doc_id"]
+    api = TestClient(create_app(lambda: make_service(tmp_path)), base_url="http://127.0.0.1")
+    assert api.get(f"/documents/{mine}/file").headers["cache-control"] == "no-store"
+    receipt = api.delete(f"/documents/{mine}").json()
+    assert receipt["removed"]["documents"] == 1 and receipt["files"] == 1 and receipt["erased"]
+    assert api.get("/documents").json() == [] and api.get(f"/documents/{mine}/file").status_code == 404
+    theirs, missing = api.delete(f"/documents/{secret}"), api.delete("/documents/none")
+    assert theirs.status_code == missing.status_code == 404 and theirs.json() == missing.json() and len(nina.documents("ben")) == 1
+    nina.close()

@@ -32,7 +32,7 @@ Keys come from environment variables. They are never logged, saved in results or
 
 ## Jobs
 
-Stages are parse, chunk, embed, index. Each stage saves its result under a key made of the file hash, stage and component version. A rerun skips finished stages, so an interrupted import continues where it stopped. Each key also includes the key of the stage before it, so a new parser version reruns everything after it. One worker runs at a time. An import cannot be cancelled (decision 26).
+Stages are parse, chunk, embed, index. Each stage saves its result under a key made of the file hash, stage and component version. A rerun skips finished stages, so an interrupted import continues where it stopped. Each key also includes the key of the stage before it, so a new parser version reruns everything after it. One worker runs at a time. An import ends when its paper is deleted: the running stage finishes, and its result is thrown away.
 
 ## Cache for model calls
 
@@ -44,7 +44,21 @@ The memory benchmarks ran on Kaggle and Colab, because half of the answer model 
 
 ## Recovery
 
-A backup is a SQLite online backup plus the file store. The restore test must rebuild an empty install and return the same search results. Both are built in stage 5.
+`backup FOLDER` writes a compacted copy of the database (`VACUUM INTO`, which reads one consistent state while Nina is in use), its checksum, and every PDF that the copy names. `restore FOLDER` checks the checksum and each PDF against its own hash, and fills only an empty storage folder. Both build the copy beside its place and rename it at the end, so a failure leaves nothing half done.
+
+A backup is not encrypted. A paper deleted after it was made is still in it, and comes back with a restore. Nina does not keep a list of deleted papers to prevent that, because the list would remember them.
+
+## Deletion
+
+A deleted row is not an erased one. Measured on the index of 110 papers: after a plain delete, all 150 text samples and all 115 vectors of the paper were still in the database file. Three steps erase them, in this order:
+
+1. `optimize` on both word indexes. They only mark a word as deleted until their parts are merged, and compacting copies those marks as they are.
+2. `VACUUM`, which rebuilds the file without its free space. The other vectors and their search results stay the same.
+3. A truncating checkpoint, so the write-ahead log is emptied too.
+
+Stored PDFs that no document names are removed first. A mark in the database (`user_version`) is set in the same transaction as the deletion and cleared only after all steps, so a crash or an open file delays the clean-up but does not lose it: the server tries again every 30 seconds. The receipt says whether it is finished.
+
+**Limits:** this empties Nina's own files. It does not overwrite the freed places on the disk, which needs disk encryption or a tool for the drive. It does not reach backups, copies the user made, or what the model server still holds in memory for some minutes.
 
 ## Trial results, 2026-12-23
 
@@ -61,7 +75,7 @@ A backup is a SQLite online backup plus the file store. The restore test must re
 | Results belonging to another owner | 0 | 0 |
 | Deleted items returned after reopening | 0 | 0 |
 
-**Choice: sqlite-vec.** The API, worker and MCP server are separate processes, and Qdrant's local mode locks its folder. Vectors also live in the same file as the text and access rules, so one transaction can delete all of them. Both stores compare every vector here, so equal recall says nothing about quality.
+**Choice: sqlite-vec.** The API, worker and command line are separate processes, and Qdrant's local mode locks its folder. Vectors also live in the same file as the text and access rules, so one transaction can delete all of them. Both stores compare every vector here, so equal recall says nothing about quality.
 
 **Limits:** search time grows with the number of vectors, and sqlite-vec has not reached version 1. Keep it behind an interface. Run Qdrant as a server if the median passes 200 ms. Measured on 2026-12-23 with 9,636 vectors: 73 ms at the median for the vector query alone, over 60 questions. A whole search takes about 250 ms, mostly to turn the question into a vector.
 

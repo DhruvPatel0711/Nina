@@ -1,12 +1,14 @@
-"""Command line: python -m engine ingest paper.pdf, ask "question", search "words", remember "fact", notes, forget ID, serve."""
+"""Command line: python -m engine ingest paper.pdf, ask "question", search "words", remember "fact", notes, forget ID,
+papers, delete ID, backup FOLDER, restore FOLDER, serve."""
 import argparse
 import sys
 from pathlib import Path
 
 from engine.core.contracts import DataClass
 from engine.core.models import ModelError
+from engine.core.store import BadBackup
 from engine.memory.notes import BadNote
-from engine.service import STORAGE, BadFile, Service
+from engine.service import STORAGE, BadFile, Receipt, Service
 
 USER = "local"
 
@@ -15,6 +17,16 @@ def show(source) -> str:
     if source.locator.kind == "turn":
         return f"you said: {source.snippet[:160]}"
     return f"p. {source.locator.page}: {' '.join(source.snippet.split())[:160]}"
+
+
+def told(receipt: Receipt | None) -> int:
+    if not receipt:
+        print("nothing with that ID")
+        return 1
+    print("removed:", ", ".join(f"{n} from {store}" for store, n in {**receipt.removed, "files": receipt.files}.items()))
+    print("Nothing is left in Nina's storage." if receipt.erased else "Something is still in use. The rest is erased when it is free and Nina's server runs.")
+    print("Backups made earlier still hold it.")
+    return 0
 
 
 def main() -> int:
@@ -33,6 +45,10 @@ def main() -> int:
     change.add_argument("--adds-to", metavar="ID", help="the note this belongs to")
     commands.add_parser("notes", help="list what Nina remembers, with IDs")
     commands.add_parser("forget", help="delete a note for good").add_argument("id")
+    commands.add_parser("papers", help="list the papers, with IDs")
+    commands.add_parser("delete", help="delete a paper for good").add_argument("id")
+    commands.add_parser("backup", help="copy everything to a new folder; it is not encrypted").add_argument("folder", type=Path)
+    commands.add_parser("restore", help="rebuild an empty --storage folder from a backup").add_argument("folder", type=Path)
     commands.add_parser("serve", help="run the API on this machine").add_argument("--port", type=int, default=8020)
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
@@ -43,6 +59,15 @@ def main() -> int:
 
         from engine.api import create_app
         uvicorn.run(create_app(lambda: Service(args.storage)), host="127.0.0.1", port=args.port)
+        return 0
+
+    if args.command == "restore":
+        try:
+            Service.restore(args.folder, args.storage)
+        except (BadBackup, OSError) as ex:
+            print(f"error: {ex}", file=sys.stderr)
+            return 1
+        print("restored. Papers and notes deleted after this backup was made are back.")
         return 0
 
     nina = Service(args.storage)
@@ -65,16 +90,24 @@ def main() -> int:
                 print(f"{m.memory_id}  {m.valid_from.astimezone():%Y-%m-%d} {until:16}  {' '.join(m.content.split())}")
             return 0
         if args.command == "forget":
-            found = nina.forget(args.id, USER)
-            print("deleted" if found else "no such note")
-            return not found
+            return told(nina.forget(args.id, USER))
+        if args.command == "delete":
+            return told(nina.delete(args.id, USER))
+        if args.command == "papers":
+            for d in nina.documents(USER):
+                print(f"{d['doc_id']}  {d['state'] or 'not imported':12}  {d['filename']}")
+            return 0
+        if args.command == "backup":
+            nina.backup(args.folder)
+            print("saved. The copy is not encrypted, so keep it somewhere private.")
+            return 0
         result = nina.ask(args.text, USER)
         print(result.answer.text)
         print("\nClosest passages:" if result.answer.abstained else "\nSources:")
         for s in [e.chunk.sources[-1] for e in result.evidence] if result.answer.abstained else result.answer.citations:
             print(f"  {show(s)}")
         return 0
-    except (BadFile, BadNote, ModelError, OSError) as ex:
+    except (BadFile, BadNote, BadBackup, ModelError, OSError) as ex:
         print(f"error: {ex}", file=sys.stderr)
         return 1
     finally:

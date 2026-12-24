@@ -1,13 +1,14 @@
 // Nina's screens. Components: ui.tsx. Words marked on a page: Pdf.tsx.
 import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { addPaper, ApiError, ask, checkNote, fileUrl, forgetNote, listDocs, listNotes, retryPaper, saveNote } from './client'
+import { addPaper, ApiError, ask, checkNote, deletePaper, fileUrl, forgetNote, listDocs, listNotes, retryPaper, saveNote } from './client'
+import { DeletePaper, ReceiptView } from './Delete'
 import { NotesUsed, Tell, Timeline } from './Memory'
 import { PdfPage, usePdf } from './Pdf'
 import { Results, type Summary } from './Results'
 import { TraceView } from './Trace'
 import measured from '../../eval/results/stage3/summary.json'
-import { mainPage, type AskResult, type DataClass, type Doc, type Memory, type Source } from './types'
+import { mainPage, type AskResult, type DataClass, type Doc, type Memory, type Receipt, type Source } from './types'
 import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, useNarrow, Working, type Refused, type Screen, type Step } from './ui'
 
 const POLL = 1000
@@ -55,7 +56,9 @@ function useAsk() {
   }
   // The request ends here. The model on this computer may still finish its reply, which is then dropped.
   const stop = () => { running.current?.abort(); setTurn((t) => t && { question: t.question, state: 'stopped' }) }
-  return { turn, past, start, stop }
+  /** An answer that shows something deleted must go too. One still on its way may have read it. */
+  const drop = (shows: (r: AskResult) => boolean) => { if (turn?.state === 'waiting') stop(); setTurn((t) => (t?.state === 'done' && shows(t.result) ? null : t)) }
+  return { turn, past, start, stop, drop }
 }
 
 /** The clock runs here, so the rest of the screen is not drawn again for it. The engine reports its steps only with the answer. */
@@ -81,10 +84,11 @@ function Paper({ opened, title, onClose }: { opened: Opened; title: string; onCl
 
 export function App() {
   const screen = useScreen(), narrow = useNarrow()
-  const { docs, failure, load } = useDocs(), { turn, past, start, stop } = useAsk(), memory = useNotes()
+  const { docs, failure, load } = useDocs(), { turn, past, start, stop, drop } = useAsk(), memory = useNotes()
   const [refused, setRefused] = useState<Refused[]>([]), [folded, setFolded] = useState(false), [paper, setPaper] = useState<Opened | null>(null)
+  const [receipt, setReceipt] = useState<{ name: string; receipt: Receipt } | null>(null), [undeleted, setUndeleted] = useState<string | null>(null)
   const opener = useRef<HTMLElement | null>(null), main = useRef<HTMLElement>(null)
-  useEffect(() => { setPaper(null); document.title = `${TITLE[screen]} · Nina` }, [screen])
+  useEffect(() => { setPaper(null); setReceipt(null); setUndeleted(null); document.title = `${TITLE[screen]} · Nina` }, [screen])
 
   const names = (id: string) => docs?.find((d) => d.doc_id === id)?.filename ?? 'Paper'
   const done = docs?.filter((d) => d.state === 'done') ?? []
@@ -101,6 +105,24 @@ export function App() {
     for (const f of files) { try { await addPaper(f, f.name, dataClass) } catch (ex) { refuse(f.name, ex) } await load() }
   }
   const retry = async (d: Doc) => { try { await retryPaper(d) } catch (ex) { refuse(d.filename, ex) } await load() }
+  const removePaper = async (d: Doc) => {
+    setUndeleted(null)
+    try {
+      const got = await deletePaper(d.doc_id)
+      setPaper((p) => (p?.doc_id === d.doc_id ? null : p))
+      drop((r) => r.evidence.some((e) => e.chunk.sources.some((s) => s.doc_id === d.doc_id)) || r.trace.passages.some((p) => p.doc_id === d.doc_id))
+      setReceipt({ name: d.filename, receipt: got })
+    } catch (ex) { setUndeleted(`${d.filename} was not deleted: ${why(ex)}`) }
+    await load()
+  }
+  const removeNote = async (id: string) => {
+    const got = await forgetNote(id)
+    drop((r) => r.memories.some((m) => m.memory_id === id))
+    await memory.load()
+    setReceipt({ name: 'your note', receipt: got })
+  }
+  const remove = (d: Doc) => <DeletePaper doc={d} onDelete={removePaper} />
+  const slip = receipt && <ReceiptView {...receipt} focus={screen === 'library'} onClose={() => { flushSync(() => setReceipt(null)); main.current?.focus() }} />
   const onAsk = (q: string) => { setPaper(null); start(q) }
   const noDrop = (e: DragEvent) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }  // a missed drop must not leave the page
 
@@ -118,16 +140,19 @@ export function App() {
           {screen === 'library' ? <div className="column">
             <h1>Library</h1>
             {lead}
+            {slip}
+            {undeleted && <p className="tell-bad" role="alert">{undeleted}</p>}
             <AddPapers onFiles={add} />
-            <Queue docs={docs ?? []} refused={refused} onRetry={retry} onDismiss={(i) => setRefused((r) => r.filter((_, k) => k !== i))} />
-            {done.length > 0 && <Library docs={done} open={paper?.doc_id ?? null} onOpen={(d) => show({ doc_id: d.doc_id, sources: [], page: 1, n: null })} />}
+            <Queue docs={docs ?? []} refused={refused} remove={remove} onRetry={retry} onDismiss={(i) => setRefused((r) => r.filter((_, k) => k !== i))} />
+            {done.length > 0 && <Library docs={done} remove={remove} open={paper?.doc_id ?? null} onOpen={(d) => show({ doc_id: d.doc_id, sources: [], page: 1, n: null })} />}
             {docs?.length === 0 && !failure && <p className="empty">No papers yet. Add one, and it appears here when Nina has read it.</p>}
           </div> : screen === 'memory' ? <div className="column">
             <h1>Memory</h1>
             {problem('Your notes', memory.failure)}
             <p className="empty">Nina remembers only what you write here, and never adds a note from a paper or a question. It stays on this computer.</p>
             <Tell onCheck={checkNote} onSave={async (...note) => { await saveNote(...note); await memory.load() }} />
-            {memory.notes && memory.notes.length > 0 && <Timeline notes={memory.notes} onForget={async (id) => { await forgetNote(id); await memory.load() }} />}
+            {slip}
+            {memory.notes && memory.notes.length > 0 && <Timeline notes={memory.notes} onForget={removeNote} />}
             {memory.notes?.length === 0 && !memory.failure && <p className="empty">No notes yet.</p>}
           </div> : screen === 'results' ? <div className="column">
             <h1>Results</h1>

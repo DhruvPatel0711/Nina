@@ -68,6 +68,8 @@ def run_job(store: Store, job_id: str, doc_id: str, stages: list[Stage]) -> None
                          (state, stage, error, now(), job_id))
 
     document, outputs, key = store.document(doc_id), {}, doc_id
+    if not document:
+        return
     for stage in stages:
         mark("running", stage.name)
         key = stable_id("stage", key, stage.name, stage.version)  # Includes the earlier stages: if one changes, all later ones rerun.
@@ -80,6 +82,7 @@ def run_job(store: Store, job_id: str, doc_id: str, stages: list[Stage]) -> None
                 log.exception("stage %s failed for %s", stage.name, doc_id)
                 mark("failed", stage.name, f"{type(ex).__name__}: {ex}"[:500])
                 return
-            store.save_stage(doc_id, stage.name, key, output, time.perf_counter() - start)
+            if not store.save_stage(doc_id, stage.name, key, output, time.perf_counter() - start):
+                return  # Deleted while it was being imported.
         outputs[stage.name] = output
     mark("done", None)

@@ -1,6 +1,7 @@
 """HTTP API for this machine only. No business logic here: see engine/service.py."""
 import logging
 import threading
+import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
@@ -14,7 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from engine.core.contracts import DataClass, Evidence, Memory
 from engine.core.models import ModelError
 from engine.memory.notes import MAX_CHARS, BadNote
-from engine.service import MAX_BYTES, AskResult, BadFile, Service, Suggestion
+from engine.service import MAX_BYTES, AskResult, BadFile, Receipt, Service, Suggestion
 
 USER = "local"  # shortcut: one local user; read it from a login if accounts are ever added.
 LOCAL_HOSTS = ["127.0.0.1", "localhost"]
@@ -49,8 +50,11 @@ def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
                 service = open_service()
                 try:
                     service.refresh()
+                    again = 0.0
                     while not stop.wait(0.5):
                         service.work()
+                        if time.monotonic() >= again and not service.tidy():
+                            again = time.monotonic() + 30  # Something is still in use.
                 finally:
                     service.close()
             except Exception:  # Keep importing after a passing fault, such as a full disk.
@@ -105,7 +109,15 @@ def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
         if not found:
             raise HTTPException(404, "no such document")
         path, name = found
-        return FileResponse(path, media_type="application/pdf", filename=name, content_disposition_type="inline")
+        return FileResponse(path, media_type="application/pdf", filename=name, content_disposition_type="inline",
+                            headers={"cache-control": "no-store"})  # Or the browser keeps a copy that a deletion cannot reach.
+
+    @app.delete("/documents/{doc_id}")
+    def delete(nina: Nina, doc_id: str) -> Receipt:
+        receipt = nina.delete(doc_id, USER)
+        if not receipt:
+            raise HTTPException(404, "no such document")
+        return receipt
 
     @app.get("/jobs/{job_id}")
     def job(nina: Nina, job_id: str) -> dict:
@@ -138,9 +150,11 @@ def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
         except BadNote as ex:
             raise HTTPException(422, str(ex)) from ex
 
-    @app.delete("/memories/{memory_id}", status_code=204)
-    def forget(nina: Nina, memory_id: str) -> None:
-        if not nina.forget(memory_id, USER):
+    @app.delete("/memories/{memory_id}")
+    def forget(nina: Nina, memory_id: str) -> Receipt:
+        receipt = nina.forget(memory_id, USER)
+        if not receipt:
             raise HTTPException(404, "no such note")
+        return receipt
 
     return app

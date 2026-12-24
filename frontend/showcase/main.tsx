@@ -3,10 +3,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PALETTES, setPalette, setTheme, usePalette, useTheme } from '../src/look'
 import { AddPapers, Answer, Composer, Icon, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, type Refused, type Screen } from '../src/ui'
+import { DeletePaper, ReceiptView } from '../src/Delete'
 import { NotesUsed, Tell, Timeline } from '../src/Memory'
 import { Results } from '../src/Results'
 import { TraceView } from '../src/Trace'
-import { mainPage, type Doc, type Evidence, type Memory } from '../src/types'
+import { mainPage, type Doc, type Evidence, type Memory, type Receipt } from '../src/types'
 import '../src/ui.css'
 import '../src/trace.css'
 import './showcase.css'
@@ -60,6 +61,15 @@ function Nav() {
   return <div className="nav-stage" onClickCapture={(e) => { const a = (e.target as Element).closest('a'); if (a) { e.preventDefault(); setAt(a.hash.slice(2) as Screen) } }}><Sidebar current={at} count={DOCS.length} folded={folded} onFold={setFolded} />
     <div className="beside"><div className="column"><p className="asked">Do amber porch lights help garden moths?</p><p className="answer-text">{TEXT}</p></div></div></div>
 }
+const GONE: Receipt = { removed: { documents: 1, chunks: 115, vectors: 115, words: 115, stages: 4, jobs: 1 }, files: 1, erased: true }
+function Deleting() {
+  const [docs, setDocs] = useState(DOCS), [gone, setGone] = useState<{ name: string; receipt: Receipt } | null>(null)
+  return <div className="stack">
+    {gone && <ReceiptView {...gone} focus onClose={() => setGone(null)} />}
+    <Library docs={docs} open={null} onOpen={() => {}} remove={(d) => <DeletePaper doc={d} onDelete={() => { setDocs((all) => all.filter((x) => x !== d)); setGone({ name: d.filename, receipt: { ...GONE, erased: docs.length !== DOCS.length } }) }} />} />
+    <button type="button" className="again" onClick={() => { setDocs(DOCS); setGone(null) }}><Icon name="retry" />Run again</button>
+  </div>
+}
 function Shelf() { const [open, setOpen] = useState<string | null>('moths'); return <Library docs={DOCS} open={open} onOpen={(d) => setOpen(d.doc_id === open ? null : d.doc_id)} /> }
 
 /** The same rules as the engine: a replaced note is closed and stays, and an addition joins its note. */
@@ -99,6 +109,7 @@ function Page() {
     <Card n="6" name="Navigation" tip="Press a screen, and the field slides to it. Fold it to icons, and press again halfway: it turns around. On a phone it becomes a bar at the bottom."><Nav /></Card>
     <Card wide n="8, 9" name="Adding papers" tip="Drag files over the box and the pile spreads. Drop them or choose them; nothing leaves this page. Each import runs through the four real stages."><Adding /></Card>
     <Card wide n="10" name="Library" tip="Point at a card and its sheet rises. Press it: the sheet stays up while the paper is open."><Shelf /></Card>
+    <Card wide n="22, 23" name="Delete a paper" tip="Open Delete under a paper and hold the button. After 5 seconds the receipt shows what left each store. The first one shows a file that was still in use."><Deleting /></Card>
     <Card wide n="19, 20" name="Memory that changes" tip="Write a fact, then say what it changes. The old note is closed, not lost. A filled dot is true now, a ring was true once."><Remembering /></Card>
     <Card wide n="21" name="An answer from your notes" tip="The notes an answer used, with the time each was true."><NotesUsed notes={NOTES.slice(0, 1)} /></Card>
     <Card wide n="1" name="When something is missing" tip="An engine that is not running, a passage without a place on its page, and a paper that will not open.">

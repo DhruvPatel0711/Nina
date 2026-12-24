@@ -48,7 +48,8 @@ Only for controls that content scrolls under: the question box, the colour list 
 
 - The user picks what a new note changes, and nothing is saved before Save. If a model ever suggests it again (off since decision 45), the choice is marked "Nina’s suggestion".
 - A note that is no longer true stays in sight with its dates. A filled dot is true now, a ring was true once.
-- Forgetting deletes for good, so the button is held, and there are 5 seconds to undo.
+- Forgetting a note or deleting a paper is for good, so the button is held, and there are 5 seconds to undo.
+- A receipt says "nothing is left" only when the engine reports that the clean-up is finished.
 
 ## Motion
 

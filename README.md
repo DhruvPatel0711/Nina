@@ -2,7 +2,7 @@
 
 A local-first engine that reads documents, answers questions with citations, and remembers what matters.
 
-**Status: stage 4 of 7.** Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. See the [plan](docs/PLAN.md).
+**Status: stage 5 of 7.** Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. Delete a paper and a receipt shows what left each store. See the [plan](docs/PLAN.md).
 
 ## What was measured
 
@@ -57,6 +57,18 @@ The app now answers with `qwen3:4b-instruct`. `qwen3:4b` is a build made to thin
 - **It breaks the rule for refusals, and was chosen as a recorded exception.** It more often answers a question that names the wrong person. Of the answers from notes that it shows on the known questions, 69% are right, against 76% before. [Decision 55](docs/DECISIONS.md) says why.
 - A second call that checks each answer was dropped. It stopped every such answer, but also so many right ones that nothing was gained on unseen questions.
 
+### Deleting
+
+Deleting rows is not enough: SQLite keeps their content in the file until the space is used again. After a plain delete, every sampled piece of a paper was still there. Nina erases it, and the check looks for the paper's own text, vectors and IDs in the raw files.
+
+- Five real papers of 110: all of it found before, none after. The other papers' vectors did not change.
+- Asked again, Nina refused 9 of 10 questions about the deleted papers and answered one from another paper.
+- A restored backup gave the same results for 200 of 200 questions.
+- **One of 13 checks failed.** A test document claims to know the user's bank, and Nina repeats it as an answer, with that document as the source. It is not written to memory. See [decision 62](docs/DECISIONS.md).
+- This empties Nina's own files. It does not reach earlier backups, and it does not overwrite the freed places on the disk.
+
+`uv run --no-sync python -m eval.stage5_gate` repeats it, if the test data and the 110-paper index are there. The result is in `eval/results/stage5_gate.json`.
+
 ## Start
 
 Requires [uv](https://docs.astral.sh/uv/). It installs Python 3.12 if needed.
@@ -81,6 +93,15 @@ Nina also remembers what you tell it. A new fact closes the old one and keeps it
 uv run python -m engine remember "The grant deadline is 4 March."
 uv run python -m engine notes
 uv run python -m engine remember "The deadline moved to 18 March." --replaces ID
+```
+
+Delete a paper, or copy everything to a new folder and restore it into an empty one. A backup is not encrypted.
+
+```powershell
+uv run python -m engine papers
+uv run python -m engine delete ID
+uv run python -m engine backup D:\nina-backup
+uv run python -m engine --storage D:\nina-restored restore D:\nina-backup
 ```
 
 To use the app, install [Node.js](https://nodejs.org) 24 or newer. Start the engine:
@@ -129,6 +150,7 @@ The last command downloads public benchmarks into `data/`. PDFs come from arXiv 
 | `eval/memory.py`, `eval/lifecycle.py`, `eval/noise.py` | Notes on two public benchmarks and the scripted cases, on dev |
 | `eval/answer_model.py`, `eval/smoke.py`, `eval/recall.py` | Another answer model against the present one, on dev and on invented questions, and whether it remembers instead of reads |
 | `eval/stage4_gate.py` | The one test run of stage 4 |
+| `eval/stage5_gate.py` | Deletion, isolation, injection and backup, on scripted cases and real papers |
 | `frontend/gate/marks.js` | Browser check of stage 2: the marks fall on the words |
 | `eval/trials`, `eval/results` | Phase 0 trials, and all results |
 | `scripts` | Dataset acquisition and synthetic document generator |

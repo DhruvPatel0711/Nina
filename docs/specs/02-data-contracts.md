@@ -21,7 +21,7 @@ The models in [`engine/core/contracts.py`](../../engine/core/contracts.py) are t
 
 **Two kinds of time on a memory.** `learned_at` is when the system heard it. `valid_from` and `valid_to` are when it was true. Without both, "I moved in May", said in July, cannot be answered correctly.
 
-**Superseding keeps history.** A changed fact closes the old record and points to it. A deletion removes the record. They are different requests.
+**Superseding keeps history.** A changed fact closes the old record and points to it. A deletion removes the record. They are different requests. If the newest note about a fact is deleted, the older ones stay in the timeline but no longer answer questions: with their replacement gone, an old value would pass for the present one (decision 60).
 
 **A note is the user's own sentence.** `content` is what the user wrote, and its source holds the same words with a turn locator. An addition joins the note and adds a source. No model writes into a note (decision 41). The IDs are random, because a hash of a deleted secret could be guessed back.
 

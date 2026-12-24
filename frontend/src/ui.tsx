@@ -18,7 +18,7 @@ const PATHS = {
 }
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>
 const vars = (o: Record<string, string | number>) => o as CSSProperties
-const IconButton = ({ label, icon, ...rest }: { label: string; icon: keyof typeof PATHS; onClick?: () => void; disabled?: boolean; className?: string }) =>
+export const IconButton = ({ label, icon, ...rest }: { label: string; icon: keyof typeof PATHS; onClick?: () => void; disabled?: boolean; className?: string }) =>
   <button type="button" className="icon-button" title={label} aria-label={label} {...rest}><Icon name={icon} /></button>
 
 /** Up to 60rem the paper covers everything else, so what is under it must not take focus. */
@@ -256,7 +256,7 @@ export function AddPapers({ onFiles }: { onFiles: (files: File[], dataClass: Dat
 /* 8. Imports: the four real stages, joined. A failure goes to the top with its reason. */
 const STAGES = [['parse', 'Read', 'Reading the pages'], ['chunk', 'Split', 'Splitting into passages'], ['embed', 'Prepare', 'Preparing for search'], ['index', 'Add', 'Adding to the library']] as const
 const LAST = STAGES.length, STAY = 2000  // a finished paper stays long enough to see its last tick
-function Importing({ doc, onGone }: { doc: Doc; onGone: () => void }) {
+function Importing({ doc, remove, onGone }: { doc: Doc; remove?: ReactNode; onGone: () => void }) {
   const done = doc.state === 'done', at = done ? LAST : doc.state === 'running' ? STAGES.findIndex(([k]) => k === doc.stage) : -1
   useEffect(() => { if (!done) return; const t = setTimeout(onGone, STAY); return () => clearTimeout(t) }, [done])
   return (
@@ -265,12 +265,13 @@ function Importing({ doc, onGone }: { doc: Doc; onGone: () => void }) {
       <div><b>{doc.filename}</b><small role="status" className={at < 0 ? undefined : 'sr-only'}>{at < 0 ? 'Waiting its turn' : done ? 'Added to the library' : `${STAGES[at][2]}, step ${at + 1} of ${LAST}`}</small>
         {at >= 0 && <ol className="steps" aria-label="Import steps">{STAGES.map(([k, name], i) => <li key={k} data-state={i < at ? 'done' : i === at ? 'now' : undefined} aria-current={i === at ? 'step' : undefined}>
           <span className="working-mark">{i < at ? <Draw /> : <i />}</span><span>{name}</span></li>)}</ol>}</div>
+      {remove}
     </li>
   )
 }
 export type Refused = { name: string; reason: string }
 const isBusy = (d: Doc) => d.state === 'queued' || d.state === 'running'
-export function Queue({ docs, refused, onRetry, onDismiss }: { docs: Doc[]; refused: Refused[]; onRetry: (d: Doc) => void; onDismiss: (i: number) => void }) {
+export function Queue({ docs, refused, onRetry, onDismiss, remove }: { docs: Doc[]; refused: Refused[]; onRetry: (d: Doc) => void; onDismiss: (i: number) => void; remove?: (d: Doc) => ReactNode }) {
   const [was, setWas] = useState(docs), [stay, setStay] = useState<string[]>([])
   // Seen while drawing, not in an effect: the row of a paper that just finished must not leave and come back.
   if (was !== docs) {
@@ -286,23 +287,23 @@ export function Queue({ docs, refused, onRetry, onDismiss }: { docs: Doc[]; refu
     <section className="queue" aria-label="Imports">
       {failed.length + refused.length > 0 && <><h3>Needs attention</h3><ul>
         {refused.map((r, i) => <li key={`${r.name}${i}`} className="bad"><Icon name="alert" /><div><b>{r.name}</b><small>Not added: {r.reason}</small></div><IconButton label={`Dismiss ${r.name}`} icon="close" onClick={() => onDismiss(i)} /></li>)}
-        {failed.map((d) => <li key={d.doc_id} className="bad"><Icon name="alert" /><div><b>{d.filename}</b><small>{d.state ? `Import failed: ${d.error ?? 'no reason was given'}` : 'Not imported: Nina closed before the import was queued'}</small></div><button type="button" onClick={() => onRetry(d)}><Icon name="retry" />Try again</button></li>)}
+        {failed.map((d) => <li key={d.doc_id} className="bad"><Icon name="alert" /><div><b>{d.filename}</b><small>{d.state ? `Import failed: ${d.error ?? 'no reason was given'}` : 'Not imported: Nina closed before the import was queued'}</small></div><button type="button" onClick={() => onRetry(d)}><Icon name="retry" />Try again</button>{remove?.(d)}</li>)}
       </ul></>}
-      {waiting.length > 0 && <><h3>Importing</h3><ul>{waiting.map((d) => <Importing key={d.doc_id} doc={d} onGone={() => setStay((s) => s.filter((id) => id !== d.doc_id))} />)}</ul></>}
+      {waiting.length > 0 && <><h3>Importing</h3><ul>{waiting.map((d) => <Importing key={d.doc_id} doc={d} remove={isBusy(d) && remove?.(d)} onGone={() => setStay((s) => s.filter((id) => id !== d.doc_id))} />)}</ul></>}
     </section>
   )
 }
 
 /* 10. The library: a sheet in each card. */
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-export function Library({ docs, open, onOpen }: { docs: Doc[]; open: string | null; onOpen: (d: Doc) => void }) {
+export function Library({ docs, open, onOpen, remove }: { docs: Doc[]; open: string | null; onOpen: (d: Doc) => void; remove?: (d: Doc) => ReactNode }) {
   return (
     <ul className="library" aria-label="Papers">{docs.map((d) => (
       <li key={d.doc_id}><button type="button" className="paper" aria-pressed={open === d.doc_id} onClick={() => onOpen(d)}>
         <span className="sheet" aria-hidden="true"><i /><i /><i /><i /><i /></span>
         <span className="paper-name">{d.filename.replace(/\.pdf$/i, '')}</span>
         <small>{day.format(new Date(d.ingested_at))} · {d.data_class === 'private' ? 'Private' : d.data_class === 'public' ? 'Public' : 'Synthetic'}</small>
-      </button></li>
+      </button>{remove?.(d)}</li>
     ))}</ul>
   )
 }

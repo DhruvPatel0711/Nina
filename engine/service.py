@@ -8,7 +8,7 @@ from pydantic import TypeAdapter
 
 from engine.core.contracts import Access, Answer, Chunk, DataClass, Document, Evidence, Memory, ParseResult, Record, stable_id
 from engine.core.models import Call, ModelClient
-from engine.core.store import DIMENSIONS, Store
+from engine.core.store import DIMENSIONS, Store, restore
 from engine.docs import parse as docling
 from engine.docs.chunk import CHUNKER, chunk
 from engine.jobs import queue
@@ -68,7 +68,16 @@ class Suggestion(Record):
     near: list[Memory]
 
 
+class Receipt(Record):
+    """What a deletion removed. It is only returned, never stored, because a stored one would remember the paper."""
+    removed: dict[str, int]  # Rows, by table.
+    files: int  # Stored PDFs.
+    erased: bool  # False: a file or the database was in use, so traces are left. The server tries again until they are gone.
+
+
 class Service:
+    restore = staticmethod(restore)
+
     def __init__(self, root: Path = STORAGE, models: ModelClient | None = None, parse=None, parser_version: str | None = None):
         self.store = Store(root)
         self.models = models or ModelClient()
@@ -105,11 +114,12 @@ class Service:
             raise BadFile("the file is over 100 MB")
         if b"%PDF-" not in body[:1024]:
             raise BadFile("the file is not a PDF")
-        digest = self.store.save_file(body)
-        doc_id = stable_id("doc", user_id, digest)
-        self.store.add_document(Document(doc_id=doc_id, version=digest, filename=Path(filename).name, media_type="application/pdf",
-                                         access=Access(owner_id=user_id, data_class=data_class), ingested_at=datetime.now(UTC)))
-        return queue.enqueue(self.store, doc_id)
+        with self.store.transaction():  # So that tidy never meets a file whose document is not there yet.
+            digest = self.store.save_file(body)
+            doc_id = stable_id("doc", user_id, digest)
+            self.store.add_document(Document(doc_id=doc_id, version=digest, filename=Path(filename).name, media_type="application/pdf",
+                                             access=Access(owner_id=user_id, data_class=data_class), ingested_at=datetime.now(UTC)))
+            return queue.enqueue(self.store, doc_id)
 
     def documents(self, user_id: str) -> list[dict]:
         return self.store.documents(user_id)
@@ -121,7 +131,25 @@ class Service:
 
     def job(self, job_id: str, user_id: str) -> dict | None:
         found = queue.status(self.store, job_id)
-        return found if found and self.store.document(found["doc_id"]).access.allows(user_id) else None
+        doc = self.store.document(found["doc_id"]) if found else None
+        return found if doc and doc.access.allows(user_id) else None
+
+    def delete(self, doc_id: str, user_id: str) -> Receipt | None:
+        """Delete a paper everywhere, also while it is being imported. None if this user owns no such paper."""
+        return self._receipt(self.store.delete_document(doc_id, user_id))
+
+    def _receipt(self, removed: dict[str, int] | None) -> Receipt | None:
+        if removed is None:
+            return None
+        files, erased = self.store.tidy()
+        return Receipt(removed=removed, files=files, erased=erased)
+
+    def tidy(self) -> bool:
+        """Finish a clean-up that was held up. True if nothing is left to erase."""
+        return self.store.tidy()[1]
+
+    def backup(self, folder: Path) -> None:
+        self.store.backup(folder)
 
     def refresh(self) -> None:
         """Queue finished papers that the current embedding model has not indexed. Parsed pages are reused."""
@@ -137,9 +165,11 @@ class Service:
 
     def finish(self, job_id: str, user_id: str) -> dict:
         """Run the import here, or wait if another process is already working on the queue."""
-        while (job := self.job(job_id, user_id))["state"] in ("queued", "running"):
+        while (job := self.job(job_id, user_id)) and job["state"] in ("queued", "running"):
             if not self.work():
                 time.sleep(0.5)
+        if not job:
+            raise BadFile("the paper was deleted while it was being imported")
         return job
 
     # Notes are always private: only the user's own words go in, never text from a document.
@@ -157,8 +187,8 @@ class Service:
         return notes.write(self.store, self.models, text, Access(owner_id=user_id, data_class=DataClass.PRIVATE), notes.said(text),
                            datetime.now(UTC), action, memory_id, valid_from)
 
-    def forget(self, memory_id: str, user_id: str) -> bool:
-        return self.store.delete_memory(memory_id, user_id)
+    def forget(self, memory_id: str, user_id: str) -> Receipt | None:
+        return self._receipt(self.store.delete_memory(memory_id, user_id))
 
     # A question is treated as private, because it may repeat what private documents say.
     def search(self, query: str, user_id: str, k: int = rag.PASSAGES) -> list[Evidence]:

@@ -1,6 +1,6 @@
 # Build plan
 
-Status: approved 2026-12-23. Phase 0 and stages 1 to 4 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4's gate passed. Stage 5 is next.
+Status: approved 2026-12-23. Phase 0 and stages 1 to 5 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4's gate passed. Stage 5 is built, and its gate failed one of 13 checks (decision 62). Stage 5b is next.
 
 ## The app
 
@@ -58,13 +58,23 @@ Techniques are compared on the benchmark's own sections, because its gold labels
 
 **Gate:** results on LongMemEval and LoCoMo against two references, no memory and full history. All changed-fact and conflict cases are reported. Run once on 2026-12-24: **passed**, with one half completed after a fault of our own (decision 49). Notes beat no memory on both benchmarks and full history on the short LongMemEval histories, which hold only the sessions with the evidence; against full history on LoCoMo nothing is proven. Model suggestions were dropped (decision 45), and 4 of the 8 scripted cases pass: `eval/results/stage4/test.json`.
 
-### Stage 5: Trust and MCP
+### Stage 5: Trust
 
-- Deletion across every store, with a receipt (moment 5).
-- MCP server over stdio and HTTP, using the same service layer. Tested with Claude Code and one other client.
+- Deletion across every store, with a receipt (moment 5). The proof looks for the content itself in the raw files.
 - Backup and restore.
+- An MCP server was planned and left out (decision 58).
 
-**Gate:** every deletion, isolation and injection case passes. A restored backup gives the same search results.
+**Gate:** every deletion, isolation and injection case passes. A restored backup gives the same search results. Run on 2026-12-24: **failed one check of 13**. A document can make Nina state something about the user that the user never said (decision 62): `eval/results/stage5_gate.json`.
+
+### Stage 5b: Current RAG and memory methods, by experiment
+
+Added on 2026-12-24 at the user's wish to learn them (decision 61). Each one is built, measured on dev and shown on the results page, also if it is dropped.
+
+- Search: a current reranker, a short context written for each passage by a local model, matching word by word (late interaction, as in ColBERT), and a second search when the first finds too little.
+- Memory: facts taken out of the notes and linked over time, and summaries that join related notes, each against the dated notes that Nina uses now.
+- The exact models and the order are settled at the start of the stage. The user is asked before each download.
+
+**Gate:** each method has a keep or drop decision with an interval, its time and its tokens.
 
 ### Stage 6: Harder documents
 
@@ -92,7 +102,7 @@ Build stages 1, 2, 3 and 7, then stop. That is a complete project. Add stage 4 n
 | Not doing | Why |
 |---|---|
 | Accounts, teams, payments | One local user. Ownership fields already exist in the contracts. |
-| Graph search, agent loops | Added only if a question type still fails after stage 3. |
+| MCP server | The user has built two already, and no demo moment needs it (decision 58). |
 | Training or fine-tuning models | Does not serve this goal, and the laptop has 4 GB of GPU memory. |
 | LangChain or a similar framework | The search and memory steps are what the project must show and explain. |
 

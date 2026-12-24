@@ -1,5 +1,5 @@
 // The only code that talks to Nina's API. Vite passes /api on to port 8020 (vite.config.ts).
-import type { AskResult, Change, DataClass, Doc, Memory, Suggestion } from './types'
+import type { AskResult, Change, DataClass, Doc, Memory, Receipt, Suggestion } from './types'
 
 /** offline: the API could not be reached, so nothing was tried. Otherwise the API answered and `message` is its reason. */
 export class ApiError extends Error {
@@ -31,7 +31,8 @@ export const listNotes = (): Promise<Memory[]> => call('/memories').then((r) => 
 /** Saves nothing: it returns the notes this sentence might change. */
 export const checkNote = (text: string): Promise<Suggestion> => post('/memories/check', { text })
 export const saveNote = (text: string, action: Change, memory_id: string | null, valid_from: string | null): Promise<Memory> => post('/memories', { text, action, memory_id, valid_from })
-export const forgetNote = async (id: string) => { await call(`/memories/${encodeURIComponent(id)}`, { method: 'DELETE' }) }
+export const forgetNote = (id: string): Promise<Receipt> => call(`/memories/${encodeURIComponent(id)}`, { method: 'DELETE' }).then((r) => r.json())
+export const deletePaper = (id: string): Promise<Receipt> => call(`/documents/${encodeURIComponent(id)}`, { method: 'DELETE' }).then((r) => r.json())
 
 export async function addPaper(file: Blob, name: string, dataClass: DataClass) {
   const form = new FormData()

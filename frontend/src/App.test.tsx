@@ -53,8 +53,9 @@ beforeEach(() => {
     if (url.startsWith('/api/memories')) {
       if (!init?.method) return json(notes)
       sent.push([`${init.method} ${url}`, init.body && JSON.parse(String(init.body))])
-      return url.endsWith('/check') ? json({ action: 'supersede', memory_id: 'm1', near: notes }) : init.method === 'DELETE' ? new Response(null, { status: 204 }) : json({}, 201)
+      return url.endsWith('/check') ? json({ action: 'supersede', memory_id: 'm1', near: notes }) : init.method === 'DELETE' ? json({ removed: { memories: 1, memory_vectors: 1, memory_words: 1 }, files: 0, erased: true }) : json({}, 201)
     }
+    if (init?.method === 'DELETE') { sent.push([`DELETE ${url}`, null]); docs = docs.filter((d) => !url.endsWith(`/${d.doc_id}`)); return json({ removed: { documents: 1, chunks: 115, vectors: 115 }, files: 1, erased: true }) }
     lists++
     return json(docs)
   })
@@ -141,7 +142,7 @@ test('a paper that just finished stays for two seconds with every step ticked, a
   const status = () => document.querySelector('.importing [role=status]')!.textContent
   const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
   expect(rows()).toEqual(['a.pdf 3', 'b.pdf 0'])  // c was done before, so it has no row
-  expect(document.querySelectorAll('.importing')[1].textContent).toBe('b.pdfWaiting its turn')
+  expect(document.querySelectorAll('.importing')[1].querySelector('div')!.textContent).toBe('b.pdfWaiting its turn')
   const row = document.querySelector('.importing')
   docs = [doc({}), doc({ doc_id: 'b', filename: 'b.pdf', state: 'running', stage: 'parse' }), docs[2]]
   await wait(1000)
@@ -248,4 +249,24 @@ test('an answer from a note shows the note, and asking works without any paper',
   await askFor('What is my cat called?')
   expect(document.querySelector('.notes-used')!.textContent).toContain('My cat is called Pixel.')
   expect(document.querySelector('.chips')).toBeNull()
+})
+
+test('a deleted paper leaves a receipt, and takes the answer that showed it along', async () => {
+  await open('#/ask')
+  await askFor('Do moths like amber?')
+  expect(page()).toContain('Yes, amber.')
+  await act(async () => { location.hash = '#/library'; dispatchEvent(new HashChangeEvent('hashchange')) })
+  vi.useFakeTimers()
+  try {
+    const hold = button('Hold to delete')
+    await act(async () => hold.click())  // a click without a press asks a second time
+    expect(sent).toEqual([])
+    await act(async () => button('Press again').click())
+    await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
+  } finally { vi.useRealTimers() }
+  expect(sent).toEqual([['DELETE /api/documents/a', null]])
+  expect(page()).toContain('Deleted a.pdf') ; expect(page()).toContain('115 passages') ; expect(page()).toContain('Nothing of it is left')
+  expect(document.activeElement?.className).toBe('receipt')
+  await act(async () => { location.hash = '#/ask'; dispatchEvent(new HashChangeEvent('hashchange')) })
+  expect(page()).not.toContain('Yes, amber.')
 })

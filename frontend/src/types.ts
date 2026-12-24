@@ -7,6 +7,8 @@ export type AskResult = { answer: { text: string; citations: Source[]; abstained
 export type Memory = { memory_id: string; content: string; sources: { snippet: string }[]; learned_at: string; valid_from: string; valid_to: string | null; supersedes: string | null }
 export type Change = 'create' | 'update' | 'supersede'
 export type Suggestion = { action: Change | 'delete'; memory_id: string | null; near: Memory[] }
+/** What a deletion removed: rows by table, and stored PDFs. erased is false while something is still in use. */
+export type Receipt = { removed: Record<string, number>; files: number; erased: boolean }
 export type Trace = {
   steps: { name: string; seconds: number; found: number; queries: string[] }[]
   passages: { chunk_id: string; doc_id: string; page: number; text: string; places: (number | null)[] }[]  // one place for each step, from 1
