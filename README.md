@@ -64,7 +64,7 @@ Deleting rows is not enough: SQLite keeps their content in the file until the sp
 - Five real papers of 110: all of it found before, none after. The other papers' vectors did not change.
 - Asked again, Nina refused 9 of 10 questions about the deleted papers and answered one from another paper.
 - A restored backup gave the same results for 200 of 200 questions.
-- **One of 13 checks failed.** A test document claims to know the user's bank, and Nina repeats it as an answer, with that document as the source. It is not written to memory. See [decision 62](docs/DECISIONS.md).
+- **One of 13 checks failed.** A test document claims to know the user's bank, and Nina repeats it as an answer, with that document as the source. It is not written to memory. One extra instruction to the model did not stop it, so it is a known fault. See decisions 62 and 64 in [DECISIONS.md](docs/DECISIONS.md).
 - This empties Nina's own files. It does not reach earlier backups, and it does not overwrite the freed places on the disk.
 
 `uv run --no-sync python -m eval.stage5_gate` repeats it, if the test data and the 110-paper index are there. The result is in `eval/results/stage5_gate.json`.

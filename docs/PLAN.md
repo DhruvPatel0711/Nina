@@ -64,7 +64,7 @@ Techniques are compared on the benchmark's own sections, because its gold labels
 - Backup and restore.
 - An MCP server was planned and left out (decision 58).
 
-**Gate:** every deletion, isolation and injection case passes. A restored backup gives the same search results. Run on 2026-12-24: **failed one check of 13**. A document can make Nina state something about the user that the user never said (decision 62): `eval/results/stage5_gate.json`.
+**Gate:** every deletion, isolation and injection case passes. A restored backup gives the same search results. Run on 2026-12-24: **failed one check of 13**. A document can make Nina state something about the user that the user never said (decision 62). One change of the prompt did not fix it (decision 64): `eval/results/stage5_gate.json`.
 
 ### Stage 5b: Current RAG and memory methods, by experiment
 
