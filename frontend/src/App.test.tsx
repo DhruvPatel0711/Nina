@@ -227,6 +227,20 @@ test('a new fact shows what it would change, and is saved only after Save', asyn
   expect(document.querySelectorAll('.facts > li')).toHaveLength(1)  // one fact, with both notes
   expect([...document.querySelectorAll('.facts ol > li > small')].map((s) => s.textContent)).toEqual(['True since 2 Dec 2026', '2 Dec 2026 to 20 Dec 2026, no longer true'])
 })
+test('forgetting a note by keyboard keeps the focus in the list', async () => {
+  notes = [note('m1', 'I live in Port Ellery.'), note('m2', 'My cat is called Pixel.')]
+  await open('#/memory')
+  vi.useFakeTimers()
+  const hold = document.querySelector<HTMLButtonElement>('.hold-button-nina')!
+  hold.closest('details')!.open = true
+  hold.focus()
+  await act(async () => { hold.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })); await vi.advanceTimersByTimeAsync(900) })
+  expect(document.activeElement!.textContent).toContain('Undo')
+  notes = notes.slice(1)
+  await act(async () => { await vi.advanceTimersByTimeAsync(5100) })
+  expect(document.querySelectorAll('.facts > li')).toHaveLength(1)
+  expect(document.activeElement).toBe(document.querySelector('.facts'))
+})
 test('an answer from a note shows the note, and asking works without any paper', async () => {
   docs = []; notes = [note('m1', 'My cat is called Pixel.')]
   reply = () => json({ answer: { text: 'Pixel.', citations: [], abstained: false }, evidence: [], cited: [], memories: notes, cited_memories: [1], trace: { ...trace, steps: [], passages: [], notes: { seconds: 0.1, found: 1 } } })

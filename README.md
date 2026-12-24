@@ -2,7 +2,7 @@
 
 A local-first engine that reads documents, answers questions with citations, and remembers what matters.
 
-**Status: stage 3 of 7.** Add papers in the browser and ask about them. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. See the [plan](docs/PLAN.md).
+**Status: stage 4 of 7.** Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. See the [plan](docs/PLAN.md).
 
 ## What was measured
 
@@ -21,6 +21,25 @@ One run on 173 public benchmark questions about 20 papers that were not used for
 - The questions were written from the papers by a language model, so the scores are flattering. Finding the right section does not make the answer correct, and no person has checked the answers.
 
 All runs are in `eval/results/stage3`. `uv run --no-sync python -m eval.ladder run hybrid-gemma` repeats a search run on the questions used for choosing. The test run in the table is not repeated.
+
+### Memory
+
+One run on public test questions that were not used for any choice, answered by `qwen3:4b`. An answer is right if it holds the numbers and most words of the expected answer. No model and no person judged it.
+
+| Right answers | LongMemEval (53 questions) | LoCoMo (32 questions, 2 conversations) |
+|---|---|---|
+| From dated notes (used in the app) | 39.6% | 18.8% |
+| From the full history | 20.8% | 18.8% |
+| Without memory, where Nina always refuses | 0% | 0% |
+
+- **Refusing is the main weakness.** From notes, the model refused 53% and 59% of the questions it should have answered. It also refused all 15 it should have refused.
+- The lead of notes over the full history is proven on LongMemEval only (17 points over all questions, interval 7 to 28). On LoCoMo it is 5 points, -5 to 16.
+- With 48 sessions of history, 23.7% of 38 answers were right.
+- **Letting the model suggest which note a new fact replaces was dropped.** It gave no more right answers, and closed notes that answers needed. The user decides instead.
+- Of 8 scripted cases of changed facts and conflicts, 4 pass. Nina cannot yet tell that one document replaces another, and gives one value where two sources disagree.
+- The first attempt at half of the test run was stopped by a fault in the evaluation. [Decision 49](docs/DECISIONS.md) says how it was completed.
+
+All runs are in `eval/results/stage4`.
 
 ## Start
 

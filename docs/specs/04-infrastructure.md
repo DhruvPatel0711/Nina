@@ -38,6 +38,10 @@ Stages are parse, chunk, embed, index. Each stage saves its result under a key m
 
 The key is a hash of the provider, the model's own version, the address called and the whole request, so a changed prompt, schema or setting is a new key. Each entry keeps the first call's time and tokens, so a cached run still reports what the call cost. Private inputs are never cached, so the app itself uses no cache. Evaluations read it first, so a rate limit pauses a run and does not lose it.
 
+## Free cloud GPUs
+
+The memory benchmarks ran on Kaggle and Colab, because half of `qwen3:4b` does not fit on this graphics card (decision 43). `scripts/build_kaggle.py` packs the committed code and one split of public data, `eval/kaggle/memory.ipynb` runs it on either site, and the halves are joined and judged here. The notebook stops if the model files are not the ones the app uses. The app itself never uses a cloud GPU.
+
 ## Recovery
 
 A backup is a SQLite online backup plus the file store. The restore test must rebuild an empty install and return the same search results. Both are built in stage 5.

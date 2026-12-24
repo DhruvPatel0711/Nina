@@ -1,5 +1,5 @@
 // What Nina remembers: tell her a fact, decide what it changes, and see what was true when (demo moment 4).
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { HoldToRemove } from './Hold'
 import type { Change, Memory, Suggestion } from './types'
 import './memory.css'
@@ -82,10 +82,13 @@ export function facts(notes: Memory[]): Memory[][] {
 /* 20. The timeline. A closed note stays, with the time it was true. */
 export function Timeline({ notes, onForget }: { notes: Memory[]; onForget: (id: string) => Promise<unknown> }) {
   const [failure, setFailure] = useState<string | null>(null)
-  const forget = async (id: string) => { setFailure(null); try { await onForget(id) } catch (ex) { setFailure(why(ex)) } }
+  const list = useRef<HTMLUListElement>(null), wasHere = useRef(false)
+  // A forgotten note takes its button along. Without this the focus falls to the top of the page.
+  useLayoutEffect(() => { if (wasHere.current && !list.current?.contains(document.activeElement)) list.current?.focus({ preventScroll: true }); wasHere.current = false }, [notes])
+  const forget = async (id: string) => { wasHere.current = !!list.current?.contains(document.activeElement); setFailure(null); try { await onForget(id) } catch (ex) { setFailure(why(ex)) } }
   return <>
     {failure && <p className="tell-bad" role="alert">The note was not deleted: {failure}</p>}
-    <ul className="facts">{facts(notes).map((chain) => (
+    <ul className="facts" ref={list} tabIndex={-1} aria-label="What Nina remembers">{facts(notes).map((chain) => (
       <li key={chain[0].memory_id}><ol>{chain.map((m) => (
         <li key={m.memory_id} data-now={!m.valid_to || undefined}>
           <p className="note-text">{m.content}</p>

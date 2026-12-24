@@ -1,6 +1,6 @@
 # Build plan
 
-Status: approved 2026-12-23. Phase 0 and stages 1 to 3 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4 is next.
+Status: approved 2026-12-23. Phase 0 and stages 1 to 4 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4's gate passed. Stage 5 is next.
 
 ## The app
 
@@ -56,7 +56,7 @@ Techniques are compared on the benchmark's own sections, because its gold labels
 - Then a model that proposes one of four actions: create, update, supersede, delete. Code validates and applies it. It is kept only if update accuracy rises without more false updates.
 - The user approves new memories at first. Add the timeline (moment 4).
 
-**Gate:** results on LongMemEval and LoCoMo against two references, no memory and full history. All changed-fact and conflict cases are reported.
+**Gate:** results on LongMemEval and LoCoMo against two references, no memory and full history. All changed-fact and conflict cases are reported. Run once on 2026-12-24: **passed**, with one half completed after a fault of our own (decision 49). Notes beat no memory on both benchmarks and full history on LongMemEval; against full history on LoCoMo nothing is proven. Model suggestions were dropped (decision 45), and 4 of the 8 scripted cases pass: `eval/results/stage4/test.json`.
 
 ### Stage 5: Trust and MCP
 

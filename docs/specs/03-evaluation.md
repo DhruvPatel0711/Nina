@@ -51,6 +51,8 @@ Deletion, isolation and injection are pass or fail. One failure blocks the gate.
 
 **Automatic judges.** A model may score answers only after it is compared with about 50 answers marked by the user. Report the agreement. If it is weak, use the human marks. In stage 3 no person marked the answers, so no judge is used (decision 37).
 
+**Memory answers** are scored by code: right if the reply holds every number and at least three quarters of the words of the gold answer. A reply cut off at the token limit is wrong; any other failure is an error and fails the gate. The control scores each reply against another question's gold and must stay under 10% (decisions 42, 46 and 48).
+
 ## Order of retrieval experiments
 
 1. Dense search with fixed-size chunks (baseline)
@@ -70,6 +72,8 @@ One JSON file per run in `eval/results/`: date, Git commit, dataset revision, sp
 - **Vectara's test split has only 20 papers.** Expect wide intervals. A small gain may not be provable.
 - **"Source withheld" is not "unanswerable".** Another paper may hold the answer. Check the cases where Nina answers.
 - **LongMemEval filler sessions repeat** across dev and test (1,369 sessions). Evidence sessions do not.
+- **LoCoMo's test split has only two conversations,** so an interval over them means little.
+- **"No memory" is a low bar.** Nina then always refuses, so notes can only lose by answering what they should refuse. Full history is the harder reference.
 - **MemoryAgentBench is mostly diagnostic.** Only Long Range Understanding has 10 or more independent contexts.
 - **MemoryAgentBench reuses LongMemEval.** Five rows hold 300 of its questions, 57 of them from our test split. Those rows are kept in test and never used for tuning. The two benchmarks are not independent evidence.
 - **Synthetic documents are simple.** They prove a format works, not that real files parse well.
