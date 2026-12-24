@@ -57,5 +57,15 @@ def test_a_smoke_check_passes_only_on_the_expected_answer(expect, forbid, text, 
 
 
 def test_the_longest_smoke_contexts_reach_the_model_whole():
-    long = [c for c in smoke.CASES if c[0] == "long text"]
+    long = [c for seed in range(smoke.SEEDS) for c in smoke.cases(seed) if c[0] == "long text"]
     assert all(len(smoke.context(*c[1:4]).evidence) == 5 for c in long)
+
+
+def test_a_remembered_answer_fails_when_the_values_are_drawn_again():
+    one, two = smoke.cases(0), smoke.cases(1)
+    drawn = [(a, b) for a, b in zip(one, two) if a[4] and a[4] != b[4]]
+    assert len(drawn) >= 27 and one == smoke.cases(0)
+    for a, b in drawn:
+        answer = lambda case: " ".join(p.split("|")[0].replace("\\", "") for p in case[4])  # noqa: E731
+        assert smoke.judge(a[4], [], answer(a), False)
+        assert not smoke.judge(b[4], [], answer(a), False), a[3]
