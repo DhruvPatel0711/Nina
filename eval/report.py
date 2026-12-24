@@ -2,6 +2,8 @@
 import json
 import sys
 
+from engine.core.models import ModelClient
+from eval.answers import summary
 from eval.ladder import RUNGS, compare, score
 from eval.corpus import questions
 from eval.runs import RESULTS, load, sham
@@ -42,7 +44,7 @@ def main() -> int:
                      "gain": compare(name, base) if base else None})
         g = rows[-1]["gain"]
         print(f"{name:16}", rows[-1]["section@5"]["mean"], g and {m: (v["mean"], v["low"], v["high"], v["keep"], v["better"], v["worse"]) for m, v in g.items()}, rows[-1]["seconds"])
-    answers = [{k: a[k] for k in ("model", "summary")} for f in sorted(RESULTS.glob("answers-*.json")) for a in [json.loads(f.read_text(encoding="utf-8"))]]
+    answers = [{"model": a["model"], "used": a["model"] == ModelClient().chat_model, "summary": summary(a["scores"])} for f in sorted(RESULTS.glob("answers-*.json")) for a in [json.loads(f.read_text(encoding="utf-8"))]]
     info = questions("dev")
     paper = {q: i["doc"] for q, i in info.items()}
     a, b = ({q: score(r, "section@5") for q, r in load(n)["scores"].items()} for n in ("words", "vector"))

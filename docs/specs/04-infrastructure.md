@@ -40,7 +40,7 @@ The key is a hash of the provider, the model's own version, the address called a
 
 ## Free cloud GPUs
 
-The memory benchmarks ran on Kaggle and Colab, because half of `qwen3:4b` does not fit on this graphics card (decision 43). `scripts/build_kaggle.py` packs the committed code and one split of public data, `eval/kaggle/memory.ipynb` runs it on either site, and the halves are joined and judged here. The notebook stops if the model files are not the ones the app uses. The app itself never uses a cloud GPU.
+The memory benchmarks ran on Kaggle and Colab, because half of the answer model does not fit on this graphics card (decision 43). `scripts/build_kaggle.py` packs the committed code and one split of public data, `eval/kaggle/memory.ipynb` runs it on either site, and the halves are joined and judged here. The notebook stops if the model files are not the ones the app uses. The app itself never uses a cloud GPU.
 
 ## Recovery
 

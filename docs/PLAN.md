@@ -25,7 +25,7 @@ Each stage ends with something that runs, a saved result, and a short talk-throu
 One PDF in, cited answer out, through the API and a command line.
 
 - Docling adapter, chunker that keeps page and box, SQLite store with sqlite-vec, job queue that resumes, vector search, answer with citations or abstention.
-- One model client that enforces the privacy rule. It started with local `qwen3:4b` and `nomic-embed-text`, so no key is needed. Stage 3 changed the second to `embeddinggemma`.
+- One model client that enforces the privacy rule. It started with local `qwen3:4b` and `nomic-embed-text`, so no key is needed. Stage 3 changed the second to `embeddinggemma`, and decision 55 the first to `qwen3:4b-instruct`.
 - Tests run on GitHub on every push.
 
 **Gate:** a paper goes from upload to a cited answer. Ingesting it twice creates no duplicates. A killed import resumes. Every citation points to text that exists on that page.

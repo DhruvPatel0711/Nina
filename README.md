@@ -15,7 +15,7 @@ One run on 173 public benchmark questions about 20 papers that were not used for
 | Both, with `nomic-embed-text` | 88.4% | 85.2 to 92.0 |
 | Both, with `embeddinggemma` (used in the app) | 90.8% | 86.0 to 95.4 |
 
-- The local model `qwen3:4b` answered 1 of 50 questions it should have refused, and refused 6 of 50 it should have answered.
+- `qwen3:4b`, the answer model at that time, answered 1 of 50 questions it should have refused, and refused 6 of 50 it should have answered.
 - **One check of the gate failed:** with `nomic-embed-text`, both together were no better than words alone. The lead of the search in the app over words alone is not proven either. [Decision 39](docs/DECISIONS.md) says why both were kept.
 - A reranker, reworded questions, paper titles before passages and a third embedding model gave no proven gain on the 702 questions used for choosing, and were dropped.
 - The questions were written from the papers by a language model, so the scores are flattering. Finding the right section does not make the answer correct, and no person has checked the answers.
@@ -24,7 +24,7 @@ All runs are in `eval/results/stage3`. `uv run --no-sync python -m eval.ladder r
 
 ### Memory
 
-One run on public test questions that were not used for any choice, answered by `qwen3:4b`. An answer is right if it holds the numbers and most words of the expected answer. No model and no person judged it.
+One run on public test questions that were not used for any choice, answered by `qwen3:4b`, the model at that time. An answer is right if it holds the numbers and most words of the expected answer. No model and no person judged it.
 
 | Right answers | LongMemEval, short histories (53 questions) | LoCoMo (32 questions, 2 conversations) |
 |---|---|---|
@@ -41,6 +41,22 @@ One run on public test questions that were not used for any choice, answered by 
 
 All runs are in `eval/results/stage4`.
 
+### The answer model now
+
+The app now answers with `qwen3:4b-instruct`. `qwen3:4b` is a build made to think first, and Nina ran it with thinking off. Both were compared on practice questions, not on test questions, which are used up.
+
+| | `qwen3:4b` | `qwen3:4b-instruct` (used in the app) |
+|---|---|---|
+| Notes, unseen questions: right | 20 of 90 | 41 of 90 |
+| Notes, unseen questions: refused when it should | 54 of 60 | 50 of 60 |
+| Notes, known questions: right | 64 of 205 | 125 of 205 |
+| Notes, known questions: refused when it should | 73 of 75 | 61 of 75 |
+| Papers: no answer, though it should | 13 of 50 | 6 of 50 |
+| Papers: answered, though it should refuse | 1 of 50 | 2 of 50 |
+
+- **It breaks the rule for refusals, and was chosen as a recorded exception.** It more often answers a question that names the wrong person. Of the answers from notes that it shows on the known questions, 69% are right, against 76% before. [Decision 55](docs/DECISIONS.md) says why.
+- A second call that checks each answer was dropped. It stopped every such answer, but also so many right ones that nothing was gained on unseen questions.
+
 ## Start
 
 Requires [uv](https://docs.astral.sh/uv/). It installs Python 3.12 if needed.
@@ -53,7 +69,7 @@ uv run pytest
 To ask questions about a PDF, install [Ollama](https://ollama.com) and get the two local models. No API key is needed.
 
 ```powershell
-ollama pull qwen3:4b
+ollama pull qwen3:4b-instruct
 ollama pull embeddinggemma
 uv run python -m engine ingest paper.pdf
 uv run python -m engine ask "What does the paper measure?"

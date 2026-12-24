@@ -1,6 +1,6 @@
 import pytest
 
-from eval import smoke
+from eval import answers, smoke
 from eval.answer_model import confirm, verdict
 
 ASKED = {f"{part}/oracle/{n}": {"group": str(n), "refuse": part == "refuse"} for part in ("sample", "fresh", "refuse") for n in range(40)}
@@ -77,3 +77,10 @@ def test_the_unseen_questions_need_a_gain_and_the_same_refusals():
     assert confirm(asked, side(10, 40), side(30, 38))["keep"]
     assert not confirm(asked, side(10, 40), side(30, 37))["keep"]
     assert not confirm(asked, side(10, 40), side(10, 40))["keep"]  # The control: no change is no gain.
+
+
+def test_a_reply_that_never_ends_counts_as_no_answer_on_the_results_page():
+    row = {"kind": "answerable", "paper": "p", "abstained": False, "gold_section_read": True, "cited_gold_section": True, "numbers_in_text": False, "seconds": 1.0, "tokens_in": 1}
+    cut = {"kind": "answerable", "error": f"not valid JSON ({answers.CUT_OFF})"}
+    assert answers.summary({"a": row, "b": cut})["refused_but_should_answer"]["mean"] == 0.5
+    assert answers.summary({"a": row, "b": cut | {"error": "no connection"}})["refused_but_should_answer"]["mean"] == 0.0

@@ -5,7 +5,7 @@ export type Summary = {
   questions: number; papers: number
   search: { run: string; label: string; against: string | null; 'section@5': Interval; seconds: number; gain: { 'section@5': Gain } | null; decision: string; why: string }[]
   control: { gold_of_another_paper: number; sham: { trials: number; wrongly_kept: number } }
-  answers: { model: string; summary: { [k in 'answered_but_should_refuse' | 'refused_but_should_answer' | 'refused_with_gold_section_read']: Interval | null } & { seconds_median: number } }[]
+  answers: { model: string; used?: boolean; summary: { [k in 'answered_but_should_refuse' | 'refused_but_should_answer' | 'refused_with_gold_section_read']: Interval | null } & { seconds_median: number } }[]
   test: { questions: number; papers: number; passed: boolean; search: { run: string; label: string; 'section@5': Interval; seconds: number }[]; answers: Summary['answers'][number] } | null
   limits: string[]
 }
@@ -50,8 +50,8 @@ export function Results({ data }: { data: Summary }) {
         <p className="key" id="answer-key">Two mistakes, for each model. Lower is better in both.</p>
         <div className="trace-scroll" tabIndex={0} role="region" aria-label="Answer results">
           <table aria-describedby="answer-key">
-            <thead><tr><th scope="col">Model</th><th scope="col">Answered, should refuse</th><th scope="col">Refused, should answer</th><th scope="col">Refused with the right section read</th><th scope="col">Time</th></tr></thead>
-            <tbody>{data.answers.map((a) => <tr key={a.model}><th scope="row"><b>{a.model}</b></th><Rate v={a.summary.answered_but_should_refuse} /><Rate v={a.summary.refused_but_should_answer} /><Rate v={a.summary.refused_with_gold_section_read} /><td>{a.summary.seconds_median.toFixed(1)} s</td></tr>)}</tbody>
+            <thead><tr><th scope="col">Model</th><th scope="col">Answered, should refuse</th><th scope="col">No answer, should answer</th><th scope="col">Refused with the right section read</th><th scope="col">Time</th></tr></thead>
+            <tbody>{data.answers.map((a) => <tr key={a.model}><th scope="row"><b>{a.model}{a.used && ' (used in the app)'}</b></th><Rate v={a.summary.answered_but_should_refuse} /><Rate v={a.summary.refused_but_should_answer} /><Rate v={a.summary.refused_with_gold_section_read} /><td>{a.summary.seconds_median.toFixed(1)} s</td></tr>)}</tbody>
           </table>
         </div>
       </section>}
@@ -64,7 +64,7 @@ export function Results({ data }: { data: Summary }) {
             <tbody>{data.test.search.map((r) => <tr key={r.run}><th scope="row"><b>{r.label}</b></th><Rate v={r['section@5']} /><td>{Math.round(r.seconds * 1000)} ms</td></tr>)}</tbody>
           </table>
         </div>
-        <p>{data.test.answers.model} answered {pct(data.test.answers.summary.answered_but_should_refuse!.mean)} of the questions it should refuse, and refused {pct(data.test.answers.summary.refused_but_should_answer!.mean)} of those it should answer, with 50 questions of each kind.</p>
+        <p>{data.test.answers.model}, the model used at that time, answered {pct(data.test.answers.summary.answered_but_should_refuse!.mean)} of the questions it should refuse, and refused {pct(data.test.answers.summary.refused_but_should_answer!.mean)} of those it should answer, with 50 questions of each kind.</p>
       </section>}
       <section><h2>What these numbers do not show</h2><ul>{data.limits.map((l) => <li key={l}>{l}</li>)}</ul></section>
     </div>

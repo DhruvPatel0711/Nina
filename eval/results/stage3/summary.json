@@ -481,6 +481,7 @@
  "answers": [
   {
    "model": "gemini:gemini-3.5-flash-lite",
+   "used": false,
    "summary": {
     "errors": 0,
     "answered_but_should_refuse": {
@@ -525,6 +526,7 @@
   },
   {
    "model": "groq:openai/gpt-oss-120b",
+   "used": false,
    "summary": {
     "errors": 0,
     "answered_but_should_refuse": {
@@ -569,6 +571,7 @@
   },
   {
    "model": "qwen3:4b",
+   "used": false,
    "summary": {
     "errors": 0,
     "answered_but_should_refuse": {
@@ -609,6 +612,51 @@
     "numbers_in_text": 0,
     "seconds_median": 8.3,
     "tokens_in_median": 1650.5
+   }
+  },
+  {
+   "model": "qwen3:4b-instruct",
+   "used": true,
+   "summary": {
+    "errors": 2,
+    "answered_but_should_refuse": {
+     "mean": 0.04,
+     "low": 0.0,
+     "high": 0.1,
+     "papers": 50,
+     "questions": 50
+    },
+    "refused_but_should_answer": {
+     "mean": 0.12,
+     "low": 0.04,
+     "high": 0.22,
+     "papers": 50,
+     "questions": 50
+    },
+    "refused_with_gold_section_read": {
+     "mean": 0.087,
+     "low": 0.0217,
+     "high": 0.1739,
+     "papers": 46,
+     "questions": 46
+    },
+    "refused_with_gold_section_missed": {
+     "mean": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "papers": 2,
+     "questions": 2
+    },
+    "cited_gold_section_when_read": {
+     "mean": 0.9524,
+     "low": 0.881,
+     "high": 1.0,
+     "papers": 42,
+     "questions": 42
+    },
+    "numbers_in_text": 3,
+    "seconds_median": 3.58,
+    "tokens_in_median": 1642.5
    }
   }
  ],

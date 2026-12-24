@@ -2,7 +2,7 @@
 
 Local-first research assistant: PDFs in, checkable cited answers out. Portfolio project, so every design choice must be explainable in an interview.
 
-Stack: Python 3.12 with uv, FastAPI, SQLite with sqlite-vec, Docling, Ollama (`qwen3:4b`, `embeddinggemma`); React, Vite and TypeScript in `frontend/`.
+Stack: Python 3.12 with uv, FastAPI, SQLite with sqlite-vec, Docling, Ollama (`qwen3:4b-instruct`, `embeddinggemma`); React, Vite and TypeScript in `frontend/`.
 
 General rules, hooks and gates are in `.claude/`, which is not committed. This file holds only what is specific to Nina.
 

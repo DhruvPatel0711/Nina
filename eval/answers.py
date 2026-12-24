@@ -115,9 +115,10 @@ def summary(scores: dict[str, dict]) -> dict:
         return interval([(r.get("paper", q), float(wrong(r))) for q, r in rows.items()]) if rows else None
     withheld = {q: r for q, r in good.items() if r["kind"] == "withheld"}
     normal = {q: r for q, r in good.items() if r["kind"] == "answerable"}
+    asked = {q: r for q, r in scores.items() if r["kind"] == "answerable" and (q in good or CUT_OFF in r["error"])}
     return {"errors": len(scores) - len(good),
             "answered_but_should_refuse": rate(withheld, lambda r: not r["abstained"]),
-            "refused_but_should_answer": rate(normal, lambda r: r["abstained"]),
+            "refused_but_should_answer": rate(asked, mistake),  # Or never ended, which gives the user no answer either.
             "refused_with_gold_section_read": rate({q: r for q, r in normal.items() if r["gold_section_read"]}, lambda r: r["abstained"]),
             "refused_with_gold_section_missed": rate({q: r for q, r in normal.items() if not r["gold_section_read"]}, lambda r: r["abstained"]),
             "cited_gold_section_when_read": rate({q: r for q, r in normal.items() if r["gold_section_read"] and not r["abstained"]}, lambda r: r["cited_gold_section"]),
