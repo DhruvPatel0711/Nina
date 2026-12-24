@@ -49,23 +49,28 @@ def chosen() -> dict[str, dict]:
 def unseen() -> dict[str, dict]:
     """Questions that neither the diagnosis, the comparison, the memory check nor the wording of the answer check has used."""
     used = {k.split("/")[2] for k in chosen()} | {k.split("/")[2] for k in json.loads((RESULTS / "recall.json").read_text(encoding="utf-8"))["scores"] if "/changed/" in k}
-    rng, out = random.Random(SEED + 1), {}
+    return unused(used, UNSEEN, SEED + 1, "unseen")
+
+
+def unused(used: set[str], sizes: dict[str, int], seed: int, part: str) -> dict[str, dict]:
+    """Dev questions outside `used`, drawn by chance."""
+    rng, out = random.Random(seed), {}
     for bench in ("oracle", "locomo"):
         left = {q: i for q, i in questions(bench, "dev", False).items() if q not in used and i["kind"] != NOT_SCORED}
-        for refuse, size in ((False, UNSEEN[bench]), *([(True, UNSEEN["refuse"])] if bench == "locomo" else [])):  # LongMemEval has none left to refuse.
+        for refuse, size in ((False, sizes[bench]), *([(True, sizes["refuse"])] if bench == "locomo" else [])):  # LongMemEval has none left to refuse.
             ids = rng.sample([q for q, i in left.items() if i["refuse"] == refuse], size)
-            out |= {f"unseen/{bench}/{q}": left[q] | {"bench": bench} for q in ids}
+            out |= {f"{part}/{bench}/{q}": left[q] | {"bench": bench} for q in ids}
     return out
 
 
-def contexts(asked: dict[str, dict], models: Models) -> dict[str, ContextBundle]:
+def contexts(asked: dict[str, dict], models: Models, k: int = rag.NOTES, budget: int = rag.TOKEN_BUDGET) -> dict[str, ContextBundle]:
     out = {}
     for bench in SAMPLE["dev"]:
         store, _ = build(bench, "dev", models)
-        for k, i in asked.items():
+        for q, i in asked.items():
             if i["bench"] == bench:
-                hits = notes.search(store, models, i["question"], i["history"], PUBLIC, k=rag.NOTES)
-                out[k] = rag.assemble(i["question"], i["history"], [], hits, rag.TOKEN_BUDGET)
+                hits = notes.search(store, models, i["question"], i["history"], PUBLIC, k=k)
+                out[q] = rag.assemble(i["question"], i["history"], [], hits, budget)
         store.close()
     return out
 
