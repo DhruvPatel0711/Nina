@@ -63,13 +63,13 @@ def unused(used: set[str], sizes: dict[str, int], seed: int, part: str) -> dict[
     return out
 
 
-def contexts(asked: dict[str, dict], models: Models, k: int = rag.NOTES, budget: int = rag.TOKEN_BUDGET) -> dict[str, ContextBundle]:
+def contexts(asked: dict[str, dict], models: Models, k: int = rag.NOTES, budget: int = rag.TOKEN_BUDGET, scorer: notes.Scorer | None = None) -> dict[str, ContextBundle]:
     out = {}
     for bench in SAMPLE["dev"]:
         store, _ = build(bench, "dev", models)
         for q, i in asked.items():
             if i["bench"] == bench:
-                hits = notes.search(store, models, i["question"], i["history"], PUBLIC, k=k)
+                hits = notes.search(store, models, i["question"], i["history"], PUBLIC, k=k, scorer=scorer)
                 out[q] = rag.assemble(i["question"], i["history"], [], hits, budget)
         store.close()
     return out
