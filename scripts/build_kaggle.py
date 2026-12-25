@@ -4,6 +4,7 @@ python scripts/build_kaggle.py dev|test [results.zip of a stopped run]   the mem
 python scripts/build_kaggle.py look                                      the second look at passages and notes, stage 5b
 python scripts/build_kaggle.py answers METHOD                           answers from the notes that METHOD (rerank or match) puts first
 python scripts/build_kaggle.py unused                                    the last test of the reranker for notes, on unused questions
+python scripts/build_kaggle.py facts                                     facts taken out of the notes, to find notes by
 
 Only public benchmark text and the evaluation code go in, never papers, notes or keys. The package holds one split, so the test
 split is not on Kaggle before its run. The test package needs a clean commit and the saved dev result.
@@ -61,6 +62,9 @@ def main(split: str, stopped: Path | None = None) -> Path:
         from eval import unused_notes
         body, stores = unused_notes.pack()
         return second_look("nina-unused", "data/eval/unused-notes/questions.json", body, stores)
+    if split == "facts":
+        from eval import facts
+        return second_look("nina-facts", "data/eval/facts/package.json", facts.pack())
     if split not in SAMPLE:
         sys.exit(__doc__)
     changed = git("status", "--porcelain", "engine", "eval/*.py", "eval/gold")
