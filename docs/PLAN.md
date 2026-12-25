@@ -1,6 +1,6 @@
 # Build plan
 
-Status: approved 2026-12-23. Phase 0 and stages 1 to 5 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4's gate passed. Stage 5 is built, and its gate failed one of 13 checks (decision 62). Stage 5b is being built: the reranker passed its first rules and is not in the app yet (decision 66); whether its order gives better answers is measured next (decision 67); word matching is being measured (decision 65).
+Status: approved 2026-12-23. Phase 0 and stages 1 to 5 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4's gate passed. Stage 5 is built, and its gate failed one of 13 checks (decision 62). Stage 5b is being built: the reranker passed its first rules and is not in the app yet (decision 66); with its order of the notes, more answers were right but four fewer questions were refused that must be, so the user decides whether it is tested further (decision 68); word matching is being measured (decision 65).
 
 ## The app
 
