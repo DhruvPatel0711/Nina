@@ -3,6 +3,7 @@
 python scripts/build_kaggle.py dev|test [results.zip of a stopped run]   the memory evaluation of stage 4
 python scripts/build_kaggle.py look                                      the second look at passages and notes, stage 5b
 python scripts/build_kaggle.py answers METHOD                           answers from the notes that METHOD (rerank or match) puts first
+python scripts/build_kaggle.py unused                                    the last test of the reranker for notes, on unused questions
 
 Only public benchmark text and the evaluation code go in, never papers, notes or keys. The package holds one split, so the test
 split is not on Kaggle before its run. The test package needs a clean commit and the saved dev result.
@@ -35,7 +36,7 @@ def rows(path: Path, wanted: set[str]) -> str:
         return "".join(line for line in f if (r := json.loads(line)).get("source_id", r.get("sample_id")) in wanted)
 
 
-def second_look(name: str, holds: str, body: bytes) -> Path:
+def second_look(name: str, holds: str, body: bytes, stores: dict[str, bytes] | None = None) -> Path:
     """The code and what the model reads. The gold answers stay here."""
     out = ROOT / f"data/kaggle/{name}.zip"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -44,7 +45,8 @@ def second_look(name: str, holds: str, body: bytes) -> Path:
         for n in code():
             if not n.startswith("eval/gold/"):
                 z.write(ROOT / n, n)
-        z.writestr(holds, body)
+        for n, content in {holds: body, **(stores or {})}.items():
+            z.writestr(n, content)
     return out
 
 
@@ -55,6 +57,10 @@ def main(split: str, stopped: Path | None = None) -> Path:
     if split == "answers" and str(stopped) in ("rerank", "match"):
         from eval import look_answers
         return second_look(f"nina-answers-{stopped}", "data/eval/answers-look/requests.json", look_answers.pack(str(stopped)))
+    if split == "unused":
+        from eval import unused_notes
+        body, stores = unused_notes.pack()
+        return second_look("nina-unused", "data/eval/unused-notes/questions.json", body, stores)
     if split not in SAMPLE:
         sys.exit(__doc__)
     changed = git("status", "--porcelain", "engine", "eval/*.py", "eval/gold")
