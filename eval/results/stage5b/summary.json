@@ -1,0 +1,115 @@
+{
+ "split": "dev",
+ "methods": [
+  {
+   "method": "Reranker",
+   "on": "papers",
+   "measured": "right section among the five passages read",
+   "gain": {
+    "mean": 0.0228,
+    "low": 0.0058,
+    "high": 0.0399,
+    "papers": 80,
+    "questions": 702,
+    "keep": true,
+    "better": 24,
+    "worse": 8
+   },
+   "decision": "switched off",
+   "why": "it passed, but an answer takes about twice as long on this computer",
+   "cost": "12.9 s for an answer, 6.7 s without it"
+  },
+  {
+   "method": "Reranker",
+   "on": "notes",
+   "measured": "right answers",
+   "gain": {
+    "mean": 0.1048,
+    "low": 0.0452,
+    "high": 0.1659,
+    "papers": 98,
+    "questions": 210,
+    "keep": true,
+    "better": 31,
+    "worse": 9,
+    "old": 88,
+    "new": 110
+   },
+   "decision": "dropped",
+   "why": "it refused 75 of the 100 questions it must refuse, against 79",
+   "cost": null
+  },
+  {
+   "method": "Word by word matching",
+   "on": "papers",
+   "measured": "right section among the five passages read",
+   "gain": {
+    "mean": 0.0128,
+    "low": 0.0,
+    "high": 0.0271,
+    "papers": 80,
+    "questions": 702,
+    "keep": false,
+    "better": 19,
+    "worse": 10
+   },
+   "decision": "dropped",
+   "why": "the interval touches zero",
+   "cost": "0.07 s for a question, on a processor"
+  },
+  {
+   "method": "Word by word matching",
+   "on": "notes",
+   "measured": "all evidence among the ten notes read, LongMemEval",
+   "gain": {
+    "mean": -0.0605,
+    "low": -0.0921,
+    "high": -0.0263,
+    "papers": 380,
+    "questions": 380,
+    "keep": false,
+    "better": 10,
+    "worse": 33
+   },
+   "decision": "dropped",
+   "why": "it found less there",
+   "cost": null
+  },
+  {
+   "method": "Facts written by a model",
+   "on": "notes",
+   "measured": "all evidence among the ten notes read, against a plain search of the user's own words, LongMemEval",
+   "gain": {
+    "mean": -0.0316,
+    "low": -0.0526,
+    "high": -0.0105,
+    "papers": 380,
+    "questions": 380,
+    "keep": false,
+    "better": 2,
+    "worse": 14
+   },
+   "decision": "dropped",
+   "why": "the user's own words did better on all three sets",
+   "cost": "5.6 hours of model time for 19,224 notes"
+  },
+  {
+   "method": "Links between the facts",
+   "on": "notes",
+   "measured": "all evidence among the ten notes read, against the facts alone, LoCoMo",
+   "gain": {
+    "mean": -0.0042,
+    "low": -0.0171,
+    "high": 0.0089,
+    "papers": 8,
+    "questions": 1189,
+    "keep": false,
+    "better": 15,
+    "worse": 20
+   },
+   "decision": "dropped",
+   "why": "no gain",
+   "cost": null
+  }
+ ]
+}

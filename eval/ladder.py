@@ -11,6 +11,7 @@ import time
 
 from engine.core.contracts import DataClass
 from engine.core.models import ModelClient, ModelError
+from engine.core.store import Store
 from engine.rag.search import REWRITE, Plan, Queries, search
 from eval.corpus import USER, WORK, build, questions
 from eval.runs import gain, interval, load, save
@@ -28,6 +29,7 @@ RUNGS = {
     "vector-gemma": (GEMMA, False, Plan()),
     "hybrid-gemma": (GEMMA, False, Plan(words=True)),
     # embeddinggemma won, so what follows is added to that.
+    "gemma-title": (GEMMA, True, Plan(words=True)),  # The free way that decision 76 compares with.
     "gemma-rewrite": (GEMMA, False, Plan(words=True, rewrite=True)),
 }
 MEASURES = ("section@5", "paper@5", "section_mrr")
@@ -57,9 +59,10 @@ def summary(scores: dict[str, dict], paper: dict[str, str], info: dict[str, dict
     return {**out, "section@5_by_slice": {s: {"mean": round(statistics.mean(v), 3), "questions": len(v)} for s, v in sorted(slices.items())}}
 
 
-def measure(name: str, split: str, limit: int | None = None) -> dict:
+def measure(name: str, split: str, limit: int | None = None, store: Store | None = None) -> dict:
+    """store: another index to search with the steps of this rung."""
     embed_model, context, plan = RUNGS[name]
-    store = build(embed_model, context)
+    store = store or build(embed_model, context)
     models = ModelClient(embed_model=embed_model, cache=WORK / "calls.db")
     asked = dict(list(questions(split).items())[:limit])
     if plan.rewrite:  # All rewording first. By turns, Ollama loads both models again for every question, about 20 s each.

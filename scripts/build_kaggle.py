@@ -5,12 +5,14 @@ python scripts/build_kaggle.py look                                      the sec
 python scripts/build_kaggle.py answers METHOD                           answers from the notes that METHOD (rerank or match) puts first
 python scripts/build_kaggle.py unused                                    the last test of the reranker for notes, on unused questions
 python scripts/build_kaggle.py facts                                     facts taken out of the notes, to find notes by
+python scripts/build_kaggle.py last                                      context lines, a second search and summaries: the last three methods
 
 Only public benchmark text and the evaluation code go in, never papers, notes or keys. The package holds one split, so the test
 split is not on Kaggle before its run. The test package needs a clean commit and the saved dev result.
 The replies of a stopped run go along, so no question is asked twice.
 """
 import json
+import sqlite3
 import subprocess
 import sys
 import zipfile
@@ -65,6 +67,12 @@ def main(split: str, stopped: Path | None = None) -> Path:
     if split == "facts":
         from eval import facts
         return second_look("nina-facts", "data/eval/facts/package.json", facts.pack())
+    if split == "last":
+        from eval import cloud
+        db = sqlite3.connect(ROOT / "data/eval/sections-embeddinggemma/nina.db")
+        index = db.serialize()
+        db.close()
+        return second_look("nina-last", "data/eval/last/package.json", cloud.pack(), {"data/eval/sections-embeddinggemma/nina.db": index})
     if split not in SAMPLE:
         sys.exit(__doc__)
     changed = git("status", "--porcelain", "engine", "eval/*.py", "eval/gold")

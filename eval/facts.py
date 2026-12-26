@@ -188,6 +188,38 @@ def joined(present: list[str], found: list[str]) -> list[str]:
     return list(fuse([present, found]))
 
 
+def sides(bench: str, row: dict, looked: dict, kept: dict, ways: tuple[str, ...], main: str, rng: random.Random) -> tuple[dict, dict[str, dict[str, float]]]:
+    """The questions of one benchmark, and for each way of finding notes whether all evidence is among the ten notes read.
+    Every way is joined with the present order. "chance" draws as many notes as `main` found."""
+    store = Store(WORK / f"memory-{bench}-dev")
+    asked = {q: i for q, i in memory.questions(bench, "dev", bench == "s").items() if i["evidence"] and not i["refuse"] and f"{bench}/{q}" in row}
+    source, by_text = {}, {}
+    for user in {i["history"] for i in asked.values()}:
+        for m in store.memories(user):
+            source[m.memory_id] = m.sources[0].doc_id
+            by_text[user, m.sources[0].doc_id, m.content] = m.memory_id
+    store.close()
+    every: dict[str, list[str]] = {}
+    for (user, _, _), m in by_text.items():
+        every.setdefault(user, []).append(m)
+    read: dict[str, dict[str, float]] = {side: {} for side in ("old", *ways, "chance")}
+    for q, i in asked.items():
+        key, user = f"{bench}/{q}", i["history"]
+        present = [by_text[user, d, looked["texts"][t]] for d, t in zip(kept[key], looked["questions"][key]["texts"], strict=True)]
+        found = {side: row[key][side] for side in ways}
+        if any(m not in source for found_by in found.values() for m in found_by):
+            raise SystemExit(f"{key}: a way of searching leads to a note that is not here")
+        found["chance"] = rng.sample(every[user], min(len(found[main]), len(every[user])))
+        order = {"old": present} | {side: joined(present, f) for side, f in found.items()}
+        for side, o in order.items():
+            read[side][q] = float(set(i["evidence"]) <= {source[m] for m in o[:READ["notes"]]})
+    return asked, read
+
+
+def passes(parts: dict, name: str) -> bool:
+    return any(parts[b][name]["keep"] for b in ("oracle", "locomo")) and all(parts[b][name]["mean"] >= 0 for b in BENCHES)
+
+
 def judge() -> dict:
     body, kept = (HERE / "package.json").read_bytes(), json.loads((LOOK / "kept.json").read_text(encoding="utf-8"))["places"]
     sent, looked = json.loads(body), json.loads((LOOK / "package.json").read_bytes())
@@ -200,39 +232,15 @@ def judge() -> dict:
         raise SystemExit("the cloud run did not finish")
     rng, parts = random.Random(SEED), {}
     for bench in BENCHES:
-        store = Store(WORK / f"memory-{bench}-dev")
-        asked = {q: i for q, i in memory.questions(bench, "dev", bench == "s").items() if i["evidence"] and not i["refuse"] and f"{bench}/{q}" in row}
-        source, by_text = {}, {}
-        for user in {i["history"] for i in asked.values()}:
-            for m in store.memories(user):
-                source[m.memory_id] = m.sources[0].doc_id
-                by_text[user, m.sources[0].doc_id, m.content] = m.memory_id
-        store.close()
-        every: dict[str, list[str]] = {}
-        for (user, _, _), m in by_text.items():
-            every.setdefault(user, []).append(m)
-        read: dict[str, dict[str, float]] = {side: {} for side in ("old", "facts", "linked", "own_words", "chance")}
-        for q, i in asked.items():
-            key, user = f"{bench}/{q}", i["history"]
-            present = [by_text[user, d, looked["texts"][t]] for d, t in zip(kept[key], looked["questions"][key]["texts"], strict=True)]
-            found = {side: row[key][side] for side in ("facts", "linked", "own_words")}
-            if any(m not in source for found_by in found.values() for m in found_by):
-                raise SystemExit(f"{key}: a fact leads to a note that is not here")
-            found["chance"] = rng.sample(every[user], min(len(found["facts"]), len(every[user])))
-            order = {"old": present} | {side: joined(present, f) for side, f in found.items()}
-            for side, o in order.items():
-                read[side][q] = float(set(i["evidence"]) <= {source[m] for m in o[:READ["notes"]]})
+        asked, read = sides(bench, row, looked, kept, ("facts", "linked", "own_words"), "facts", rng)
         group = {q: i["group"] for q, i in asked.items()}
         parts[bench] = {"old": interval([(group[q], v) for q, v in read["old"].items()]), "facts": gain(read["facts"], read["old"], group), "facts_over_own_words": gain(read["facts"], read["own_words"], group), "linked_over_facts": gain(read["linked"], read["facts"], group),
                         "linked": gain(read["linked"], read["old"], group), "own_words": gain(read["own_words"], read["old"], group), "control_notes_by_chance": gain(read["chance"], read["old"], group),
                         "scores": {q: {side: read[side][q] for side in ("old", "facts", "linked", "own_words")} for q in asked}}
-
-    def passes(name: str) -> bool:
-        return any(parts[b][name]["keep"] for b in ("oracle", "locomo")) and all(parts[b][name]["mean"] >= 0 for b in BENCHES)
-    if passes("control_notes_by_chance"):
+    if passes(parts, "control_notes_by_chance"):
         raise SystemExit("the control passed: notes drawn by chance must not help")
-    checks = {"facts": passes("facts") and passes("facts_over_own_words")}
-    checks["links"] = checks["facts"] and passes("linked_over_facts")
+    checks = {"facts": passes(parts, "facts") and passes(parts, "facts_over_own_words")}
+    checks["links"] = checks["facts"] and passes(parts, "linked_over_facts")
     cost = {"groups": len(taken), "facts": sum(len(t["facts"]) for t in taken), "notes_without_an_end": sum(t["failed"] for t in taken), "seconds": round(sum(t["seconds"] for t in taken)),
             "tokens_in": sum(t["tokens"][0] for t in taken), "tokens_out": sum(t["tokens"][1] for t in taken), "seconds_for_a_group_median": statistics.median(t["seconds"] for t in taken),
             "seconds_for_the_links_median": statistics.median(r["seconds"][1] for r in rows)}

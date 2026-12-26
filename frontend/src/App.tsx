@@ -5,9 +5,10 @@ import { addPaper, ApiError, ask, checkNote, deletePaper, fileUrl, forgetNote, l
 import { DeletePaper, ReceiptView } from './Delete'
 import { NotesUsed, Tell, Timeline } from './Memory'
 import { PdfPage, usePdf } from './Pdf'
-import { Results, type Summary } from './Results'
+import { Results, type Methods, type Summary } from './Results'
 import { TraceView } from './Trace'
 import measured from '../../eval/results/stage3/summary.json'
+import tried from '../../eval/results/stage5b/summary.json'
 import { mainPage, type AskResult, type DataClass, type Doc, type Memory, type Receipt, type Source } from './types'
 import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, useNarrow, Working, type Refused, type Screen, type Step } from './ui'
 
@@ -156,7 +157,7 @@ export function App() {
             {memory.notes?.length === 0 && !memory.failure && <p className="empty">No notes yet.</p>}
           </div> : screen === 'results' ? <div className="column">
             <h1>Results</h1>
-            <Results data={measured as unknown as Summary} />
+            <Results data={measured as unknown as Summary} tried={tried as Methods} />
           </div> : <>
             <div className="scroll"><div className="column">
               <h1 className={turn ? 'sr-only' : undefined}>Ask your papers</h1>

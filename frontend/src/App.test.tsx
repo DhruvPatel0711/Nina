@@ -198,6 +198,7 @@ test('the results page shows each technique with its decision, and works while t
   const rows = [...document.querySelectorAll('.results tbody tr')]
   expect(rows.length).toBeGreaterThan(1)
   expect(rows[0].textContent).toContain('Search by meaning')
+  expect(rows.some((r) => /Reranker, for notes.*dropped.*\+10\.5/.test(r.textContent!))).toBe(true)
   expect(document.querySelector('nav a[aria-current]')!.textContent).toBe('Results')
 })
 test('folding moves the answer from where it was in the time of the panel, and folded screens keep their names', async () => {

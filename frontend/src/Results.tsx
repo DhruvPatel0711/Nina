@@ -1,4 +1,4 @@
-// What was measured in stage 3. The numbers come from eval/results/stage3/summary.json, written by eval/report.py.
+// What was measured. The numbers come from summary.json in eval/results/stage3 and stage5b, written by eval/report.py.
 type Interval = { mean: number; low: number; high: number; papers: number; questions: number }
 type Gain = Interval & { keep: boolean; better: number; worse: number }
 export type Summary = {
@@ -9,8 +9,9 @@ export type Summary = {
   test: { questions: number; papers: number; passed: boolean; search: { run: string; label: string; 'section@5': Interval; seconds: number }[]; answers: Summary['answers'][number] } | null
   limits: string[]
 }
+export type Methods = { methods: { method: string; on: string; measured: string; gain: Gain; decision: string; why: string; cost: string | null }[] }
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`
-const points = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(1)}`
+const points = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${(Math.round(Math.abs(v) * 1000) / 10).toFixed(1)}`
 
 /** A dot for the measured value and a line for the interval, on one scale for the whole column. */
 function Range({ value, from }: { value: Interval; from: number }) {
@@ -19,7 +20,7 @@ function Range({ value, from }: { value: Interval; from: number }) {
 }
 const Rate = ({ v }: { v?: Interval | null }) => v ? <td><b>{pct(v.mean)}</b><small>{pct(v.low)} to {pct(v.high)}<br />{v.questions} questions</small></td> : <td>–</td>
 
-export function Results({ data }: { data: Summary }) {
+export function Results({ data, tried }: { data: Summary; tried: Methods }) {
   const from = Math.floor(Math.min(...data.search.map((r) => r['section@5'].low)) * 20) / 20
   const label = (run: string) => data.search.find((r) => r.run === run)?.label.toLowerCase() ?? run
   return (
@@ -55,6 +56,20 @@ export function Results({ data }: { data: Summary }) {
           </table>
         </div>
       </section>}
+      <section>
+        <h2>Newer methods, one at a time</h2>
+        <p>Each was added to the search above and measured on practice questions. A method enters the app only if its whole interval is above zero and it does not make Nina answer what she should refuse.</p>
+        <div className="trace-scroll" tabIndex={0} role="region" aria-label="Newer methods">
+          <table>
+            <thead><tr><th scope="col">Method</th><th scope="col">Change, in points</th><th scope="col">What it costs</th></tr></thead>
+            <tbody>{tried.methods.map((m) => <tr key={m.method + m.on}>
+              <th scope="row"><b>{m.method}, for {m.on}</b><small><strong data-kept={m.decision === 'kept' || undefined}>{m.decision}</strong> {m.why}</small></th>
+              <td><b>{points(m.gain.mean)}</b><small>{points(m.gain.low)} to {points(m.gain.high)}<br />{m.measured}</small></td>
+              <td>{m.cost ? <small>{m.cost}</small> : '–'}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </section>
       {data.test && <section>
         <h2>The one test run</h2>
         <p>{data.test.questions} questions about {data.test.papers} other papers, opened once after every choice was made. {data.test.passed ? 'Every check passed.' : 'One check failed: with the first embedding model, meaning and words together found no more than words alone. The rule said to drop meaning search. It was kept as a recorded exception, because the search used in the app found somewhat more than words alone, though that lead is not certain.'}</p>

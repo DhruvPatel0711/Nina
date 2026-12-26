@@ -1,6 +1,6 @@
 // Invented papers and answers. Nothing here comes from a real paper or a benchmark.
 import { useLayoutEffect } from 'react'
-import type { Summary } from '../src/Results'
+import type { Methods, Summary } from '../src/Results'
 import type { Doc, Evidence, Source, Trace, Memory } from '../src/types'
 import type { OnDrawn } from '../src/ui'
 
@@ -76,6 +76,9 @@ export const MEASURED: Summary = {
   test: { questions: 60, papers: 8, passed: true, search: [{ run: 'a', label: 'Search by meaning', 'section@5': range(0.7, 0.58, 0.81), seconds: 0.06 }, { run: 'b', label: 'Meaning and words together', 'section@5': range(0.78, 0.67, 0.88), seconds: 0.09 }],
     answers: { model: 'sample-model', summary: { answered_but_should_refuse: range(0.1, 0.02, 0.2), refused_but_should_answer: range(0.2, 0.08, 0.34), refused_with_gold_section_read: null, seconds_median: 5.8 } } },
 }
+export const TRIED: Methods = { methods: [
+  { method: 'Reranker', on: 'papers', measured: 'right section among the five passages read', gain: gain(0.03, 0.01, 0.05)['section@5'], decision: 'kept', why: 'the whole interval is above zero', cost: '7.1 s for an answer, 6.2 s without it' },
+  { method: 'A method with a very long name that has to break', on: 'notes', measured: 'right answers', gain: gain(-0.02, -0.06, 0.02)['section@5'], decision: 'dropped', why: 'no gain', cost: null }] }
 
 const note = (memory_id: string, content: string, valid_from: string, valid_to: string | null = null, supersedes: string | null = null, sources = [content]): Memory =>
   ({ memory_id, content, valid_from, valid_to, supersedes, learned_at: valid_from, sources: sources.map((snippet) => ({ snippet })) })

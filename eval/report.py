@@ -1,4 +1,8 @@
-"""Collect the saved runs into one file for the results page: python -m eval.report"""
+"""Collect the saved runs for the results page.
+
+python -m eval.report           the search and the answer models of stage 3
+python -m eval.report methods   the methods of stage 5b
+"""
 import json
 import sys
 
@@ -32,6 +36,34 @@ LIMITS = [
 ]
 
 
+METHODS = RESULTS.parent / "stage5b"
+
+
+def methods() -> int:
+    """One row for each method and what it was tried on, with the number that decided. The decisions are explained in docs/DECISIONS.md."""
+    def run(name):
+        return json.loads((METHODS / f"{name}.json").read_text(encoding="utf-8"))
+    look, match, unused, facts, time = (run(n) for n in ("look-rerank", "look-match", "unused-rerank", "look-facts", "rerank-time"))
+    wait = {side: time["summary"][side]["all"]["median"] for side in ("without", "with")}
+    rows = [
+        ("Reranker", "papers", "right section among the five passages read", look["summary"]["papers"]["gain"]["read"], "switched off",
+         "it passed, but an answer takes about twice as long on this computer", f"{wait['with']:.1f} s for an answer, {wait['without']:.1f} s without it"),
+        ("Reranker", "notes", "right answers", unused["summary"]["right_when_it_should_answer"], "dropped",
+         f"it refused {unused['summary']['refused_when_it_should']['new']} of the 100 questions it must refuse, against {unused['summary']['refused_when_it_should']['old']}", None),
+        ("Word by word matching", "papers", "right section among the five passages read", match["summary"]["papers"]["gain"]["read"], "dropped",
+         "the interval touches zero", f"{match['summary']['papers']['seconds_median']:.2f} s for a question, on a processor"),
+        ("Word by word matching", "notes", "all evidence among the ten notes read, LongMemEval", match["summary"]["oracle"]["gain"]["read"], "dropped", "it found less there", None),
+        ("Facts written by a model", "notes", "all evidence among the ten notes read, against a plain search of the user's own words, LongMemEval", facts["summary"]["oracle"]["facts_over_own_words"], "dropped",
+         "the user's own words did better on all three sets", f"{facts['cost']['seconds'] / 3600:.1f} hours of model time for 19,224 notes"),
+        ("Links between the facts", "notes", "all evidence among the ten notes read, against the facts alone, LoCoMo", facts["summary"]["locomo"]["linked_over_facts"], "dropped", "no gain", None),
+    ]
+    keys = ("method", "on", "measured", "gain", "decision", "why", "cost")
+    out = {"split": "dev", "methods": [dict(zip(keys, r, strict=True)) for r in rows]}
+    (METHODS / "summary.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(*((r[0], r[1], r[3]["mean"], r[4]) for r in rows), sep="\n")
+    return 0
+
+
 def main() -> int:
     rows = []
     for name, base, label in LADDER:
@@ -63,4 +95,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(methods() if sys.argv[1:] == ["methods"] else main())

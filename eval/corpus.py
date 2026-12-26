@@ -1,11 +1,12 @@
 """The benchmark's own sections as an index, cut by the app's own chunker. Gold names sections, so techniques are compared here."""
+import hashlib
 import json
 import re
 from datetime import UTC, datetime
 from pathlib import Path
 
 from engine.core.contracts import Access, Block, DataClass, Document, ParagraphLocator, ParseResult
-from engine.core.models import ModelClient
+from engine.core.models import ModelClient, ModelError
 from engine.core.store import Store
 from engine.docs.chunk import chunk
 from eval.library import ROOT, USER, papers
@@ -35,9 +36,25 @@ def blocks(section: dict) -> list[Block]:
     return out
 
 
-def build(embed_model: str, context: bool = False) -> Store:
-    """Index all 110 papers. Papers already done are skipped, so it can be stopped. context: put the paper's title before each chunk."""
-    store = Store(WORK / f"sections-{re.sub(r'\W+', '_', embed_model)}{'-context' if context else ''}")
+def vectors(models: ModelClient, texts: list[str], plain: list[str]) -> tuple[list[bytes], list[str]]:
+    """The vectors, and the texts they stand for. A text the embedding model finds too long is indexed as it was without the addition."""
+    try:
+        return models.embed(texts, "search_document", DataClass.PUBLIC), texts
+    except ModelError as ex:
+        if "returned 400" not in str(ex) or texts == plain:
+            raise
+    if len(texts) == 1:
+        return vectors(models, plain, plain)
+    half = len(texts) // 2
+    (a, x), (b, y) = vectors(models, texts[:half], plain[:half]), vectors(models, texts[half:], plain[half:])
+    return a + b, x + y
+
+
+def build(embed_model: str, context: bool = False, lines: dict[str, str] | None = None) -> Store:
+    """Index all 110 papers. Papers already done are skipped, so it can be stopped. context: put the paper's title before each chunk.
+    lines: chunk ID to the text to put before it. Other lines make another index."""
+    name = "-context" if context else f"-lines-{hashlib.sha256(json.dumps(lines, sort_keys=True).encode()).hexdigest()[:8]}" if lines else ""
+    store = Store(WORK / f"sections-{re.sub(r'\W+', '_', embed_model)}{name}")
     models = ModelClient(embed_model=embed_model)
     done = {r["doc_id"] for r in store.db.execute("SELECT DISTINCT doc_id FROM chunks")}
     for p in papers():
@@ -50,9 +67,10 @@ def build(embed_model: str, context: bool = False) -> Store:
                              blocks=[b for s in paper["sections"] for b in blocks(s)])
         chunks = chunk(doc, parsed)
         title = " ".join(paper["title"].split())
-        texts = [f"{title}\n{c.text}" if context else c.text for c in chunks]
+        before = [title if context else (lines or {}).get(c.chunk_id, "") for c in chunks]
+        made, texts = vectors(models, [f"{b}\n{c.text}" if b else c.text for b, c in zip(before, chunks)], [c.text for c in chunks])
         store.add_document(doc)
-        store.replace_chunks(doc.doc_id, embed_model, chunks, models.embed(texts, "search_document", DataClass.PUBLIC), texts)
+        store.replace_chunks(doc.doc_id, embed_model, chunks, made, texts)
     return store
 
 

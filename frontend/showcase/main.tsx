@@ -12,7 +12,7 @@ import '../src/ui.css'
 import '../src/trace.css'
 import './showcase.css'
 import { HoldDemo, PermissionDemo, SourcesDemo, WorkingDemo } from './bits'
-import { CITED, DOCS, EVIDENCE, IMPORTS, MEASURED, MockPage, NAMES, NO_PLACE, NOTES, PAGES, TEXT, TRACE } from './sample'
+import { CITED, DOCS, EVIDENCE, IMPORTS, MEASURED, MockPage, NAMES, NO_PLACE, NOTES, PAGES, TEXT, TRACE, TRIED } from './sample'
 
 const Card = ({ n, name, tip, wide, children }: { n: string; name: string; tip: string; wide?: boolean; children: ReactNode }) =>
   <article className={wide ? 'wide' : undefined}><header><h2>{name}</h2><p>{tip} <small>{/,/.test(n) ? 'Components' : 'Component'} {n}</small></p></header><div className="stage">{children}</div></article>
@@ -104,7 +104,7 @@ function Page() {
     <Card wide n="1, 2, 3, 4, 5, 12" name="Ask and check" tip="Press a number or the passage card: the paper opens with the words marked. Drag the divider. In the paper, arrow keys turn pages, which slide in from that side, + and - zoom, Escape closes."><Checked /></Card>
     <Card wide n="11" name="Honest refusal" tip="No answer is made up. The closest passages can still be opened."><Refused_ /></Card>
     <Card wide n="13" name="See why" tip="Open it: each column is a search step, and each number is the place that step gave the passage."><TraceView trace={TRACE} names={NAMES} read={TRACE.passages.slice(0, 4).map((p) => p.chunk_id)} cited={TRACE.passages.slice(0, 2).map((p) => p.chunk_id)} /></Card>
-    <Card wide n="14" name="Results" tip="A dot is the measured value, its line the 95% interval. Every technique says whether it was kept."><Results data={MEASURED} /></Card>
+    <Card wide n="14" name="Results" tip="A dot is the measured value, its line the 95% interval. Every technique says whether it was kept."><Results data={MEASURED} tried={TRIED} /></Card>
     <Card n="7" name="Question box" tip="Enter asks, and the arrow gives way to Stop. In an empty box, the up arrow brings back your last question."><Box /></Card>
     <Card n="6" name="Navigation" tip="Press a screen, and the field slides to it. Fold it to icons, and press again halfway: it turns around. On a phone it becomes a bar at the bottom."><Nav /></Card>
     <Card wide n="8, 9" name="Adding papers" tip="Drag files over the box and the pile spreads. Drop them or choose them; nothing leaves this page. Each import runs through the four real stages."><Adding /></Card>
