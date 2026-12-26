@@ -1,0 +1,15 @@
+{
+ "run": "rerank-time",
+ "date": "2026-12-26",
+ "commit": "e63b831",
+ "uncommitted_changes": true,
+ "seed": 20261223,
+ "questions": 20,
+ "passages_looked_at": 30,
+ "models": ["embeddinggemma", "hf.co/mradermacher/Yuanbao-Reranker-0.6B-GGUF:Q8_0", "qwen3:4b-instruct"],
+ "card_examples": [0.9903, 0.0032, 0.9056],
+ "share_on_the_graphics_card": {"without": {"qwen3:4b-instruct": 0.55, "embeddinggemma:latest": 1.0}, "with": {"qwen3:4b-instruct": 0.55, "hf.co/mradermacher/Yuanbao-Reranker-0.6B-GGUF:Q8_0": 1.0, "embeddinggemma:latest": 1.0}},
+ "summary": {"without": {"search": {"median": 0.18, "longest": 1.87}, "answer": {"median": 6.39, "longest": 16.07}, "all": {"median": 6.72, "longest": 16.26}}, "with": {"search": {"median": 4.21, "longest": 6.2}, "answer": {"median": 8.52, "longest": 17.65}, "all": {"median": 12.91, "longest": 21.52}}},
+ "median_of_the_extra_seconds": {"search": 3.95, "answer": 2.21, "all": 5.88},
+ "seconds": {"without": [{"search": 1.87, "answer": 6.67, "all": 8.53}, {"search": 0.18, "answer": 3.2, "all": 3.37}, {"search": 0.18, "answer": 5.48, "all": 5.66}, {"search": 0.16, "answer": 5.93, "all": 6.09}, {"search": 0.17, "answer": 7.66, "all": 7.83}, {"search": 0.18, "answer": 5.39, "all": 5.58}, {"search": 0.17, "answer": 4.91, "all": 5.08}, {"search": 0.19, "answer": 6.96, "all": 7.14}, {"search": 0.16, "answer": 11.38, "all": 11.54}, {"search": 0.18, "answer": 3.81, "all": 3.99}, {"search": 0.17, "answer": 3.53, "all": 3.7}, {"search": 0.18, "answer": 8.65, "all": 8.83}, {"search": 0.31, "answer": 8.71, "all": 9.02}, {"search": 0.2, "answer": 12.36, "all": 12.57}, {"search": 0.2, "answer": 4.76, "all": 4.96}, {"search": 0.19, "answer": 6.11, "all": 6.3}, {"search": 0.19, "answer": 2.76, "all": 2.95}, {"search": 0.19, "answer": 16.07, "all": 16.26}, {"search": 0.19, "answer": 7.08, "all": 7.26}, {"search": 0.18, "answer": 7.1, "all": 7.28}], "with": [{"search": 4.5, "answer": 8.94, "all": 13.45}, {"search": 4.49, "answer": 9.01, "all": 13.5}, {"search": 4.07, "answer": 8.09, "all": 12.16}, {"search": 3.88, "answer": 5.13, "all": 9.01}, {"search": 3.43, "answer": 9.29, "all": 12.71}, {"search": 4.14, "answer": 13.56, "all": 17.7}, {"search": 3.98, "answer": 8.03, "all": 12.01}, {"search": 3.87, "answer": 7.83, "all": 11.7}, {"search": 4.09, "answer": 9.02, "all": 13.11}, {"search": 4.82, "answer": 9.46, "all": 14.29}, {"search": 4.32, "answer": 6.41, "all": 10.73}, {"search": 4.28, "answer": 12.12, "all": 16.4}, {"search": 4.36, "answer": 8.02, "all": 12.39}, {"search": 4.14, "answer": 10.85, "all": 14.98}, {"search": 6.2, "answer": 7.04, "all": 13.24}, {"search": 5.05, "answer": 10.37, "all": 15.42}, {"search": 5.52, "answer": 4.92, "all": 10.44}, {"search": 3.87, "answer": 17.65, "all": 21.52}, {"search": 4.32, "answer": 7.88, "all": 12.2}, {"search": 4.08, "answer": 7.13, "all": 11.21}]}
+}
