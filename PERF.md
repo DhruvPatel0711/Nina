@@ -6,7 +6,7 @@ What was measured on 2026-12-26, on an i7-12650H with 16 GB memory and Windows 1
 
 `scripts/bench/bench.py` holds one command for each operation. It does one warm-up and then five measured runs, one after the other. **No model runs in it:** a stand-in for Ollama answers at once, so the times are the engine's own share. The index is a temporary copy of the 110-paper index (7,985 passages) in `data/`, which is not in the repository. The questions and notes are made up.
 
-Run each command as `uv run --no-sync python scripts/bench/bench.py NAME`. `--root` measures another checkout, and `--db` names the index to copy.
+Run each command as `uv run --no-sync python scripts/bench/bench.py NAME`. `--root` measures another checkout, and `--db` names the index to copy. It needs `psutil`, which comes with `uv sync --group docling`.
 
 ## Baseline
 
@@ -24,7 +24,7 @@ Requests go over HTTP. Their spread is the lowest and highest of five runs of 20
 | `POST /ask` without the models, p95 | `api` | 153 ms | 144 to 161 | 91 ms | -41% |
 | `POST /ask` without the models, 200 notes, p50 | `api` | 141 ms | 130 to 143 | 93 ms | -34% |
 | `POST /ask` without the models, 200 notes, p95 | `api` | 159 ms | 152 to 163 | 116 ms | -25% |
-| All Python tests | `tests` | 51.7 s | 50.8 to 53.5 | 30.1 s | -44% |
+| All Python tests | `tests` | 51.7 s | 50.8 to 53.5 | 30.1 s (27.0 to 60.4) | -44% |
 | Page tests | `vitest` | 2.67 s | 2.62 to 2.86 | 3.09 s | none |
 | Type check | `types` | 0.23 s | 0.22 to 0.24 | 0.24 s | none |
 | Page build | `build` | 0.64 s | 0.57 to 0.87 | 0.64 s | none |
@@ -73,7 +73,7 @@ The question was whether a large speedup was missed. **In the engine, no.** A se
 
 ### Done
 
-- **Row 3, tests do not wait for the disk (`tests/conftest.py`):** 51.7 to 33.4 s, all 232 tests pass. The trial's 25.3 s was one run that also touched the lock files. In the final sitting it was 53.6 s (52.4 to 55.0) to 30.1 s (27.0 to 60.4). **Two single runs took twice as long** (66 and 60 s). Fifty more full runs, watched for a test that hangs, showed no wait and no failure. The page server, which no fix touches, also started at half speed now and then (1,107 against 556 ms). So the computer itself probably slows down at times. That is not proven. While the tests run, the largest user of the processor is Windows' virus scanner, with 1.3 to 3 cores. It stays on.
+- **Row 3, tests do not wait for the disk (`tests/conftest.py`):** 51.7 to 33.4 s, all 232 tests pass. The trial's 25.3 s was one run that also touched the lock files. In the final sitting it was 53.6 s (52.4 to 55.0) to 30.1 s (27.0 to 60.4). **Open:** two single runs took 30 to 34 s longer (66 and 60 s). That is close to SQLite's 30 s lock timeout in `store.py`, so a wait for a lock is a candidate. The computer slowing down is another, because the page server also started at half speed now and then. Neither is proven. Fifty more full runs showed no wait and no failure, but they ran three or four at a time, and the slow ones ran alone. While the tests run, the largest user of the processor is Windows' virus scanner, with 1.3 to 3 cores. It stays on.
 - **Row 4, an index for what a user may see (`engine/core/store.py`):** old and new code were measured back to back. `POST /search` went from 129 ms (114 to 137) to 91 ms (84 to 96), and `POST /ask` without the models from 134 to 92 ms. With 200 notes it went from 152 to 100 ms. `GET /documents` does not use the index and stayed at 15 ms. An existing library gets the index when it is next opened. A first measurement was thrown away, because another project's tests kept the processor 48% busy.
 - **Row 5, the certificate list is read once (`engine/core/models.py`):** measured back to back with the commit before. `GET /documents` went from 14.6 to 3.9 ms, `GET /memories` from 16.6 to 6.3 ms, and `POST /search` from 92 ms (87 to 97) to 76 ms (64 to 80). Certificates are checked as before.
 
