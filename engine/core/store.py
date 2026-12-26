@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS chunks(
   id INTEGER PRIMARY KEY, chunk_id TEXT NOT NULL UNIQUE, doc_id TEXT NOT NULL REFERENCES documents ON DELETE CASCADE,
   embed_model TEXT NOT NULL, text TEXT NOT NULL, sources TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS chunks_doc ON chunks(doc_id);
+CREATE INDEX IF NOT EXISTS chunks_visible ON chunks(embed_model, doc_id);
 CREATE VIRTUAL TABLE IF NOT EXISTS vectors USING vec0(id INTEGER PRIMARY KEY, e FLOAT[{DIMENSIONS}] distance_metric=cosine);
 CREATE TABLE IF NOT EXISTS memories(
   id INTEGER PRIMARY KEY, memory_id TEXT NOT NULL UNIQUE, owner_id TEXT NOT NULL, embed_model TEXT NOT NULL, data TEXT NOT NULL);

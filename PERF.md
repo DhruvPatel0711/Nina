@@ -66,6 +66,7 @@ The checks at 819c023 all pass: 232 Python tests, 48 page tests, type check, bui
 ### Done
 
 - **Row 3, tests do not wait for the disk (`tests/conftest.py`):** 51.7 to 33.4 s, all 232 tests pass. The trial's 25.3 s was one run that also touched the lock files. In a first series of five runs the median was 32.4 s, but one run took 66.3 s. It did not come back in five more full runs and ten runs of the tests that use threads, and its cause was not found. While the tests run, the largest user of the processor is Windows' virus scanner, with 1.3 to 3 cores. It stays on.
+- **Row 4, an index for what a user may see (`engine/core/store.py`):** old and new code were measured back to back. `POST /search` went from 129 ms (114 to 137) to 91 ms (84 to 96), and `POST /ask` without the models from 134 to 92 ms. With 200 notes it went from 152 to 100 ms. `GET /documents` does not use the index and stayed at 15 ms. An existing library gets the index when it is next opened. A first measurement was thrown away, because another project's tests kept the processor 48% busy.
 
 ### Tried and rejected
 
