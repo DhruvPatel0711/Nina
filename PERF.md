@@ -10,34 +10,34 @@ Run each command as `uv run --no-sync python scripts/bench/bench.py NAME`. `--ro
 
 ## Baseline
 
-Requests go over HTTP. Their spread is the lowest and highest of five runs of 20 or 40 requests. "Current" stays empty until a change is approved.
+Requests go over HTTP. Their spread is the lowest and highest of five runs of 20 or 40 requests. "Current" is commit 2dd0abd. "Change" compares it with 819c023 measured again in the same sitting, so it can differ a little from the first two numbers. "None" means that the ranges overlap; no fix touches those parts.
 
 | Operation | Command | Baseline median | Spread | Current | Change |
 |---|---|---|---|---|---|
-| `GET /documents`, 110 papers, p50 | `api` | 14.1 ms | 13.9 to 14.2 | | |
-| `GET /documents`, 110 papers, p95 | `api` | 16.0 ms | 15.4 to 17.1 | | |
-| `GET /memories`, 200 notes, p50 | `api` | 16.0 ms | 15.6 to 16.1 | | |
-| `GET /memories`, 200 notes, p95 | `api` | 18.0 ms | 16.7 to 19.5 | | |
-| `POST /search`, p50 | `api` | 127 ms | 124 to 130 | | |
-| `POST /search`, p95 | `api` | 146 ms | 140 to 148 | | |
-| `POST /ask` without the models, p50 | `api` | 128 ms | 121 to 137 | | |
-| `POST /ask` without the models, p95 | `api` | 153 ms | 144 to 161 | | |
-| `POST /ask` without the models, 200 notes, p50 | `api` | 141 ms | 130 to 143 | | |
-| `POST /ask` without the models, 200 notes, p95 | `api` | 159 ms | 152 to 163 | | |
-| All Python tests | `tests` | 51.7 s | 50.8 to 53.5 | 33.4 s (32.9 to 34.0) | -35% |
-| Page tests | `vitest` | 2.67 s | 2.62 to 2.86 | | |
-| Type check | `types` | 0.23 s | 0.22 to 0.24 | | |
-| Page build | `build` | 0.64 s | 0.57 to 0.87 | | |
-| Public-repository check | `public` | 0.65 s | 0.64 to 0.66 | | |
-| Page server start, cold / warm package cache | `page` | 547 / 566 ms | 541 to 566 / 555 to 581 | | |
-| First page after a cold server start (first content) | `page` | 1,096 ms | 1,044 to 1,132 | | |
-| Ask screen, largest content (LCP), cold / warm browser cache | `page` | 216 / 116 ms | 212 to 220 / 92 to 144 | | |
-| Library screen, LCP, cold / warm browser cache | `page` | 220 / 116 ms | 216 to 232 / 100 to 144 | | |
-| Slowest key press in the question box | `page` | 16 ms or less | the smallest step Chrome reports | | |
-| Main script of the built page | `build` | 722 kB (217 kB gzip) | fixed | | |
-| Engine with nobody using it, processor | `idle` | 12.5 ms per second | 1.6 to 18.8 | | |
-| Engine with nobody using it, disk writes | `idle` | 1.0 kB per second | 1.0 to 1.0 | | |
-| Engine memory, 110 papers, highest | `idle` | 77 MB | | | |
+| `GET /documents`, 110 papers, p50 | `api` | 14.1 ms | 13.9 to 14.2 | 3.9 ms | -73% |
+| `GET /documents`, 110 papers, p95 | `api` | 16.0 ms | 15.4 to 17.1 | 4.5 ms | -71% |
+| `GET /memories`, 200 notes, p50 | `api` | 16.0 ms | 15.6 to 16.1 | 6.7 ms | -60% |
+| `GET /memories`, 200 notes, p95 | `api` | 18.0 ms | 16.7 to 19.5 | 7.4 ms | -59% |
+| `POST /search`, p50 | `api` | 127 ms | 124 to 130 | 65 ms | -48% |
+| `POST /search`, p95 | `api` | 146 ms | 140 to 148 | 82 ms | -42% |
+| `POST /ask` without the models, p50 | `api` | 128 ms | 121 to 137 | 72 ms | -47% |
+| `POST /ask` without the models, p95 | `api` | 153 ms | 144 to 161 | 91 ms | -41% |
+| `POST /ask` without the models, 200 notes, p50 | `api` | 141 ms | 130 to 143 | 93 ms | -34% |
+| `POST /ask` without the models, 200 notes, p95 | `api` | 159 ms | 152 to 163 | 116 ms | -25% |
+| All Python tests | `tests` | 51.7 s | 50.8 to 53.5 | 30.1 s | -44% |
+| Page tests | `vitest` | 2.67 s | 2.62 to 2.86 | 3.09 s | none |
+| Type check | `types` | 0.23 s | 0.22 to 0.24 | 0.24 s | none |
+| Page build | `build` | 0.64 s | 0.57 to 0.87 | 0.64 s | none |
+| Public-repository check | `public` | 0.65 s | 0.64 to 0.66 | 0.65 s | none |
+| Page server start, cold / warm package cache | `page` | 547 / 566 ms | 541 to 566 / 555 to 581 | 549 / 556 ms | none |
+| First page after a cold server start (first content) | `page` | 1,096 ms | 1,044 to 1,132 | 1,068 ms | none |
+| Ask screen, largest content (LCP), cold / warm browser cache | `page` | 216 / 116 ms | 212 to 220 / 92 to 144 | 252 / 116 ms | none |
+| Library screen, LCP, cold / warm browser cache | `page` | 220 / 116 ms | 216 to 232 / 100 to 144 | 228 / 112 ms | none |
+| Slowest key press in the question box | `page` | 16 ms or less | the smallest step Chrome reports | 16 ms or less | none |
+| Main script of the built page | `build` | 722 kB (217 kB gzip) | fixed | 722 kB (217 kB gzip) | none |
+| Engine with nobody using it, processor | `idle` | 12.5 ms per second | 1.6 to 18.8 | 9.4 ms per second | none |
+| Engine with nobody using it, disk writes | `idle` | 1.0 kB per second | 1.0 to 1.0 | 1.0 kB per second | none |
+| Engine memory, 110 papers, highest | `idle` | 77 MB | | 77 MB | none |
 
 Not measured: a database that Windows has not yet read from the disk (emptying that cache needs administrator rights), opening a PDF, and React re-renders.
 
@@ -73,9 +73,13 @@ The question was whether a large speedup was missed. **In the engine, no.** A se
 
 ### Done
 
-- **Row 3, tests do not wait for the disk (`tests/conftest.py`):** 51.7 to 33.4 s, all 232 tests pass. The trial's 25.3 s was one run that also touched the lock files. In a first series of five runs the median was 32.4 s, but one run took 66.3 s. It did not come back in five more full runs and ten runs of the tests that use threads, and its cause was not found. While the tests run, the largest user of the processor is Windows' virus scanner, with 1.3 to 3 cores. It stays on.
+- **Row 3, tests do not wait for the disk (`tests/conftest.py`):** 51.7 to 33.4 s, all 232 tests pass. The trial's 25.3 s was one run that also touched the lock files. In the final sitting it was 53.6 s (52.4 to 55.0) to 30.1 s (27.0 to 60.4). **Two single runs took twice as long** (66 and 60 s). Fifty more full runs, watched for a test that hangs, showed no wait and no failure. The page server, which no fix touches, also started at half speed now and then (1,107 against 556 ms). So the computer itself probably slows down at times. That is not proven. While the tests run, the largest user of the processor is Windows' virus scanner, with 1.3 to 3 cores. It stays on.
 - **Row 4, an index for what a user may see (`engine/core/store.py`):** old and new code were measured back to back. `POST /search` went from 129 ms (114 to 137) to 91 ms (84 to 96), and `POST /ask` without the models from 134 to 92 ms. With 200 notes it went from 152 to 100 ms. `GET /documents` does not use the index and stayed at 15 ms. An existing library gets the index when it is next opened. A first measurement was thrown away, because another project's tests kept the processor 48% busy.
 - **Row 5, the certificate list is read once (`engine/core/models.py`):** measured back to back with the commit before. `GET /documents` went from 14.6 to 3.9 ms, `GET /memories` from 16.6 to 6.3 ms, and `POST /search` from 92 ms (87 to 97) to 76 ms (64 to 80). Certificates are checked as before.
+
+### What stays the same for a user
+
+A question about papers still takes about 6.7 s, because the answer model needs 95% of it. The fixes take about 0.06 s off. The final sitting measured the page twice: in the first pair the original commit looked much slower (LCP 544 ms), but its repeat gave 212 ms, so that pair was thrown away.
 
 ### Tried and rejected
 

@@ -154,6 +154,7 @@ The last command downloads public benchmarks into `data/`. PDFs come from arXiv 
 | `frontend/gate/marks.js` | Browser check of stage 2: the marks fall on the words |
 | `eval/trials`, `eval/results` | Phase 0 trials, and all results |
 | `scripts` | Dataset acquisition and synthetic document generator |
+| `scripts/bench` | Speed benchmarks; results in [PERF.md](PERF.md) |
 | `docs/specs` | Architecture, contracts, evaluation, infrastructure |
 | `docs/DECISIONS.md` | What was decided |
 
