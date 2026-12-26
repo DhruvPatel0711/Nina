@@ -1,8 +1,10 @@
 import json
+import ssl
 
 import httpx
 import pytest
 
+from engine.core import models
 from engine.core.contracts import DataClass
 from engine.core.models import Busy, CloudModels, ModelClient, ModelError
 from engine.core.routing import PrivacyError
@@ -101,3 +103,12 @@ def test_word_matching_adds_up_the_closest_word_of_each_word(monkeypatch):
     vectors = {"q": [[1, 0], [0, 1]], "both": [[0, 1], [1, 0], [0, 1]], "half": [[1, 0]]}
     monkeypatch.setattr(m, "word_vectors", lambda texts, query, dc: [np.array(vectors[t], dtype=float) for t in texts])
     assert m.match("q", ["half", "both"], DataClass.PRIVATE) == [1.0, 2.0]
+
+
+def test_certificates_are_read_once_and_still_checked(monkeypatch):
+    models.certificates.cache_clear()
+    read, real = [], httpx.create_ssl_context
+    monkeypatch.setattr(httpx, "create_ssl_context", lambda **kw: read.append(kw) or real(**kw))
+    models.ModelClient(), models.ModelClient()
+    assert read == [{"trust_env": False}]
+    assert models.certificates().verify_mode == ssl.CERT_REQUIRED and models.certificates().check_hostname

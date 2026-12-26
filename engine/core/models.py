@@ -4,8 +4,10 @@ import json
 import math
 import os
 import sqlite3
+import ssl
 import struct
 import time
+from functools import cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -82,6 +84,12 @@ class Cache:
         self.db.execute("INSERT OR REPLACE INTO calls VALUES (?,?,?)", (key, json.dumps(reply), seconds))
 
 
+@cache
+def certificates() -> ssl.SSLContext:
+    """Read once: it takes about 10 ms, and the API makes a client for every request."""
+    return httpx.create_ssl_context(trust_env=False)
+
+
 class ModelClient:
     provider = "ollama"
     name, hint, extra = "Ollama", "Is it running?", {"keep_alive": "15m"}
@@ -95,7 +103,7 @@ class ModelClient:
             raise PrivacyError("Ollama cloud models are not local")
         self.chat_model, self.embed_model = chat_model, embed_model
         self.window = 8192  # Tokens the chat model reads and writes. Ollama cuts a longer prompt without a word.
-        self.http = httpx.Client(base_url=base_url, timeout=300, trust_env=False)
+        self.http = httpx.Client(base_url=base_url, timeout=300, trust_env=False, verify=certificates())
         self.cache = Cache(cache) if cache else None
         self.calls: list[Call] = []
         self._digests: dict[str, str] = {}
