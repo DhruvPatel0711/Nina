@@ -24,7 +24,7 @@ Requests go over HTTP. Their spread is the lowest and highest of five runs of 20
 | `POST /ask` without the models, p95 | `api` | 153 ms | 144 to 161 | | |
 | `POST /ask` without the models, 200 notes, p50 | `api` | 141 ms | 130 to 143 | | |
 | `POST /ask` without the models, 200 notes, p95 | `api` | 159 ms | 152 to 163 | | |
-| All Python tests | `tests` | 51.7 s | 50.8 to 53.5 | | |
+| All Python tests | `tests` | 51.7 s | 50.8 to 53.5 | 33.4 s (32.9 to 34.0) | -35% |
 | Page tests | `vitest` | 2.67 s | 2.62 to 2.86 | | |
 | Type check | `types` | 0.23 s | 0.22 to 0.24 | | |
 | Page build | `build` | 0.64 s | 0.57 to 0.87 | | |
@@ -62,6 +62,10 @@ The checks at 819c023 all pass: 232 Python tests, 48 page tests, type check, bui
 | 6 | The PDF reader loads with the first screen | 792 of 1,463 kB of the page's code before it is made smaller. Trial: LCP 212 to 164 ms with a cold browser cache, no clear change with a warm one. | 23% of the first visit | Load `Pdf.tsx` when a paper is opened. | Low, but the first paper opens later |
 | 7 | With notes, a question is embedded twice | Two embedding calls for each question, `engine/service.py:205` and `:209` | Estimated at 1% of a question, not measured with the real model | Hand the first vector on | Touches `engine/rag/`, which may change in stage 5b |
 | 8 | The idle worker looks for work twice a second | `work()` takes 2.5 ms, half of it the version of Docling | About 1% of one processor core | Remember the version | Low |
+
+### Done
+
+- **Row 3, tests do not wait for the disk (`tests/conftest.py`):** 51.7 to 33.4 s, all 232 tests pass. The trial's 25.3 s was one run that also touched the lock files. In a first series of five runs the median was 32.4 s, but one run took 66.3 s. It did not come back in five more full runs and ten runs of the tests that use threads, and its cause was not found. While the tests run, the largest user of the processor is Windows' virus scanner, with 1.3 to 3 cores. It stays on.
 
 ### Tried and rejected
 
