@@ -63,6 +63,14 @@ The checks at 819c023 all pass: 232 Python tests, 48 page tests, type check, bui
 | 7 | With notes, a question is embedded twice | Two embedding calls for each question, `engine/service.py:205` and `:209` | Estimated at 1% of a question, not measured with the real model | Hand the first vector on | Touches `engine/rag/`, which may change in stage 5b |
 | 8 | The idle worker looks for work twice a second | `work()` takes 2.5 ms, half of it the version of Docling | About 1% of one processor core | Remember the version | Low |
 
+### Second look, after rows 3 to 5
+
+The question was whether a large speedup was missed. **In the engine, no.** A search now takes 60 ms without HTTP: 28 ms compare the question with all 7,985 vectors, 10 ms match its words, about 10 ms turn 100 rows into checked objects, and the rest is spread out. A nearest-neighbour index would skip vectors, so it could miss passages, and it would save under 1% of a question. Opening the database for each request takes 1.4 ms. The large waits are still rows 1 and 2.
+
+| # | Bottleneck | Evidence | Share of total time | Proposed fix | Risk |
+|---|---|---|---|---|---|
+| 9 | The Python tests run one after another | The same test files in three processes at once, beside the page tests and the build, ended in 16 s, against 33 s in a row | About 50% of the tests | `pytest-xdist` as a development dependency, or a small script that starts three groups | A download. Tests that share a port or a file would show it. Three processes use more memory. |
+
 ### Done
 
 - **Row 3, tests do not wait for the disk (`tests/conftest.py`):** 51.7 to 33.4 s, all 232 tests pass. The trial's 25.3 s was one run that also touched the lock files. In a first series of five runs the median was 32.4 s, but one run took 66.3 s. It did not come back in five more full runs and ten runs of the tests that use threads, and its cause was not found. While the tests run, the largest user of the processor is Windows' virus scanner, with 1.3 to 3 cores. It stays on.
