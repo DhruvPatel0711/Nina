@@ -1,4 +1,4 @@
-"""Short facts taken out of notes, as another way to find a note. Switched off in the app (docs/DECISIONS.md, 72).
+"""Short facts taken out of notes, as another way to find a note. Measured, dropped and switched off in the app (docs/DECISIONS.md, 72 and 73).
 
 A fact is written by a model, so it is never shown and never read by the answer model. It only leads to the user's own words.
 """
