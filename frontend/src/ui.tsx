@@ -1,8 +1,8 @@
 // Nina's 12 components. What each one does, and what was left out: docs/ui/interactions.md. The app and the showcase both use this file.
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { PALETTES, setPalette, setTheme, usePalette, useTheme } from './look'
-import { mainPage, pagesOf, type DataClass, type Doc, type Evidence, type Source } from './types'
+import { mainPage, mainSource, pageOf, pagesOf, where, type Block, type DataClass, type Doc, type Evidence, type Source } from './types'
 
 const PATHS = {
   ask: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
@@ -91,16 +91,19 @@ export function Split({ children, side }: { children: ReactNode; side: ReactNode
 /* 3 and 2. The answer, its numbered citations, and the passages behind them. */
 export type Names = (docId: string) => string
 type Pick = (n: number) => void
-const place = (sources: Source[]) => { const p = pagesOf(sources); return p.length > 1 ? `pages ${p[0]} to ${p.at(-1)}` : `page ${p[0]}` }
+/** Short, for a small button. */
+const brief = (sources: Source[]) => { const s = mainSource(sources), l = s.locator; return l.kind === 'page' ? `p. ${l.page}` : l.kind === 'paragraph' ? `par. ${l.index + 1}` : where([s]) }
+/** A file's name without its ending. */
+export const bare = (name: string) => name.replace(/\.(pdf|docx|xlsx|pptx|png|jpe?g)$/i, '')
 
 export function Answer({ text, cited, evidence, names, open, onOpen }: { text: string; cited: number[]; evidence: Evidence[]; names: Names; open: number | null; onOpen: Pick }) {
-  const items = cited.map((n) => { const { text, sources } = evidence[n - 1].chunk, where = place(sources); return { n, title: names(sources[0].doc_id), where: where[0].toUpperCase() + where.slice(1), text } })
+  const items = cited.map((n) => { const { text, sources } = evidence[n - 1].chunk, at = where(sources); return { n, title: names(sources[0].doc_id), where: at[0].toUpperCase() + at.slice(1), text } })
   return (
     <div className="answer">
       <p className="answer-text">{text}</p>
       {cited.length > 0 && <><p className="chips"><span>From</span>{cited.map((n) => {
         const s = evidence[n - 1].chunk.sources
-        return <button key={n} type="button" className="chip" data-cite={n} aria-pressed={open === n} aria-label={`Passage ${n}, ${names(s[0].doc_id)}, ${place(s)}`} onClick={() => onOpen(n)}><b>{n}</b> p. {mainPage(s)}</button>
+        return <button key={n} type="button" className="chip" data-cite={n} aria-pressed={open === n} aria-label={`Passage ${n}, ${names(s[0].doc_id)}, ${where(s)}`} onClick={() => onOpen(n)}><b>{n}</b> {brief(s)}</button>
       })}</p>
       <PassageStack key={cited.join()} items={items} start shown={open} onOpen={onOpen} /></>}
     </div>
@@ -115,7 +118,7 @@ export function Passages({ numbers, evidence, names, open, onOpen }: { numbers: 
       return (
         <li key={n} data-open={open === n || undefined}>
           <button type="button" className="passage" aria-pressed={open === n} onClick={() => onOpen(n)}>
-            <b className="number">{n}</b><span className="from"><span>{names(chunk.sources[0].doc_id)}</span><small>{place(chunk.sources)}</small></span><span className="go">Open <Icon name="right" /></span>
+            <b className="number">{n}</b><span className="from"><span>{names(chunk.sources[0].doc_id)}</span><small>{where(chunk.sources)}</small></span><span className="go">Open <Icon name="right" /></span>
           </button>
           <p className={all ? 'excerpt' : 'excerpt cut'}>{chunk.text}</p>
           <button type="button" className="more" aria-expanded={all} onClick={() => setFull(all ? full.filter((x) => x !== n) : [...full, n])}>{all ? 'Show less' : 'Show all'}<Icon name="down" /></button>
@@ -242,12 +245,12 @@ export function AddPapers({ onFiles }: { onFiles: (files: File[], dataClass: Dat
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) onFiles([...e.dataTransfer.files], kind) }
   return (
     <div className="add" data-over={over || undefined} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }} onDrop={drop}>
-      <div><b>{over ? 'Let go to add them' : 'Drop PDFs here'}</b><small>Up to 100 MB each. Scans without text are refused for now.</small></div>
+      <div><b>{over ? 'Let go to add them' : 'Drop files here'}</b><small>PDF, Word, Excel, PowerPoint, or a photo or scan of a page. Up to 100 MB each.</small></div>
       <fieldset className="segmented" aria-describedby={id}><legend className="sr-only">Who may read these papers</legend>
         {(['private', 'public'] as const).map((k) => <label key={k}><input type="radio" name={id} checked={kind === k} onChange={() => setKind(k)} />{k === 'private' ? 'Private' : 'Public'}</label>)}
       </fieldset>
       <button type="button" className="primary" onClick={() => input.current!.click()}><Icon name="plus" />Choose files</button>
-      <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => { if (e.target.files?.length) onFiles([...e.target.files], kind); e.target.value = '' }} />
+      <input ref={input} type="file" accept=".pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg" multiple hidden onChange={(e) => { if (e.target.files?.length) onFiles([...e.target.files], kind); e.target.value = '' }} />
       <p id={id}>{kind === 'private' ? 'Private: only models on this computer may read them.' : 'Public: cloud models may read them, if you ever turn one on.'}</p>
     </div>
   )
@@ -301,7 +304,7 @@ export function Library({ docs, open, onOpen, remove }: { docs: Doc[]; open: str
     <ul className="library" aria-label="Papers">{docs.map((d) => (
       <li key={d.doc_id}><button type="button" className="paper" aria-pressed={open === d.doc_id} onClick={() => onOpen(d)}>
         <span className="sheet" aria-hidden="true"><i /><i /><i /><i /><i /></span>
-        <span className="paper-name">{d.filename.replace(/\.pdf$/i, '')}</span>
+        <span className="paper-name">{bare(d.filename)}</span>
         <small>{day.format(new Date(d.ingested_at))} · {d.data_class === 'private' ? 'Private' : d.data_class === 'public' ? 'Public' : 'Synthetic'}</small>
       </button>{remove?.(d)}</li>
     ))}</ul>
@@ -311,7 +314,7 @@ export function Library({ docs, open, onOpen, remove }: { docs: Doc[]; open: str
 /* 12. The marker over a passage. Places are in points, so they hold at any zoom. */
 export function Marks({ sources, page, size }: { sources: Source[]; page: number; size: [number, number] }) {
   const first = useRef<HTMLElement>(null)
-  const boxes = sources.filter((s) => s.locator.page === page && s.locator.bbox).map((s) => s.locator.bbox!)
+  const boxes = sources.flatMap(({ locator: l }) => ('bbox' in l && l.bbox && pageOf(l) === page ? [l.bbox] : []))
   useEffect(() => { first.current?.scrollIntoView({ block: 'center', inline: 'nearest' }) }, [sources, page, size[0], size[1]])
   return <>{boxes.map((b, i) => <mark key={i} ref={i ? undefined : first} style={vars({ left: `${(b.left / size[0]) * 100}%`, top: `${(b.top / size[1]) * 100}%`, width: `${((b.right - b.left) / size[0]) * 100}%`, height: `${((b.bottom - b.top) / size[1]) * 100}%`, '--i': Math.min(i, 5) })} />)}</>
 }
@@ -342,7 +345,7 @@ export function Reader({ title, pages, sources = NONE, start, state = 'ready', o
     if (act) { e.preventDefault(); act() }
   }
   const go = () => { const n = Number(typed); if (typed && Number.isInteger(n)) turn(Math.min(pages, Math.max(1, n))); setTyped(null) }
-  const marked = pagesOf(sources), at = marked.indexOf(page), noPlace = sources.length > 0 && sources.every((s) => !s.locator.bbox)
+  const marked = pagesOf(sources), at = marked.indexOf(page), noPlace = sources.length > 0 && sources.every((s) => !('bbox' in s.locator && s.locator.bbox))
   const other = !marked.length ? page : at < 0 ? mainPage(sources) : marked[(at + 1) % marked.length]  // the next one, so three pages can all be reached
   const onDrawn: OnDrawn = (n, w, h) => setShown((s) => {
     const turned = s.page !== null && s.page !== n
@@ -368,6 +371,39 @@ export function Reader({ title, pages, sources = NONE, start, state = 'ready', o
         {state === 'ready' && <div className="page" style={{ width: `${zoom * 100}%`, aspectRatio: `${size[0]} / ${size[1]}` }}>
           <div className="turning" data-turn={shown.turns ? shown.turns % 2 : undefined} style={vars({ '--dir': shown.dir })}>{children(page, onDrawn)}</div>
           {shown.page === page && <Marks sources={sources} page={page} size={size} />}</div>}
+      </div>
+    </section>
+  )
+}
+
+/* 1 and 4, for Word, Excel and PowerPoint files: a browser cannot draw them, so this shows the text Nina read, with the passage marked. */
+const same = (a: Source['locator'], b: Source['locator']) => where([{ locator: a } as Source]) === where([{ locator: b } as Source])
+const group = (l: Source['locator']) => (l.kind === 'slide' ? `Slide ${l.slide}` : l.kind === 'cell' ? l.sheet : '')
+export function TextReader({ title, blocks, sources = NONE, state = 'ready', onClose }: { title: string; blocks: Block[]; sources?: Source[]; state?: 'loading' | 'ready' | 'failed'; onClose: () => void }) {
+  const frame = useRef<HTMLElement>(null)
+  useEffect(() => { frame.current!.focus({ preventScroll: true }) }, [sources, title])
+  // To the main part of the passage: its first is often a heading far above.
+  useEffect(() => { frame.current!.querySelector('[data-main]')?.scrollIntoView({ block: 'center' }) }, [sources, blocks])
+  const main = sources.length ? mainSource(sources) : null
+  // Slides hold several texts, so there the words decide and not only the slide. A long text is cut into passages, so either may hold the other.
+  const holds = (b: Block, s: Source) => same(b.locator, s.locator) && (b.locator.kind !== 'slide' || !!b.table || b.text.includes(s.snippet) || s.snippet.includes(b.text))
+  const lead = main ? blocks.findIndex((b) => holds(b, main)) : -1
+  return (
+    <section ref={frame} className="reader" tabIndex={-1} aria-label={`File: ${title}`} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}>
+      <header><b title={title}>{title}</b><IconButton label="Close the file (Esc)" icon="close" onClick={onClose} /></header>
+      <p className="note">This is the text Nina read from the file, not the file&rsquo;s own layout.</p>
+      <div className="page-view" tabIndex={0} role="region" aria-label="Text of the file">
+        {state === 'loading' && <p className="note" role="status">Opening the file…</p>}
+        {state === 'failed' && <p className="note" role="alert">The text of this file could not be read. Try adding the file again.</p>}
+        {state === 'ready' && <div className="text-page">{blocks.map((b, i) => {
+          const part = group(b.locator), Tag = b.kind === 'heading' ? 'h4' : 'p'
+          return <Fragment key={i}>
+            {part && part !== (i ? group(blocks[i - 1].locator) : '') && <h3>{part}</h3>}
+            <div data-cited={sources.some((s) => holds(b, s)) || undefined} data-main={i === lead || undefined}>
+              {b.locator.kind === 'cell' && <small>{b.locator.cells}</small>}
+              {b.table ? <div className="text-table"><table><tbody>{b.table.map((row, r) => <tr key={r}>{row.map((c, n) => <td key={n}>{c}</td>)}</tr>)}</tbody></table></div> : <Tag>{b.text}</Tag>}
+            </div></Fragment>
+        })}</div>}
       </div>
     </section>
   )

@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
-import type { Doc, Memory, Source, Trace } from './types'
+import type { Block, Doc, Memory, Source, Trace } from './types'
 import type { OnDrawn } from './ui'
 
 vi.mock('./Pdf', async () => {
@@ -15,16 +15,17 @@ vi.mock('./Pdf', async () => {
 
 const src = (doc_id: string, page: number, snippet: string): Source => ({ doc_id, version: 'v', snippet, locator: { kind: 'page', page, bbox: { left: 1, top: 1, right: 9, bottom: 9 } } })
 const evidence = [{ chunk: { chunk_id: 'c1', text: 'Moths like amber.', sources: [src('a', 2, 'Moths')] }, score: 1 }, { chunk: { chunk_id: 'c2', text: 'A table.', sources: [src('a', 3, 'Head'), src('a', 4, 'A long table row')] }, score: 1 }]
-const doc = (over: Partial<Doc>): Doc => ({ doc_id: 'a', filename: 'a.pdf', data_class: 'private', ingested_at: '2026-12-23T00:00:00Z', job_id: 'j', state: 'done', stage: null, error: null, ...over })
+const doc = (over: Partial<Doc>): Doc => ({ doc_id: 'a', filename: 'a.pdf', media_type: 'application/pdf', data_class: 'private', ingested_at: '2026-12-23T00:00:00Z', job_id: 'j', state: 'done', stage: null, error: null, ...over })
 let docs: Doc[], reply: () => Response | Promise<Response>, lists: number, down: boolean, asks: (AbortSignal | null | undefined)[], root: Root
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const trace: Trace = {
   steps: [{ name: 'vector', seconds: 0.02, found: 50, queries: [] }, { name: 'words', seconds: 0.01, found: 12, queries: [] }, { name: 'fused', seconds: 0, found: 55, queries: [] }],
-  passages: [{ chunk_id: 'c2', doc_id: 'a', page: 4, text: 'A table.', places: [3, 1, 1] }, { chunk_id: 'c1', doc_id: 'a', page: 2, text: 'Moths like amber.', places: [1, null, 2] }, { chunk_id: 'c3', doc_id: 'a', page: 9, text: 'Else.', places: [2, null, 9] }],
+  passages: [{ chunk_id: 'c2', doc_id: 'a', place: 'p. 4', text: 'A table.', places: [3, 1, 1] }, { chunk_id: 'c1', doc_id: 'a', place: 'p. 2', text: 'Moths like amber.', places: [1, null, 2] }, { chunk_id: 'c3', doc_id: 'a', place: 'p. 9', text: 'Else.', places: [2, null, 9] }],
   calls: [{ task: 'answer', model: 'qwen3:4b', seconds: 6.2, tokens_in: 2310, tokens_out: 80, cached: false }], notes: null, seconds: 6.4,
 }
 const answered = (cited: number[]) => json({ answer: { text: cited.length ? 'Yes, amber.' : 'Not found', citations: [], abstained: !cited.length }, evidence, cited, memories: [], cited_memories: [], trace })
 const note = (memory_id: string, content: string, over: Partial<Memory> = {}): Memory => ({ memory_id, content, sources: [{ snippet: content }], learned_at: '2026-12-02T12:00:00Z', valid_from: '2026-12-02T12:00:00Z', valid_to: null, supersedes: null, ...over })
+const blocks: Block[] = [{ kind: 'heading', text: 'Costs', table: null, locator: { kind: 'paragraph', index: 0 } }, { kind: 'table', text: '', table: [['Lamp', 'Price'], ['Amber', '12']], locator: { kind: 'paragraph', index: 1 } }, { kind: 'text', text: 'Prices rise.', table: null, locator: { kind: 'paragraph', index: 2 } }]
 let notes: Memory[], sent: [string, unknown][]
 
 const page = () => document.body.textContent!
@@ -56,6 +57,7 @@ beforeEach(() => {
       return url.endsWith('/check') ? json({ action: 'supersede', memory_id: 'm1', near: notes }) : init.method === 'DELETE' ? json({ removed: { memories: 1, memory_vectors: 1, memory_words: 1 }, files: 0, erased: true }) : json({}, 201)
     }
     if (init?.method === 'DELETE') { sent.push([`DELETE ${url}`, null]); docs = docs.filter((d) => !url.endsWith(`/${d.doc_id}`)); return json({ removed: { documents: 1, chunks: 115, vectors: 115 }, files: 1, erased: true }) }
+    if (url.endsWith('/text')) return json(blocks)
     lists++
     return json(docs)
   })
@@ -88,6 +90,18 @@ test('the passages keep the number of their citation, follow the open one, and t
   expect(document.querySelector('.passages [data-open] .number, .cites:has(.cites-card[aria-pressed=true]) .cites-numbers [aria-pressed=true] .number')!.textContent).toBe('1')  // how gate/marks.js finds the open passage
   expect(page()).toContain('Answered in 6.4 s')
   expect([...document.querySelectorAll('.working li')].map((l) => l.textContent)).toContain('Searched by words12 passages')
+})
+test('a Word file opens as the text Nina read, with the passage marked', async () => {
+  docs = [doc({ filename: 'a.docx', media_type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })]
+  const from = (index: number, snippet: string): Source => ({ doc_id: 'a', version: 'v', snippet, locator: { kind: 'paragraph', index } })
+  reply = () => json({ answer: { text: 'It costs 12.', citations: [], abstained: false }, evidence: [{ chunk: { chunk_id: 'c1', text: 'Costs', sources: [from(0, 'Costs'), from(1, 'Lamp Price Amber 12')] }, score: 1 }], cited: [1], memories: [], cited_memories: [], trace })
+  await open('#/ask')
+  await askFor('What does amber cost?')
+  const chip = document.querySelector<HTMLElement>('[data-cite="1"]')!
+  expect(chip.textContent).toContain('par. 2')
+  await press(chip)
+  expect([...document.querySelectorAll('.text-page [data-cited]')].map((e) => e.textContent)).toEqual(['Costs', 'LampPriceAmber12'])
+  expect(document.querySelector('[data-main]')!.textContent).toBe('LampPriceAmber12')
 })
 test('a refusal offers the closest passages and never calls them the answer', async () => {
   reply = () => answered([])

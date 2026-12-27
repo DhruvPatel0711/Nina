@@ -1,7 +1,7 @@
 // Invented papers and answers. Nothing here comes from a real paper or a benchmark.
 import { useLayoutEffect } from 'react'
 import type { Methods, Summary } from '../src/Results'
-import type { Doc, Evidence, Source, Trace, Memory } from '../src/types'
+import type { Block as Part, Doc, Evidence, Source, Trace, Memory } from '../src/types'
 import type { OnDrawn } from '../src/ui'
 
 type Block = { page: number; top: number; left: number; width: number; size?: number; bold?: boolean; lines: string[] }
@@ -42,7 +42,7 @@ export const MockPage = ({ n, onDrawn }: { n: number; onDrawn: OnDrawn }) => {
   <text x="306" y="760" fontSize="10" textAnchor="middle">{n}</text></svg>
 }
 
-const doc = (doc_id: string, filename: string, more: Partial<Doc> = {}): Doc => ({ doc_id, filename, data_class: 'private', ingested_at: '2026-12-20T09:00:00Z', job_id: `job-${doc_id}`, state: 'done', stage: null, error: null, ...more })
+const doc = (doc_id: string, filename: string, more: Partial<Doc> = {}): Doc => ({ doc_id, filename, media_type: 'application/pdf', data_class: 'private', ingested_at: '2026-12-20T09:00:00Z', job_id: `job-${doc_id}`, state: 'done', stage: null, error: null, ...more })
 export const DOCS = [
   doc('moths', 'Porch lights and garden moths.pdf'),
   doc('tea', 'Tea.pdf', { data_class: 'public' }),
@@ -51,11 +51,19 @@ export const DOCS = [
 ]
 export const IMPORTS = [
   doc('a', 'Rainfall on tin roofs.pdf', { state: 'running', stage: 'embed' }), doc('b', 'Slow clocks.pdf', { state: 'queued' }),
-  doc('c', 'Scanned lecture notes from the back of the archive cupboard.pdf', { state: 'failed', stage: 'parse', error: 'ValueError: no text found; scans are not supported yet' }),
+  doc('c', 'Scanned lecture notes from the back of the archive cupboard.pdf', { state: 'failed', stage: 'parse', error: 'ValueError: no text found' }),
 ]
 export const NAMES = (id: string) => DOCS.find((d) => d.doc_id === id)?.filename.replace(/\.pdf$/i, '') ?? 'Unknown paper'
 
-const seen = (e: Evidence, page: number, ...places: (number | null)[]) => ({ chunk_id: e.chunk.chunk_id, doc_id: 'moths', page, text: e.chunk.text, places })
+/** A workbook as Nina read it, and a passage from it. */
+export const SHEETS: Part[] = [
+  { kind: 'text', text: 'Prices in euros, checked in May', table: null, locator: { kind: 'cell', sheet: 'Lamps', cells: 'A1' } },
+  { kind: 'table', text: '', table: [['Lamp', 'Price', 'Hours a night'], ['White', '9', '5'], ['Amber', '12', '5']], locator: { kind: 'cell', sheet: 'Lamps', cells: 'A3:C5' } },
+  { kind: 'table', text: '', table: [['Garden', 'Owner said yes'], ['North gate', 'Yes'], ['Mill lane', 'No']], locator: { kind: 'cell', sheet: 'Gardens', cells: 'A1:B3' } },
+]
+export const FROM_SHEET: Source[] = [{ doc_id: 'lamps', version: 'sample', snippet: 'Lamp Price Hours a night White 9 5 Amber 12 5', locator: SHEETS[1].locator }]
+
+const seen = (e: Evidence, at: number, ...places: (number | null)[]) => ({ chunk_id: e.chunk.chunk_id, doc_id: 'moths', place: `p. ${at}`, text: e.chunk.text, places })
 export const TRACE: Trace = {
   steps: [{ name: 'rewrite', seconds: 1.4, found: 0, queries: ['Do amber porch lights help garden moths?', 'effect of lamp colour on moth flower visits'] }, { name: 'vector', seconds: 0.06, found: 50, queries: [] },
     { name: 'words', seconds: 0.03, found: 21, queries: [] }, { name: 'fused', seconds: 0.001, found: 58, queries: [] }, { name: 'reranked', seconds: 0.9, found: 30, queries: [] }],

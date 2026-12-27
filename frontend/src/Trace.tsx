@@ -38,7 +38,7 @@ export function TraceView({ trace, names, read, cited }: { trace: Trace; names: 
             <thead><tr><th scope="col">Passage</th>{columns.map((s) => <th key={s.i} scope="col" title={STEP[s.name]?.[1]}>{STEP[s.name]?.[0] ?? s.name}<small>{s.found} in {time(s.seconds)}</small></th>)}</tr></thead>
             <tbody>{trace.passages.map((p) => (
               <tr key={p.chunk_id} data-read={read.includes(p.chunk_id) || undefined}>
-                <th scope="row"><span>{names(p.doc_id)}</span><small>p. {p.page}{cited.includes(p.chunk_id) ? ' · used in the answer' : read.includes(p.chunk_id) ? ' · read' : ' · not read'}</small><q>{p.text}</q></th>
+                <th scope="row"><span>{names(p.doc_id)}</span><small>{p.place}{cited.includes(p.chunk_id) ? ' · used in the answer' : read.includes(p.chunk_id) ? ' · read' : ' · not read'}</small><q>{p.text}</q></th>
                 {columns.map((s) => <td key={s.i}>{p.places[s.i] ?? <span title="Not found by this step"><span aria-hidden="true">–</span><span className="sr-only">not found</span></span>}
                   {(s.name === 'reranked' || s.name === 'matched' || (s.name === 'fused' && columns[0].name === 'fused')) && <Move from={p.places[s.i - 1]} to={p.places[s.i]} />}</td>)}
               </tr>

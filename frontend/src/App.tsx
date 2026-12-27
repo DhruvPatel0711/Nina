@@ -1,7 +1,7 @@
 // Nina's screens. Components: ui.tsx. Words marked on a page: Pdf.tsx.
 import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { addPaper, ApiError, ask, checkNote, deletePaper, fileUrl, forgetNote, listDocs, listNotes, retryPaper, saveNote } from './client'
+import { addPaper, ApiError, ask, checkNote, deletePaper, fileUrl, forgetNote, listDocs, listNotes, readText, retryPaper, saveNote } from './client'
 import { DeletePaper, ReceiptView } from './Delete'
 import { NotesUsed, Tell, Timeline } from './Memory'
 import { PdfPage, usePdf } from './Pdf'
@@ -9,8 +9,8 @@ import { Results, type Methods, type Summary } from './Results'
 import { TraceView } from './Trace'
 import measured from '../../eval/results/stage3/summary.json'
 import tried from '../../eval/results/stage5b/summary.json'
-import { mainPage, type AskResult, type DataClass, type Doc, type Memory, type Receipt, type Source } from './types'
-import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, useNarrow, Working, type Refused, type Screen, type Step } from './ui'
+import { mainPage, type AskResult, type Block, type DataClass, type Doc, type Memory, type Receipt, type Source } from './types'
+import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, TextReader, useNarrow, Working, type Refused, type Screen, type Step } from './ui'
 
 const POLL = 1000
 const why = (ex: unknown) => (ex instanceof Error ? ex.message : String(ex))
@@ -76,7 +76,24 @@ const stepsOf = ({ trace, evidence, memories }: AskResult): Step[] => [
   { text: 'Read for the answer', found: [count(evidence.length, 'passage'), ...(memories.length ? [count(memories.length, 'note')] : [])].join(', ') }]
 
 type Opened = { doc_id: string; sources: Source[]; page: number; n: number | null }
-function Paper({ opened, title, onClose }: { opened: Opened; title: string; onClose: () => void }) {
+type Open = { opened: Opened; title: string; onClose: () => void }
+const PDF = 'application/pdf'
+const Paper = ({ type, ...open }: Open & { type: string }) => (type === PDF ? <PdfPaper {...open} /> : type.startsWith('image/') ? <Picture {...open} /> : <TextFile {...open} />)
+
+function TextFile({ opened, title, onClose }: Open) {
+  const [blocks, setBlocks] = useState<Block[] | null | undefined>()  // null: it could not be read
+  useEffect(() => { let gone = false; readText(opened.doc_id).then((b) => { if (!gone) setBlocks(b) }, () => { if (!gone) setBlocks(null) }); return () => { gone = true } }, [opened.doc_id])
+  return <TextReader title={title} blocks={blocks ?? []} sources={opened.sources} state={blocks ? 'ready' : blocks === null ? 'failed' : 'loading'} onClose={onClose} />
+}
+
+function Picture({ opened, title, onClose }: Open) {
+  const [failed, setFailed] = useState(false)
+  return <Reader title={title} pages={1} sources={opened.sources} start={1} state={failed ? 'failed' : 'ready'} onClose={onClose}>
+    {(n, onDrawn) => <img src={fileUrl(opened.doc_id)} alt={`The picture ${title}`} onLoad={(e) => onDrawn(n, e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)} onError={() => setFailed(true)} />}
+  </Reader>
+}
+
+function PdfPaper({ opened, title, onClose }: Open) {
   const pdf = usePdf(fileUrl(opened.doc_id))
   return <Reader title={title} pages={pdf?.pages ?? 0} sources={opened.sources} start={opened.page} state={pdf ? 'ready' : pdf === null ? 'failed' : 'loading'} onClose={onClose}>
     {(n, onDrawn) => pdf && <PdfPage pdf={pdf} n={n} onDrawn={onDrawn} />}
@@ -136,7 +153,7 @@ export function App() {
   return (
     <div className="app" onDragOver={noDrop} onDrop={noDrop}>
       <Sidebar current={screen} count={done.length} folded={folded} onFold={setFolded} covered={!!paper && narrow} />
-      <Split side={paper && <Paper key={paper.doc_id} opened={paper} title={names(paper.doc_id)} onClose={close} />}>
+      <Split side={paper && <Paper key={paper.doc_id} opened={paper} title={names(paper.doc_id)} type={docs?.find((d) => d.doc_id === paper.doc_id)?.media_type ?? PDF} onClose={close} />}>
         <main ref={main} tabIndex={-1} className={`screen screen-${screen}`}>
           {screen === 'library' ? <div className="column">
             <h1>Library</h1>

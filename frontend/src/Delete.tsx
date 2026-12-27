@@ -10,7 +10,7 @@ export const DeletePaper = ({ doc, onDelete }: { doc: Doc; onDelete: (d: Doc) =>
   <details className="delete"><summary aria-label={`Delete ${doc.filename}`}>Delete</summary><HoldToRemove done="Deleting" onDone={() => onDelete(doc)}>Hold to delete</HoldToRemove></details>
 
 const STORES: [string, string, string][] = [
-  ['files', 'PDF file', 'PDF files'], ['documents', 'library entry', 'library entries'], ['chunks', 'passage', 'passages'], ['vectors', 'meaning index entry', 'meaning index entries'],
+  ['files', 'stored file', 'stored files'], ['documents', 'library entry', 'library entries'], ['chunks', 'passage', 'passages'], ['vectors', 'meaning index entry', 'meaning index entries'],
   ['words', 'word index entry', 'word index entries'], ['stages', 'saved import step', 'saved import steps'], ['jobs', 'import job', 'import jobs'],
   ['memories', 'note', 'notes'], ['memory_vectors', 'meaning index entry', 'meaning index entries'], ['memory_words', 'word index entry', 'word index entries']]
 

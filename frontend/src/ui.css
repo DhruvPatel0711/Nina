@@ -303,7 +303,7 @@ kbd { padding: 0 5px; border-radius: 4px; background: var(--soft); font: 0.75rem
 /* clip, not hidden: scrollIntoView would scroll a hidden box sideways while its page slides in. */
 .page { position: relative; overflow: clip; margin-inline: auto; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.18); }
 .turning { height: 100%; }
-.turning > :is(canvas, svg) { display: block; width: 100%; height: 100%; }
+.turning > :is(canvas, svg, img) { display: block; width: 100%; height: 100%; }
 /* A page comes from the side turned to, once it is drawn. Two equal animations take turns, because only another name starts one again. */
 .turning[data-turn='0'] { animation: turn-a 320ms var(--move); }
 .turning[data-turn='1'] { animation: turn-b 320ms var(--move); }
@@ -312,6 +312,14 @@ kbd { padding: 0 5px; border-radius: 4px; background: var(--soft); font: 0.75rem
 .page mark { position: absolute; margin: -2px; padding: 2px; box-sizing: content-box; border-radius: 3px; background: var(--mark); mix-blend-mode: multiply; pointer-events: none; animation: sweep 200ms var(--out) calc(var(--wait, 0ms) + var(--i) * 60ms) both; }
 .turning[data-turn] ~ mark { --wait: 320ms; }
 @keyframes sweep { from { clip-path: inset(0 100% 0 0); } }
+/* Word, Excel and PowerPoint files, as text. */
+.text-page { display: grid; gap: 10px; padding: 16px; border-radius: var(--panel); background: var(--card); overflow-wrap: anywhere; }
+.text-page h3 { margin-top: 12px; padding-bottom: 4px; border-bottom: 1px solid var(--edge); }
+.text-page > div { min-width: 0; padding: 4px 8px; border-radius: 6px; }
+.text-page [data-cited] { background: var(--mark); color: var(--on-mark); }
+.text-page small { color: inherit; opacity: 0.75; }
+.text-table { overflow-x: auto; }
+.text-table td { padding: 4px 8px; border: 1px solid var(--edge); vertical-align: top; }
 
 @media (hover: hover) and (pointer: fine) {
   button:hover:not(:disabled, .primary, .send, .passage, .paper, .chip, [aria-pressed=true]) { background: color-mix(in srgb, var(--soft) 88%, var(--ink)); }

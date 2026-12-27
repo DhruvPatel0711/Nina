@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PALETTES, setPalette, setTheme, usePalette, useTheme } from '../src/look'
-import { AddPapers, Answer, Composer, Icon, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, type Refused, type Screen } from '../src/ui'
+import { AddPapers, Answer, Composer, Icon, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, TextReader, bare, type Refused, type Screen } from '../src/ui'
 import { DeletePaper, ReceiptView } from '../src/Delete'
 import { NotesUsed, Tell, Timeline } from '../src/Memory'
 import { Results } from '../src/Results'
@@ -12,7 +12,7 @@ import '../src/ui.css'
 import '../src/trace.css'
 import './showcase.css'
 import { HoldDemo, PermissionDemo, SourcesDemo, WorkingDemo } from './bits'
-import { CITED, DOCS, EVIDENCE, IMPORTS, MEASURED, MockPage, NAMES, NO_PLACE, NOTES, PAGES, TEXT, TRACE, TRIED } from './sample'
+import { CITED, DOCS, EVIDENCE, IMPORTS, MEASURED, MockPage, NAMES, NO_PLACE, NOTES, PAGES, FROM_SHEET, SHEETS, TEXT, TRACE, TRIED } from './sample'
 
 const Card = ({ n, name, tip, wide, children }: { n: string; name: string; tip: string; wide?: boolean; children: ReactNode }) =>
   <article className={wide ? 'wide' : undefined}><header><h2>{name}</h2><p>{tip} <small>{/,/.test(n) ? 'Components' : 'Component'} {n}</small></p></header><div className="stage">{children}</div></article>
@@ -47,11 +47,11 @@ const step = (docs: Doc[]) => {
   return docs.map((x): Doc => (x !== d ? x : next ? { ...x, state: 'running', stage: next } : { ...x, state: 'done', stage: null }))
 }
 function Adding() {
-  const [refused, setRefused] = useState<Refused[]>([{ name: 'holiday.png', reason: 'the file is not a PDF' }]), [docs, setDocs] = useState(IMPORTS)
+  const [refused, setRefused] = useState<Refused[]>([{ name: 'holiday.heic', reason: 'the file is not a PDF, a Word, Excel or PowerPoint file, or a PNG or JPEG image' }]), [docs, setDocs] = useState(IMPORTS)
   const busy = docs.some((d) => d.state === 'running' || d.state === 'queued')
   useEffect(() => { if (!busy) return; const t = setTimeout(() => setDocs(step), 1400); return () => clearTimeout(t) }, [docs])
   return <div className="stack">
-    <AddPapers onFiles={(files, data_class) => { for (const f of files) if (/\.pdf$/i.test(f.name)) setDocs((d) => [...d, { ...IMPORTS[1], doc_id: `${f.name}${Date.now()}`, filename: f.name, data_class }]); else setRefused((r) => [...r, { name: f.name, reason: 'the file is not a PDF' }]) }} />
+    <AddPapers onFiles={(files, data_class) => { for (const f of files) if (bare(f.name) !== f.name) setDocs((d) => [...d, { ...IMPORTS[1], doc_id: `${f.name}${Date.now()}`, filename: f.name, data_class }]); else setRefused((r) => [...r, { name: f.name, reason: 'the file is not a PDF, a Word, Excel or PowerPoint file, or a PNG or JPEG image' }]) }} />
     <Queue docs={docs} refused={refused} onDismiss={(i) => setRefused((r) => r.filter((_, k) => k !== i))} onRetry={(d) => setDocs((all) => all.map((x) => (x === d ? { ...x, state: 'queued', stage: null, error: null } : x)))} />
     <button type="button" className="again" disabled={busy} onClick={() => setDocs(IMPORTS)}><Icon name="retry" />Run again</button>
   </div>
@@ -112,6 +112,7 @@ function Page() {
     <Card wide n="22, 23" name="Delete a paper" tip="Open Delete under a paper and hold the button. After 5 seconds the receipt shows what left each store. The first one shows a file that was still in use."><Deleting /></Card>
     <Card wide n="19, 20" name="Memory that changes" tip="Write a fact, then say what it changes. The old note is closed, not lost. A filled dot is true now, a ring was true once."><Remembering /></Card>
     <Card wide n="21" name="An answer from your notes" tip="The notes an answer used, with the time each was true."><NotesUsed notes={NOTES.slice(0, 1)} /></Card>
+    <Card wide n="24" name="Word, Excel and PowerPoint files" tip="A browser cannot draw these files, so the text Nina read is shown, with the cited part marked."><div className="pair"><div><TextReader title="Lamps.xlsx" blocks={SHEETS} sources={FROM_SHEET} onClose={() => {}} /></div><div><TextReader title="Lamps.xlsx" blocks={[]} state="failed" onClose={() => {}} /></div></div></Card>
     <Card wide n="1" name="When something is missing" tip="An engine that is not running, a passage without a place on its page, and a paper that will not open.">
       <Problem title="Nina’s engine is not running" onRetry={() => {}}>Start it, then try again.</Problem>
       <div className="pair"><div><Reader title={NAMES('moths')} pages={PAGES} sources={NO_PLACE[0].chunk.sources} start={2} onClose={() => {}}>{(n, onDrawn) => <MockPage n={n} onDrawn={onDrawn} />}</Reader></div><div><Reader title={DOCS[2].filename} pages={0} start={1} state="failed" onClose={() => {}}>{() => null}</Reader></div></div></Card>
