@@ -1,4 +1,4 @@
-"""Summaries that join related notes, as another way to find a note. Switched off (docs/DECISIONS.md, 78).
+"""Summaries that join related notes, as another way to find a note. Switched off (docs/DECISIONS.md, 78 and 81).
 
 A summary is written by a model, so it is never shown and never read by the answer model. It only leads to the user's own words.
 """

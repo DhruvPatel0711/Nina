@@ -2,7 +2,7 @@
 
 A local-first engine that reads documents, answers questions with citations, and remembers what matters.
 
-**Status: stage 5 of 7.** Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. Delete a paper and a receipt shows what left each store. See the [plan](docs/PLAN.md).
+**Status: stages 1 to 5b of 7 are done.** Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. Delete a paper and a receipt shows what left each store. See the [plan](docs/PLAN.md).
 
 ## What was measured
 
@@ -17,7 +17,7 @@ One run on 173 public benchmark questions about 20 papers that were not used for
 
 - `qwen3:4b`, the answer model at that time, answered 1 of 50 questions it should have refused, and refused 6 of 50 it should have answered.
 - **One check of the gate failed:** with `nomic-embed-text`, both together were no better than words alone. The lead of the search in the app over words alone is not proven either. [Decision 39](docs/DECISIONS.md) says why both were kept.
-- A reranker, reworded questions, paper titles before passages and a third embedding model gave no proven gain on the 702 questions used for choosing, and were dropped.
+- An older reranker (`ms-marco-MiniLM-L6-v2`), reworded questions, paper titles before passages and a third embedding model gave no proven gain on the 702 questions used for choosing, and were dropped. Newer methods are [further down](#newer-methods-that-were-tried).
 - The questions were written from the papers by a language model, so the scores are flattering. Finding the right section does not make the answer correct, and no person has checked the answers.
 
 All runs are in `eval/results/stage3`. `uv run --no-sync python -m eval.ladder run hybrid-gemma` repeats a search run on the questions used for choosing. The test run in the table is not repeated.
@@ -56,6 +56,22 @@ The app now answers with `qwen3:4b-instruct`. `qwen3:4b` is a build made to thin
 
 - **It breaks the rule for refusals, and was chosen as a recorded exception.** It more often answers a question that names the wrong person. Of the answers from notes that it shows on the known questions, 69% are right, against 76% before. [Decision 55](docs/DECISIONS.md) says why.
 - A second call that checks each answer was dropped. It stopped every such answer, but also so many right ones that nothing was gained on unseen questions.
+
+### Newer methods that were tried
+
+Six current ideas were built and measured one at a time on practice questions, not on the test questions. The rule was written before each result: an idea is kept only if the whole 95% interval of its gain is above zero. None is switched on in the app.
+
+| Method | On | Gain | 95% interval | Result |
+|---|---|---|---|---|
+| Reranker | Papers: right section among the five | +2.3 points | 0.6 to 4.0 | Passed, but an answer takes 12.9 s instead of 6.7 s. Switched off |
+| Reranker | Notes: right answers | +10.5 points | 4.5 to 16.6 | Dropped: it refused 75 of 100 questions it must refuse, against 79 |
+| Word by word matching | Papers: right section among the five | +1.3 points | 0.0 to 2.7 | Dropped |
+| A line of context for each passage | Papers: right section among the five | +0.1 points | -1.5 to 1.7 | Dropped |
+| Second search after a refusal | Papers: against reading five more passages | +0.1 points | -0.7 to 1.0 | Dropped |
+| Facts written by a model | Notes: against searching the user's own words, LongMemEval | -3.2 points | -5.3 to -1.1 | Dropped |
+| Summaries of related notes | Notes: against searching the user's own words, LoCoMo | -10.0 points | -12.3 to -7.9 | Dropped |
+
+The results page in the app also lists two trials that are left out here: word matching for notes, and links between facts. The simple search already finds the right section for 94.3% of these questions, so there is little left to repair. [Decisions 65 to 82](docs/DECISIONS.md) hold the rules, the controls and the costs. The runs are in `eval/results/stage5b`.
 
 ### Deleting
 

@@ -44,6 +44,7 @@ def methods() -> int:
     def run(name):
         return json.loads((METHODS / f"{name}.json").read_text(encoding="utf-8"))
     look, match, unused, facts, time = (run(n) for n in ("look-rerank", "look-match", "unused-rerank", "look-facts", "rerank-time"))
+    context, second, summaries = (run(n) for n in ("look-context", "second-search", "look-summaries"))
     wait = {side: time["summary"][side]["all"]["median"] for side in ("without", "with")}
     rows = [
         ("Reranker", "papers", "right section among the five passages read", look["summary"]["papers"]["gain"]["read"], "switched off",
@@ -56,6 +57,12 @@ def methods() -> int:
         ("Facts written by a model", "notes", "all evidence among the ten notes read, against a plain search of the user's own words, LongMemEval", facts["summary"]["oracle"]["facts_over_own_words"], "dropped",
          "the user's own words did better on all three sets", f"{facts['cost']['seconds'] / 3600:.1f} hours of model time for 19,224 notes"),
         ("Links between the facts", "notes", "all evidence among the ten notes read, against the facts alone, LoCoMo", facts["summary"]["locomo"]["linked_over_facts"], "dropped", "no gain", None),
+        ("A line of context for each passage", "papers", "right section among the five passages read", context["gains"]["lines"]["section@5"], "dropped",
+         "no gain, and none over the paper's title either", f"{context['cost']['seconds'] / 3600:.1f} hours of model time for {context['cost']['passages']:,} passages"),
+        ("Second search after a refusal", "papers", "answers that cite the right section, against reading the next five passages", second["gains"]["over_the_next_passages"], "dropped",
+         "reading five more passages without rewording the question did as well", f"{second['cost']['second_seconds_median']:.1f} s more after a refusal, on a cloud graphics card"),
+        ("Summaries of related notes", "notes", "all evidence among the ten notes read, against a plain search of the user's own words, LoCoMo", summaries["summary"]["locomo"]["over_own_words"], "dropped",
+         "single notes are found better than groups of notes", f"{summaries['cost']['seconds'] / 3600:.1f} hours of model time for {summaries['cost']['notes']:,} notes"),
     ]
     keys = ("method", "on", "measured", "gain", "decision", "why", "cost")
     out = {"split": "dev", "methods": [dict(zip(keys, r, strict=True)) for r in rows]}

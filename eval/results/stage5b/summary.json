@@ -110,6 +110,60 @@
    "decision": "dropped",
    "why": "no gain",
    "cost": null
+  },
+  {
+   "method": "A line of context for each passage",
+   "on": "papers",
+   "measured": "right section among the five passages read",
+   "gain": {
+    "mean": 0.0014,
+    "low": -0.0145,
+    "high": 0.0174,
+    "papers": 80,
+    "questions": 702,
+    "keep": false,
+    "better": 15,
+    "worse": 14
+   },
+   "decision": "dropped",
+   "why": "no gain, and none over the paper's title either",
+   "cost": "14.6 hours of model time for 9,636 passages"
+  },
+  {
+   "method": "Second search after a refusal",
+   "on": "papers",
+   "measured": "answers that cite the right section, against reading the next five passages",
+   "gain": {
+    "mean": 0.0014,
+    "low": -0.0071,
+    "high": 0.01,
+    "papers": 80,
+    "questions": 702,
+    "keep": false,
+    "better": 5,
+    "worse": 4
+   },
+   "decision": "dropped",
+   "why": "reading five more passages without rewording the question did as well",
+   "cost": "2.9 s more after a refusal, on a cloud graphics card"
+  },
+  {
+   "method": "Summaries of related notes",
+   "on": "notes",
+   "measured": "all evidence among the ten notes read, against a plain search of the user's own words, LoCoMo",
+   "gain": {
+    "mean": -0.1001,
+    "low": -0.1228,
+    "high": -0.0794,
+    "papers": 8,
+    "questions": 1189,
+    "keep": false,
+    "better": 49,
+    "worse": 168
+   },
+   "decision": "dropped",
+   "why": "single notes are found better than groups of notes",
+   "cost": "2.7 hours of model time for 19,224 notes"
   }
  ]
 }

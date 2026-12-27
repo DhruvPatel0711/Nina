@@ -1,4 +1,4 @@
-"""One or two sentences that say where a passage belongs in its paper, for the search index only. Switched off (docs/DECISIONS.md, 76).
+"""One or two sentences that say where a passage belongs in its paper, for the search index only. Switched off (docs/DECISIONS.md, 76 and 79).
 
 The line is written by a model, so it is never shown, never read by the answer model and never cited. It only helps to find the passage.
 """

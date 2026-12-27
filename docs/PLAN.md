@@ -1,6 +1,6 @@
 # Build plan
 
-Status: approved 2026-12-23. Phase 0 and stages 1 to 5 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4's gate passed. Stage 5 is built, and its gate failed one of 13 checks (decision 62). Stage 5b is being built: the reranker passed its first rules for passages (decision 66) but makes an answer take about 13 s instead of 7 s on this computer, so the user keeps it switched off (decisions 74 and 75); with its order of the notes, more answers were right but four fewer questions were refused that must be (decision 68), and the same happened on unused questions, so it is dropped for notes (decision 71); word matching failed its rules and is dropped (decision 70); facts taken out of notes failed their rules and are dropped (decisions 72 and 73).
+Status: approved 2026-12-23. Phase 0 and stages 1 to 5 are built. Stage 3's gate failed one check, and the user accepted that as a recorded exception (decision 39). Stage 4's gate passed. Stage 5 is built, and its gate failed one of 13 checks (decision 62). Stage 5b is finished, and nothing from it is switched on (decision 82): the reranker passed its first rules for passages (decision 66) but makes an answer take about 13 s instead of 7 s on this computer, so the user keeps it switched off (decisions 74 and 75); with its order of the notes, more answers were right but four fewer questions were refused that must be (decision 68), and the same happened on unused questions, so it is dropped for notes (decision 71); word matching failed its rules and is dropped (decision 70); facts taken out of notes failed their rules and are dropped (decisions 72 and 73); so are context lines, a second search and summaries (decisions 79 to 81). Stage 6 is next. A draft of stages 6 and 7 is on the local branch `stage-6-draft`. It was not run on real files. Its decision numbers 79 to 81 are taken on `main`, so they must start from 83. To take it over: `git rebase --onto main 163767e stage-6-draft`.
 
 ## The app
 
@@ -74,7 +74,7 @@ Added on 2026-12-24 at the user's wish to learn them (decision 61). Each one is 
 - Memory: facts taken out of the notes and linked over time, and summaries that join related notes, each against the dated notes that Nina uses now.
 - The exact models and the order are settled at the start of the stage. The user is asked before each download.
 
-**Gate:** each method has a keep or drop decision with an interval, its time and its tokens.
+**Gate:** each method has a keep or drop decision with an interval, its time and its tokens. Passed on 2026-12-27 (decision 82): `eval/results/stage5b/`.
 
 ### Stage 6: Harder documents
 
