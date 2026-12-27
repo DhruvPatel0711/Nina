@@ -29,6 +29,15 @@ def test_a_paragraph_cut_in_two_is_still_found_on_its_page_and_a_moved_one_is_no
     assert read_well(gold, [on(3, one), on(2, two), table])["places"] == "2/3"
 
 
+def test_a_heading_like_one_on_another_page_is_found_on_its_own():
+    def on(page, text):
+        return Block(kind="text", text=text, locator={"kind": "page", "page": page})
+    table = Block(kind="table", text="", table=[["Bird", "Price"]], locator={"kind": "page", "page": 1})
+    gold = [on(1, "Section 1: Dunfell, bay 41"), on(1, "Section 2: Glenhythe store review"), table, on(2, "Section 4: Glenhythe store review")]
+    assert read_well(gold, gold)["places"] == "4/4"
+    assert read_well(gold, [*gold[:3], on(1, gold[3].text)])["places"] == "3/4"
+
+
 def test_a_scan_may_lose_some_words_and_other_files_none():
     f = {"state": "done", "words": 0.95, "cells": 1, "places": "3/3", "control": "0/3", "ask": {"right": True, "cited_there": True}}
     assert all(verdict([{**f, "kind": "scan1"}]).values())

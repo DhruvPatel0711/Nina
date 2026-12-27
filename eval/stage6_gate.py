@@ -33,11 +33,14 @@ def spot(b: Block) -> str:
 
 
 def found_at(gold: Block, got: list[Block]) -> str:
-    """The place that holds most of this part's letters. All text of a place counts together: a parser may cut one paragraph in two."""
+    """The place that holds this part best. All text of a place counts together: a parser may cut one paragraph in two.
+
+    Runs of letters count by their square, so that one unbroken run beats the same letters scattered over a page.
+    """
     want, there = plain(gold), {}
     for b in got:
         there[spot(b)] = there.get(spot(b), "") + plain(b)
-    return max(there, key=lambda p: sum(m.size for m in SequenceMatcher(None, want, there[p], autojunk=False).get_matching_blocks()))
+    return max(there, key=lambda p: sum(m.size ** 2 for m in SequenceMatcher(None, want, there[p], autojunk=False).get_matching_blocks()))
 
 
 def read_well(gold: list[Block], got: list[Block]) -> dict:
