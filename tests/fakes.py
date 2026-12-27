@@ -1,7 +1,9 @@
 """Stand-ins for Ollama and Docling, so the tests need no model and run anywhere."""
 import hashlib
+import io
 import re
 import struct
+import zipfile
 
 from engine.core.contracts import Block, ParseResult
 from engine.core.models import ModelClient
@@ -37,9 +39,19 @@ class FakeModels(ModelClient):
         return self.reply
 
 
+def office(*parts: str, size: int = 10) -> bytes:
+    """A zip with these files in it, which is what an Office file is."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for name in parts:
+            z.writestr(name, b"0" * size)
+    return out.getvalue()
+
+
 def fake_parse(document, path):
     """Reads lines after the PDF marker. A line that starts with # is a heading."""
-    lines = path.read_bytes().removeprefix(PDF).decode().strip().splitlines()
+    body = path.read_bytes() if document.media_type == "application/pdf" else PDF + b"\nAn office file."
+    lines = body.removeprefix(PDF).decode().strip().splitlines()
     blocks = [Block(kind="heading" if t.startswith("#") else "text", text=t.lstrip("# "),
                     locator={"kind": "page", "page": n, "bbox": {"left": 0, "top": 0, "right": 1, "bottom": 1}})
               for n, t in enumerate(lines, 1)]

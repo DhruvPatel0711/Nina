@@ -1,10 +1,10 @@
-"""Command line: python -m engine ingest paper.pdf, ask "question", search "words", remember "fact", notes, forget ID,
+"""Command line: python -m engine ingest FILE, ask "question", search "words", remember "fact", notes, forget ID,
 papers, delete ID, backup FOLDER, restore FOLDER, serve."""
 import argparse
 import sys
 from pathlib import Path
 
-from engine.core.contracts import DataClass
+from engine.core.contracts import DataClass, where
 from engine.core.models import ModelError
 from engine.core.store import BadBackup
 from engine.memory.notes import BadNote
@@ -16,7 +16,7 @@ USER = "local"
 def show(source) -> str:
     if source.locator.kind == "turn":
         return f"you said: {source.snippet[:160]}"
-    return f"p. {source.locator.page}: {' '.join(source.snippet.split())[:160]}"
+    return f"{where(source.locator)}: {' '.join(source.snippet.split())[:160]}"
 
 
 def told(receipt: Receipt | None) -> int:
@@ -33,7 +33,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m engine")
     parser.add_argument("--storage", type=Path, default=STORAGE)
     commands = parser.add_subparsers(dest="command", required=True)
-    p = commands.add_parser("ingest", help="import a PDF")
+    p = commands.add_parser("ingest", help="import a PDF, Word, Excel or PowerPoint file, or a picture of a page")
     p.add_argument("file", type=Path)
     p.add_argument("--data-class", type=DataClass, choices=list(DataClass), default=DataClass.PRIVATE)
     commands.add_parser("ask", help="get a cited answer").add_argument("text")

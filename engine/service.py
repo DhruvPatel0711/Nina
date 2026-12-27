@@ -6,11 +6,12 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from engine.core.contracts import Access, Answer, Chunk, DataClass, Document, Evidence, Memory, ParseResult, Record, stable_id
+from engine.core.contracts import Access, Answer, Block, Chunk, DataClass, Document, Evidence, Memory, ParseResult, Record, stable_id, where
 from engine.core.models import Call, ModelClient
 from engine.core.store import DIMENSIONS, Store, restore
 from engine.docs import parse as docling
 from engine.docs.chunk import CHUNKER, chunk
+from engine.docs.kinds import Unreadable, media_type
 from engine.jobs import queue
 from engine.memory import notes
 from engine.memory.notes import Action
@@ -39,7 +40,7 @@ class Seen(Record):
     """A passage the search considered, and its place in each step, from 1. None: that step did not return it."""
     chunk_id: str
     doc_id: str
-    page: int
+    place: str  # "p. 3", "slide 2" or "Costs, A7:D10".
     text: str
     places: list[int | None]
 
@@ -71,7 +72,7 @@ class Suggestion(Record):
 class Receipt(Record):
     """What a deletion removed. It is only returned, never stored, because a stored one would remember the paper."""
     removed: dict[str, int]  # Rows, by table.
-    files: int  # Stored PDFs.
+    files: int  # Stored files.
     erased: bool  # False: a file or the database was in use, so traces are left. The server tries again until they are gone.
 
 
@@ -112,22 +113,30 @@ class Service:
         """Save the file and queue its import. Returns the job ID."""
         if len(body) > MAX_BYTES:
             raise BadFile("the file is over 100 MB")
-        if b"%PDF-" not in body[:1024]:
-            raise BadFile("the file is not a PDF")
+        try:
+            kind = media_type(body)
+        except Unreadable as ex:
+            raise BadFile(str(ex)) from ex
         with self.store.transaction():  # So that tidy never meets a file whose document is not there yet.
             digest = self.store.save_file(body)
             doc_id = stable_id("doc", user_id, digest)
-            self.store.add_document(Document(doc_id=doc_id, version=digest, filename=Path(filename).name, media_type="application/pdf",
+            self.store.add_document(Document(doc_id=doc_id, version=digest, filename=Path(filename).name, media_type=kind,
                                              access=Access(owner_id=user_id, data_class=data_class), ingested_at=datetime.now(UTC)))
             return queue.enqueue(self.store, doc_id)
 
     def documents(self, user_id: str) -> list[dict]:
         return self.store.documents(user_id)
 
-    def file(self, doc_id: str, user_id: str) -> tuple[Path, str] | None:
-        """The stored PDF and its name, or None if it does not exist or this user may not see it."""
+    def file(self, doc_id: str, user_id: str) -> tuple[Path, str, str] | None:
+        """The stored file, its name and its type, or None if it does not exist or this user may not see it."""
         doc = self.store.document(doc_id)
-        return (self.store.file_path(doc.version), doc.filename) if doc and doc.access.allows(user_id) else None
+        return (self.store.file_path(doc.version), doc.filename, doc.media_type) if doc and doc.access.allows(user_id) else None
+
+    def text(self, doc_id: str, user_id: str) -> list[Block] | None:
+        """What Nina read, in order, for files that a browser cannot show. None if there is nothing this user may see."""
+        doc = self.store.document(doc_id)
+        parsed = self.store.last_output(doc_id, "parse") if doc and doc.access.allows(user_id) else None
+        return ParseResult.model_validate_json(parsed).blocks if parsed else None
 
     def job(self, job_id: str, user_id: str) -> dict | None:
         found = queue.status(self.store, job_id)
@@ -221,13 +230,13 @@ def seen(steps: list[Step]) -> list[Seen]:
     places = [{e.chunk.chunk_id: n for n, e in enumerate(s.hits, 1)} for s in steps]
     best = {e.chunk.chunk_id: e.chunk for s in reversed(steps) for e in s.hits[:rag.PASSAGES]}
     order = sorted(best, key=lambda c: places[-1].get(c, len(best) + 1000))
-    return [Seen(chunk_id=c, doc_id=best[c].sources[0].doc_id, page=main_page(best[c]), text=best[c].text[:200],
+    return [Seen(chunk_id=c, doc_id=best[c].sources[0].doc_id, place=main_place(best[c]), text=best[c].text[:200],
                  places=[p.get(c) for p in places]) for c in order]
 
 
-def main_page(chunk: Chunk) -> int:
-    """The page that holds most of the passage, as in the interface: the first source is often a heading on an earlier page."""
-    size: dict[int, int] = {}
+def main_place(chunk: Chunk) -> str:
+    """The page, slide or cells that hold most of the passage, as in the interface: the first source is often a heading on an earlier page."""
+    size: dict[str, int] = {}
     for s in chunk.sources:
-        size[s.locator.page] = size.get(s.locator.page, 0) + len(s.snippet)
+        size[where(s.locator)] = size.get(where(s.locator), 0) + len(s.snippet)
     return max(size, key=size.get)

@@ -115,6 +115,7 @@ class Store:
         return digest
 
     def file_path(self, digest: str) -> Path:
+        """One ending for every kind of file: the document's record says what it really is."""
         return self.root / "files" / f"{digest}.pdf"
 
     # Documents
@@ -131,7 +132,7 @@ class Store:
     def documents(self, user_id: str) -> list[dict]:
         """The documents this user may see, newest first, each with its import job."""
         rows = self.db.execute("""
-            SELECT d.doc_id, d.data->>'$.filename' AS filename, d.access->>'$.data_class' AS data_class,
+            SELECT d.doc_id, d.data->>'$.filename' AS filename, d.data->>'$.media_type' AS media_type, d.access->>'$.data_class' AS data_class,
               d.data->>'$.ingested_at' AS ingested_at, j.job_id, j.state, j.stage, j.error
             FROM documents d LEFT JOIN jobs j USING(doc_id) WHERE d.owner_id = ?
               OR EXISTS (SELECT 1 FROM json_each(d.access, '$.shared_with') WHERE value = ?)
@@ -202,7 +203,7 @@ class Store:
     # Backup
 
     def backup(self, folder: Path) -> None:
-        """A copy that can be restored: the database as it is now, its checksum, and every PDF it names."""
+        """A copy that can be restored: the database as it is now, its checksum, and every file it names."""
         folder = Path(folder).resolve()
         if folder.is_relative_to(self.root.resolve()):
             raise BadBackup("choose a folder outside Nina's own storage")
@@ -216,6 +217,11 @@ class Store:
 
     def stage_output(self, doc_id: str, stage: str, key: str) -> bytes | None:
         row = self.db.execute("SELECT output FROM stages WHERE doc_id = ? AND stage = ? AND key = ?", (doc_id, stage, key)).fetchone()
+        return row["output"] if row else None
+
+    def last_output(self, doc_id: str, stage: str) -> bytes | None:
+        """What a stage saved last, whatever its version."""
+        row = self.db.execute("SELECT output FROM stages WHERE doc_id = ? AND stage = ?", (doc_id, stage)).fetchone()
         return row["output"] if row else None
 
     def save_stage(self, doc_id: str, stage: str, key: str, output: bytes, seconds: float) -> bool:
@@ -352,7 +358,7 @@ def _new_folder(folder: Path):
 
 
 def _copy_files(database: Path, source: Path, target: Path) -> None:
-    """Copy every PDF the database names. A PDF's name is its SHA-256, so a damaged one is noticed."""
+    """Copy every file the database names. A file's name is its SHA-256, so a damaged one is noticed."""
     db = sqlite3.connect(database)
     try:
         for (digest,) in db.execute("SELECT DISTINCT data->>'$.version' FROM documents"):

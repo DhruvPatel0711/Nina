@@ -7,13 +7,14 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from engine.core.contracts import DataClass, Evidence, Memory
+from engine.core.contracts import Block, DataClass, Evidence, Memory
 from engine.core.models import ModelError
+from engine.docs.kinds import IMAGES, PDF
 from engine.memory.notes import MAX_CHARS, BadNote
 from engine.service import MAX_BYTES, AskResult, BadFile, Receipt, Service, Suggestion
 
@@ -95,7 +96,7 @@ def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
     @app.post("/documents", status_code=202)
     def add_document(nina: Nina, file: UploadFile, data_class: Annotated[DataClass, Form()] = DataClass.PRIVATE) -> dict:
         try:
-            return {"job_id": nina.ingest(file.file.read(MAX_BYTES + 1), file.filename or "document.pdf", USER, data_class)}
+            return {"job_id": nina.ingest(file.file.read(MAX_BYTES + 1), file.filename or "document", USER, data_class)}
         except BadFile as ex:
             raise HTTPException(422, str(ex)) from ex
 
@@ -108,9 +109,17 @@ def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
         found = nina.file(doc_id, USER)
         if not found:
             raise HTTPException(404, "no such document")
-        path, name = found
-        return FileResponse(path, media_type="application/pdf", filename=name, content_disposition_type="inline",
-                            headers={"cache-control": "no-store"})  # Or the browser keeps a copy that a deletion cannot reach.
+        path, name, kind = found
+        return FileResponse(path, media_type=kind, filename=name, content_disposition_type="inline" if kind in (PDF, *IMAGES) else "attachment",
+                            headers={"cache-control": "no-store", "x-content-type-options": "nosniff"})  # no-store, or the browser keeps a copy that a deletion cannot reach.
+
+    @app.get("/documents/{doc_id}/text")
+    def text(nina: Nina, doc_id: str, response: Response) -> list[Block]:
+        found = nina.text(doc_id, USER)
+        if found is None:
+            raise HTTPException(404, "no such document, or it is not read yet")
+        response.headers["cache-control"] = "no-store"
+        return found
 
     @app.delete("/documents/{doc_id}")
     def delete(nina: Nina, doc_id: str) -> Receipt:

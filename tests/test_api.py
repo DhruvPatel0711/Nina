@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from engine.api import create_app
 from engine.core.models import ModelError
-from fakes import PDF, make_service
+from fakes import PDF, make_service, office
 
 REPLY = {"supported": True, "answer": "Fish.", "passages": [1]}
 
@@ -39,13 +39,25 @@ def test_library_and_file_hide_other_users_documents(tmp_path):
     nina.close()
     api = TestClient(create_app(lambda: make_service(tmp_path)), base_url="http://127.0.0.1")  # No worker without "with".
     [mine] = api.get("/documents").json()
-    assert set(mine) == {"doc_id", "filename", "data_class", "ingested_at", "job_id", "state", "stage", "error"}
+    assert set(mine) == {"doc_id", "filename", "media_type", "data_class", "ingested_at", "job_id", "state", "stage", "error"}
     assert mine["filename"] == 'h\u00e9ron "1".pdf' and mine["state"] == "queued"
     got = api.get(f"/documents/{mine['doc_id']}/file")
     assert got.content == body and got.headers["content-type"] == "application/pdf"
     assert got.headers["content-disposition"].startswith("inline")
-    theirs, missing = api.get(f"/documents/{secret}/file"), api.get("/documents/none/file")
-    assert theirs.status_code == missing.status_code == 404 and theirs.json() == missing.json()
+    for what in ("file", "text"):
+        theirs, missing = api.get(f"/documents/{secret}/{what}"), api.get(f"/documents/none/{what}")
+        assert theirs.status_code == missing.status_code == 404 and theirs.json() == missing.json()
+
+
+def test_an_office_file_is_shown_as_text_and_never_opened_by_the_browser(tmp_path):
+    nina = make_service(tmp_path)
+    doc_id = nina.finish(nina.ingest(office("word/document.xml"), "a.docx", "local"), "local")["doc_id"]
+    nina.close()
+    api = TestClient(create_app(lambda: make_service(tmp_path)), base_url="http://127.0.0.1")
+    assert [b["text"] for b in api.get(f"/documents/{doc_id}/text").json()] == ["An office file."]
+    got = api.get(f"/documents/{doc_id}/file")
+    assert got.headers["content-disposition"].startswith("attachment") and got.headers["x-content-type-options"] == "nosniff"
+    assert "wordprocessingml" in got.headers["content-type"]
 
 
 def test_bad_requests(api):

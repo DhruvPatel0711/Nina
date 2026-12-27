@@ -70,6 +70,21 @@ Locator = Annotated[PageLocator | ParagraphLocator | CellLocator | SlideLocator 
                     Field(discriminator="kind")]
 
 
+def where(place: PageLocator | ParagraphLocator | CellLocator | SlideLocator | TurnLocator) -> str:
+    """The place in words, as a person would look it up."""
+    match place:
+        case PageLocator():
+            return f"p. {place.page}"
+        case SlideLocator():
+            return f"slide {place.slide}"
+        case CellLocator():
+            return f"{place.sheet}, {place.cells}"
+        case ParagraphLocator():
+            return f"paragraph {place.index + 1}"
+        case _:
+            return "a conversation"
+
+
 class SourceRef(Record):
     """Points at one place in one version of a source."""
     doc_id: str = Field(min_length=1)

@@ -11,7 +11,7 @@ from engine.core.store import Store
 from engine.jobs.queue import only_worker
 from engine.rag.search import Plan
 from engine.service import BadFile
-from fakes import PDF, add, make_service
+from fakes import PDF, add, make_service, office
 
 PAPER = "# Birds\nThe heron eats fish at dawn.\n# Rocks\nGranite holds quartz and feldspar."
 
@@ -115,9 +115,10 @@ def test_changed_data_class_reaches_chunks_already_indexed(nina):
     assert {e.chunk.access.data_class for e in nina.search("heron", "ana")} == {DataClass.PRIVATE}
 
 
-@pytest.mark.parametrize("body", [b"", b"hello", b"x" * 2000 + b"%PDF-"])
-def test_only_pdfs_are_accepted(nina, body):
-    with pytest.raises(BadFile):
+@pytest.mark.parametrize("body, why", [(b"", "not a PDF"), (b"hello", "not a PDF"), (b"x" * 2000 + b"%PDF-", "not a PDF"), (office("evil.exe"), "not a PDF"),
+                                       (b"PK damaged", "damaged"), (b"\xd0\xcf\x11\xe0 old", "password")])
+def test_other_files_are_refused_with_the_reason(nina, body, why):
+    with pytest.raises(BadFile, match=why):
         nina.ingest(body, "a.pdf", "ana")
     assert count(nina, "documents") == 0
 
@@ -193,7 +194,7 @@ def test_trace_shows_the_place_of_each_passage_in_each_step(nina, monkeypatch):
     assert [s.name for s in got.trace.steps] == ["vector", "words", "fused", "reranked"]
     assert [p.places[2:] for p in got.trace.passages] == [[2, 1], [1, 2], [3, None]]
     assert [p.chunk_id for p in got.trace.passages[:2]] == [e.chunk.chunk_id for e in got.evidence]
-    assert got.trace.passages[0].page in (2, 6) and got.trace.passages[2].places[1] is None  # "Rocks" shares no word.
+    assert got.trace.passages[0].place in ("p. 2", "p. 6") and got.trace.passages[2].places[1] is None  # "Rocks" shares no word.
 
 
 def test_a_new_embedding_model_reindexes_old_papers_without_parsing_again(tmp_path):

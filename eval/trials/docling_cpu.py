@@ -5,12 +5,10 @@ Scores against eval/gold/documents.json. Only the dev half is scored: the test h
 import json
 import os
 import random
-import re
 import statistics
 import sys
 import tempfile
 import time
-from collections import Counter
 from importlib.metadata import version
 from pathlib import Path
 
@@ -24,15 +22,9 @@ from docling.datamodel.base_models import InputFormat  # noqa: E402
 from docling.datamodel.pipeline_options import PdfPipelineOptions, RapidOcrOptions  # noqa: E402
 from docling.document_converter import DocumentConverter, ImageFormatOption, PdfFormatOption  # noqa: E402
 
+from eval.trials.scores import overlap, words  # noqa: E402
+
 RESULT = ROOT / "eval/results/phase0_docling_cpu.json"
-
-
-def words(text: str) -> Counter:
-    return Counter(re.findall(r"[\w.%/-]*\w", text.lower()))
-
-
-def overlap(gold: Counter, got: Counter) -> float:
-    return sum((gold & got).values()) / max(1, sum(gold.values()))
 
 
 def score(record: dict, doc) -> dict:
