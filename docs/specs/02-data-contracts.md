@@ -15,9 +15,9 @@ The models in [`engine/core/contracts.py`](../../engine/core/contracts.py) are t
 
 ## Choices and reasons
 
-**Five kinds of locator.** A Word file has no fixed pages and a spreadsheet has no boxes. One "page and box" field would force invented values, so each format gets its own: page, paragraph, cell, slide or conversation turn.
+**Five kinds of locator.** A Word file has no fixed pages and a spreadsheet has no boxes. One "page and box" field would force invented values, so each format gets its own: page, paragraph, cell, slide or conversation turn. `where()` says each of them in words, such as "slide 2" or "Costs, A7:D10".
 
-**One coordinate system.** Boxes use points from the top left. PDF libraries often count from the bottom left, so each parser adapter converts.
+**One coordinate system.** Boxes use points from the top left. PDF libraries often count from the bottom left, so each parser adapter converts. A photo or picture has no points, so its boxes use its own pixels, after the turn that a camera noted in the file.
 
 **Two kinds of time on a memory.** `learned_at` is when the system heard it. `valid_from` and `valid_to` are when it was true. Without both, "I moved in May", said in July, cannot be answered correctly.
 

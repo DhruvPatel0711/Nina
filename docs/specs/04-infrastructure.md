@@ -46,7 +46,7 @@ Stage 5b measures its methods there too, because long tests do not run on the us
 
 ## Recovery
 
-`backup FOLDER` writes a compacted copy of the database (`VACUUM INTO`, which reads one consistent state while Nina is in use), its checksum, and every PDF that the copy names. `restore FOLDER` checks the checksum and each PDF against its own hash, and fills only an empty storage folder. Both build the copy beside its place and rename it at the end, so a failure leaves nothing half done.
+`backup FOLDER` writes a compacted copy of the database (`VACUUM INTO`, which reads one consistent state while Nina is in use), its checksum, and every file that the copy names. `restore FOLDER` checks the checksum and each PDF against its own hash, and fills only an empty storage folder. Both build the copy beside its place and rename it at the end, so a failure leaves nothing half done.
 
 A backup is not encrypted. A paper deleted after it was made is still in it, and comes back with a restore. Nina does not keep a list of deleted papers to prevent that, because the list would remember them.
 
@@ -58,7 +58,7 @@ A deleted row is not an erased one. Measured on the index of 110 papers: after a
 2. `VACUUM`, which rebuilds the file without its free space. The other vectors and their search results stay the same.
 3. A truncating checkpoint, so the write-ahead log is emptied too.
 
-Stored PDFs that no document names are removed first. A mark in the database (`user_version`) is set in the same transaction as the deletion and cleared only after all steps, so a crash or an open file delays the clean-up but does not lose it: the server tries again every 30 seconds. The receipt says whether it is finished.
+Stored files that no document names are removed first. A mark in the database (`user_version`) is set in the same transaction as the deletion and cleared only after all steps, so a crash or an open file delays the clean-up but does not lose it: the server tries again every 30 seconds. The receipt says whether it is finished.
 
 **Limits:** this empties Nina's own files. It does not overwrite the freed places on the disk, which needs disk encryption or a tool for the drive. It does not reach backups, copies the user made, or what the model server still holds in memory for some minutes.
 
@@ -103,7 +103,7 @@ Docling 2.159.1, 8 threads, dev half of the synthetic documents. The first run a
 
 **Choice: Docling for the thin path.** It read text and tables from each format tried, in under 15 seconds per file without a GPU.
 
-- **Word files have no locations.** The adapter must number paragraphs itself.
+- **Word files have no locations.** The adapter numbers paragraphs and tables itself (since stage 6, decision 83).
 - **Location accuracy is measured only for clean PDFs.** For scans, slides and sheets the trial shows that a location exists, not that it is right.
 - **Poor scans lose table cells.** One of the reasons to test a stronger parser on Kaggle later.
 - **OCR uses ONNX models.** RapidOCR's PyTorch weights are old pickle files, which can run code when loaded. PyTorch refuses them, and that check stays on.

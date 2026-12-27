@@ -94,12 +94,12 @@ uv sync --group docling
 uv run pytest
 ```
 
-To ask questions about a PDF, install [Ollama](https://ollama.com) and get the two local models. No API key is needed.
+To ask questions about a file, install [Ollama](https://ollama.com) and get the two local models. No API key is needed.
 
 ```powershell
 ollama pull qwen3:4b-instruct
 ollama pull embeddinggemma
-uv run python -m engine ingest paper.pdf
+uv run python -m engine ingest paper.pdf   # or a .docx, .xlsx, .pptx, .png or .jpg file
 uv run python -m engine ask "What does the paper measure?"
 ```
 
@@ -136,7 +136,7 @@ npm --prefix frontend install
 npm --prefix frontend run dev
 ```
 
-The API's own pages are at `http://127.0.0.1:8020/docs`. The first import downloads Docling's models. Scanned PDFs are refused for now.
+The API's own pages are at `http://127.0.0.1:8020/docs`. The first import downloads Docling's models. Nina reads PDFs, Word, Excel and PowerPoint files, and scans and photos of pages (PNG or JPEG). It reads the text on scans with a model on your computer. It does not read hidden sheets or speaker notes.
 
 To rebuild the test data:
 
@@ -152,7 +152,7 @@ The last command downloads public benchmarks into `data/`. PDFs come from arXiv 
 | Path | Contents |
 |---|---|
 | `engine/core` | Shared data contracts and the privacy rule |
-| `engine/docs` | PDF parsing and chunks, with page and box |
+| `engine/docs` | Reads files into parts and chunks, each with its place: page and box, paragraph, cells or slide |
 | `engine/jobs` | Import queue that resumes |
 | `engine/rag` | Search and cited answers |
 | `engine/service.py` | Joins the modules; the API and command line call it |

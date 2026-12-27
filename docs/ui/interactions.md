@@ -53,6 +53,8 @@ They would be controls that do nothing, or claims Nina cannot support.
 | Delete a paper | Under each paper, also one that is being imported or that failed. It is folded away, then held, then there are 5 seconds to undo. An open paper closes, and an answer that showed its passages goes. Added 2026-12-24. |
 | Receipt | What was removed from each store, and whether anything is still in use. It says that older backups still hold the paper, and that the receipt itself is not kept. Notes get one too. |
 | Notes under an answer | The notes the answer used, with the time each was true. They have no number, because they open no page. |
+| Word, Excel and PowerPoint files | A browser cannot draw them, so the text Nina read is shown in order, under the name of its sheet or slide, with the cited part marked and in view. The page says that this is not the file's own layout. Escape closes it. Added 2026-12-27. |
+| Pictures | A photo or scan opens like a page of a paper, with the same marks. Added 2026-12-27. |
 | Problem | Says what went wrong, with Try again: the engine is not running, the model failed, or the question was stopped. |
 | Ask and Stop | One button that changes its name, so it keeps the keyboard focus. The arrow gives way to Stop, and a ring runs around it while Nina works. Text typed while waiting is kept. |
 

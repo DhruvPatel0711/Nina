@@ -46,7 +46,8 @@ An MCP server was planned here and left out (decision 58).
 |---|---|
 | `POST /documents` | `job_id` |
 | `GET /documents` | The user's papers, newest first, each with its import state |
-| `GET /documents/{id}/file` | The stored PDF. The browser may not keep a copy |
+| `GET /documents/{id}/file` | The stored file. A browser shows PDFs and pictures; Office files are only offered as a download. The browser may not keep a copy |
+| `GET /documents/{id}/text` | What Nina read, part by part, each with its place. For files that a browser cannot show |
 | `GET /jobs/{id}` | State of each stage |
 | `POST /search` | `Evidence[]` |
 | `POST /ask` | `Answer`, the `Evidence[]` the model saw, and `cited`: which of them the answer used, counted from 1 |
