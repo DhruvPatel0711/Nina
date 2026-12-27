@@ -1,0 +1,196 @@
+{
+ "gate": {
+  "every_file_imported": true,
+  "files_with_text_read_whole": true,
+  "scans_read": true,
+  "every_place_right": true,
+  "place_check_can_fail": true,
+  "answers_right_and_cited": true
+ },
+ "split": "dev",
+ "origin": "synthetic",
+ "parser": "2.159.1+adapter3",
+ "chat_model": "qwen3:4b-instruct",
+ "files": [
+  {
+   "file": "syn-01-pdf.pdf",
+   "kind": "pdf",
+   "state": "done",
+   "error": null,
+   "seconds": 144.4,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "5/5",
+   "control": "0/0",
+   "ask": {
+    "question": "Who was the inspector in report NR-2003?",
+    "answer": "Yuki Arai",
+    "right": true,
+    "cited_there": true,
+    "seconds": 16.5
+   }
+  },
+  {
+   "file": "syn-03-pdf.pdf",
+   "kind": "pdf",
+   "state": "done",
+   "error": null,
+   "seconds": 8.3,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "17/17",
+   "control": "0/4",
+   "ask": {
+    "question": "Who was the inspector in report NR-2011?",
+    "answer": "Tomas Brandt",
+    "right": true,
+    "cited_there": true,
+    "seconds": 20.8
+   }
+  },
+  {
+   "file": "syn-05-pdf2col.pdf",
+   "kind": "pdf2col",
+   "state": "done",
+   "error": null,
+   "seconds": 6.8,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "17/17",
+   "control": "0/2",
+   "ask": {
+    "question": "Who was the inspector in report NR-5274?",
+    "answer": "Yuki Arai",
+    "right": true,
+    "cited_there": true,
+    "seconds": 4.6
+   }
+  },
+  {
+   "file": "syn-07-docx.docx",
+   "kind": "docx",
+   "state": "done",
+   "error": null,
+   "seconds": 0.2,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "9/9",
+   "control": "0/9",
+   "ask": {
+    "question": "Who was the inspector in report NR-5633?",
+    "answer": "The inspector in report NR-5633 was Mara Voss.",
+    "right": true,
+    "cited_there": true,
+    "seconds": 5.0
+   }
+  },
+  {
+   "file": "syn-09-docx.docx",
+   "kind": "docx",
+   "state": "done",
+   "error": null,
+   "seconds": 0.2,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "21/21",
+   "control": "0/21",
+   "ask": {
+    "question": "Who was the inspector in report NR-3663?",
+    "answer": "Mara Voss",
+    "right": true,
+    "cited_there": true,
+    "seconds": 3.7
+   }
+  },
+  {
+   "file": "syn-11-xlsx.xlsx",
+   "kind": "xlsx",
+   "state": "done",
+   "error": null,
+   "seconds": 0.1,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "9/9",
+   "control": "0/9",
+   "ask": {
+    "question": "Who was the inspector in report NR-5048?",
+    "answer": "The inspector in report NR-5048 was Yuki Arai.",
+    "right": true,
+    "cited_there": true,
+    "seconds": 6.1
+   }
+  },
+  {
+   "file": "syn-13-pptx.pptx",
+   "kind": "pptx",
+   "state": "done",
+   "error": null,
+   "seconds": 0.1,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "5/5",
+   "control": "0/0",
+   "ask": {
+    "question": "Who was the inspector in report NR-5281?",
+    "answer": "Owen Hale",
+    "right": true,
+    "cited_there": true,
+    "seconds": 3.6
+   }
+  },
+  {
+   "file": "syn-15-pptx.pptx",
+   "kind": "pptx",
+   "state": "done",
+   "error": null,
+   "seconds": 0.2,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "17/17",
+   "control": "0/4",
+   "ask": {
+    "question": "Who was the inspector in report NR-9544?",
+    "answer": "Lena Okafor",
+    "right": true,
+    "cited_there": true,
+    "seconds": 4.2
+   }
+  },
+  {
+   "file": "syn-17-scan1.pdf",
+   "kind": "scan1",
+   "state": "done",
+   "error": null,
+   "seconds": 14.2,
+   "words": 0.944,
+   "cells": 1.0,
+   "places": "9/9",
+   "control": "0/2",
+   "ask": {
+    "question": "Who was the inspector in report NR-9534?",
+    "answer": "Owen Hale",
+    "right": true,
+    "cited_there": true,
+    "seconds": 3.7
+   }
+  },
+  {
+   "file": "syn-19-scan3.pdf",
+   "kind": "scan3",
+   "state": "done",
+   "error": null,
+   "seconds": 6.3,
+   "words": 0.949,
+   "cells": 0.75,
+   "places": "5/5",
+   "control": "0/0",
+   "ask": {
+    "question": "Who was the inspector in report NR-3255?",
+    "answer": "Priya Nair",
+    "right": true,
+    "cited_there": true,
+    "seconds": 3.4
+   }
+  }
+ ]
+}
