@@ -1,0 +1,196 @@
+{
+ "gate": {
+  "every_file_imported": true,
+  "files_with_text_read_whole": true,
+  "scans_read": false,
+  "every_place_right": true,
+  "place_check_can_fail": true,
+  "answers_right_and_cited": true
+ },
+ "split": "test",
+ "origin": "synthetic",
+ "parser": "2.159.1+adapter3",
+ "chat_model": "qwen3:4b-instruct",
+ "files": [
+  {
+   "file": "syn-02-pdf.pdf",
+   "kind": "pdf",
+   "state": "done",
+   "error": null,
+   "seconds": 144.6,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "9/9",
+   "control": "0/2",
+   "ask": {
+    "question": "Who was the inspector in report NR-4235?",
+    "answer": "Tomas Brandt",
+    "right": true,
+    "cited_there": true,
+    "seconds": 18.2
+   }
+  },
+  {
+   "file": "syn-04-pdf2col.pdf",
+   "kind": "pdf2col",
+   "state": "done",
+   "error": null,
+   "seconds": 4.1,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "9/9",
+   "control": "0/0",
+   "ask": {
+    "question": "Who was the inspector in report NR-3793?",
+    "answer": "Ishan Rao",
+    "right": true,
+    "cited_there": true,
+    "seconds": 5.6
+   }
+  },
+  {
+   "file": "syn-06-docx.docx",
+   "kind": "docx",
+   "state": "done",
+   "error": null,
+   "seconds": 0.2,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "5/5",
+   "control": "0/5",
+   "ask": {
+    "question": "Who was the inspector in report NR-4851?",
+    "answer": "The inspector in report NR-4851 was Tomas Brandt.",
+    "right": true,
+    "cited_there": true,
+    "seconds": 3.6
+   }
+  },
+  {
+   "file": "syn-08-docx.docx",
+   "kind": "docx",
+   "state": "done",
+   "error": null,
+   "seconds": 0.3,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "13/13",
+   "control": "0/13",
+   "ask": {
+    "question": "Who was the inspector in report NR-5535?",
+    "answer": "Priya Nair",
+    "right": true,
+    "cited_there": true,
+    "seconds": 2.5
+   }
+  },
+  {
+   "file": "syn-10-xlsx.xlsx",
+   "kind": "xlsx",
+   "state": "done",
+   "error": null,
+   "seconds": 0.1,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "5/5",
+   "control": "0/5",
+   "ask": {
+    "question": "Who was the inspector in report NR-2811?",
+    "answer": "Tomas Brandt",
+    "right": true,
+    "cited_there": true,
+    "seconds": 2.9
+   }
+  },
+  {
+   "file": "syn-12-xlsx.xlsx",
+   "kind": "xlsx",
+   "state": "done",
+   "error": null,
+   "seconds": 0.1,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "17/17",
+   "control": "0/17",
+   "ask": {
+    "question": "Who was the inspector in report NR-3091?",
+    "answer": "The inspector in report NR-3091 was Ishan Rao.",
+    "right": true,
+    "cited_there": true,
+    "seconds": 4.6
+   }
+  },
+  {
+   "file": "syn-14-pptx.pptx",
+   "kind": "pptx",
+   "state": "done",
+   "error": null,
+   "seconds": 0.2,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "9/9",
+   "control": "0/2",
+   "ask": {
+    "question": "Who was the inspector in report NR-9514?",
+    "answer": "Mara Voss",
+    "right": true,
+    "cited_there": true,
+    "seconds": 3.3
+   }
+  },
+  {
+   "file": "syn-16-scan1.pdf",
+   "kind": "scan1",
+   "state": "done",
+   "error": null,
+   "seconds": 10.8,
+   "words": 0.864,
+   "cells": 1.0,
+   "places": "5/5",
+   "control": "0/0",
+   "ask": {
+    "question": "Who was the inspector in report NR-4439?",
+    "answer": "Tomas Brandt",
+    "right": true,
+    "cited_there": true,
+    "seconds": 2.9
+   }
+  },
+  {
+   "file": "syn-18-scan2.pdf",
+   "kind": "scan2",
+   "state": "done",
+   "error": null,
+   "seconds": 8.1,
+   "words": 1.0,
+   "cells": 1.0,
+   "places": "9/9",
+   "control": "0/2",
+   "ask": {
+    "question": "Who was the inspector in report NR-8330?",
+    "answer": "Priya Nair",
+    "right": true,
+    "cited_there": true,
+    "seconds": 2.8
+   }
+  },
+  {
+   "file": "syn-20-photo3.jpg",
+   "kind": "photo3",
+   "state": "done",
+   "error": null,
+   "seconds": 4.7,
+   "words": 1.0,
+   "cells": 0.208,
+   "places": "5/5",
+   "control": "0/0",
+   "ask": {
+    "question": "Who was the inspector in report NR-8590?",
+    "answer": "Lena Okafor",
+    "right": true,
+    "cited_there": true,
+    "seconds": 2.9
+   }
+  }
+ ]
+}
