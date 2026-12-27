@@ -318,7 +318,9 @@ kbd { padding: 0 5px; border-radius: 4px; background: var(--soft); font: 0.75rem
 .text-page > div { min-width: 0; padding: 4px 8px; border-radius: 6px; }
 .text-page [data-cited] { background: var(--mark); color: var(--on-mark); }
 .text-page small { color: inherit; opacity: 0.75; }
-.text-table { overflow-x: auto; }
+/* break-word, not anywhere: a number must not be cut in two. A table that is too wide scrolls. */
+.text-table { overflow-x: auto; overflow-wrap: break-word; }
+.text-table table { border-collapse: collapse; }
 .text-table td { padding: 4px 8px; border: 1px solid var(--edge); vertical-align: top; }
 
 @media (hover: hover) and (pointer: fine) {

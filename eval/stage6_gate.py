@@ -32,9 +32,12 @@ def spot(b: Block) -> str:
     return where(b.locator)
 
 
-def closest(gold: Block, got: list[Block]) -> Block:
-    want = plain(gold)
-    return max(got, key=lambda b: SequenceMatcher(None, want, plain(b), autojunk=False).ratio())
+def found_at(gold: Block, got: list[Block]) -> str:
+    """The place that holds most of this part's letters. All text of a place counts together: a parser may cut one paragraph in two."""
+    want, there = plain(gold), {}
+    for b in got:
+        there[spot(b)] = there.get(spot(b), "") + plain(b)
+    return max(there, key=lambda p: sum(m.size for m in SequenceMatcher(None, want, there[p], autojunk=False).get_matching_blocks()))
 
 
 def read_well(gold: list[Block], got: list[Block]) -> dict:
@@ -43,10 +46,10 @@ def read_well(gold: list[Block], got: list[Block]) -> dict:
     tables, found = [b.table for b in gold if b.table], [b.table for b in got if b.table]
     cells = [(n, r, c, v) for n, t in enumerate(tables) for r, row in enumerate(t) for c, v in enumerate(row)]
     right = sum(n < len(found) and r < len(found[n]) and c < len(found[n][r]) and found[n][r][c] == v for n, r, c, v in cells)
-    pairs = [(g, closest(g, got)) for g in gold]
-    others = [(g, closest(o, got)) for g, o in zip(gold, gold[1:] + gold[:1]) if spot(g) != spot(o)]
+    pairs = [(g, found_at(g, got)) for g in gold]
+    others = [(g, found_at(o, got)) for g, o in zip(gold, gold[1:] + gold[:1]) if spot(g) != spot(o)]
     return {"words": round(overlap(words(prose), words(" ".join(b.text for b in got))), 3), "cells": round(right / len(cells), 3),
-            "places": f"{sum(spot(g) == spot(b) for g, b in pairs)}/{len(pairs)}", "control": f"{sum(spot(g) == spot(b) for g, b in others)}/{len(others)}"}
+            "places": f"{sum(spot(g) == p for g, p in pairs)}/{len(pairs)}", "control": f"{sum(spot(g) == p for g, p in others)}/{len(others)}"}
 
 
 def question(record: dict, gold: list[Block]) -> tuple[str, str, str]:
