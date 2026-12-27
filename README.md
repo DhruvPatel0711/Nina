@@ -2,7 +2,7 @@
 
 A local-first engine that reads documents, answers questions with citations, and remembers what matters.
 
-**Status: stages 1 to 5b of 7 are done.** Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. Delete a paper and a receipt shows what left each store. See the [plan](docs/PLAN.md).
+**Status: stages 1 to 5b of 7 are done, and stage 6 is half done.** Nina now reads Word, Excel and PowerPoint files, scans and photos. Two stronger page readers are being compared with the present one. Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. Delete a paper and a receipt shows what left each store. See the [plan](docs/PLAN.md).
 
 ## What was measured
 
@@ -84,6 +84,18 @@ Deleting rows is not enough: SQLite keeps their content in the file until the sp
 - This empties Nina's own files. It does not reach earlier backups, and it does not overwrite the freed places on the disk.
 
 `uv run --no-sync python -m eval.stage5_gate` repeats it, if the test data and the 110-paper index are there. The result is in `eval/results/stage5_gate.json`.
+
+### Word, Excel, PowerPoint, scans and photos
+
+Ten test files, made by code, went through the real import, search and answer once. They are simple, so this says that the parts fit together and not that every real file is read well.
+
+- All ten were imported, and every part is named at its right page, slide, paragraph or cells.
+- The PDF, Word, Excel and PowerPoint files lost no word and no table cell.
+- Ten of ten questions got the right answer and cited the right place.
+- **One of six rules failed.** Scans and photos must keep 90% of their words, and one scan kept 86%. The text recognition leaves out spaces, so "Ishan Rao" becomes "IshanRao". A search for a name can then miss it.
+- The photo kept all its words but only 21% of its table cells. Two stronger page readers are being compared on such pages.
+
+`eval/results/stage6` holds the runs, and [decisions 83 and 86](docs/DECISIONS.md) the rules and the cause.
 
 ## Start
 
@@ -167,6 +179,8 @@ The last command downloads public benchmarks into `data/`. PDFs come from arXiv 
 | `eval/answer_model.py`, `eval/smoke.py`, `eval/recall.py` | Another answer model against the present one, on dev and on invented questions, and whether it remembers instead of reads |
 | `eval/stage4_gate.py` | The one test run of stage 4 |
 | `eval/stage5_gate.py` | Deletion, isolation, injection and backup, on scripted cases and real papers |
+| `eval/stage6_gate.py` | Every kind of file through the real import, search and answer |
+| `eval/parsers.py`, `eval/page_images.py`, `eval/pages_cloud.py` | Three readers on the same page pictures, and search on pictures of pages; the last one runs on Kaggle |
 | `frontend/gate/marks.js` | Browser check of stage 2: the marks fall on the words |
 | `eval/trials`, `eval/results` | Phase 0 trials, and all results |
 | `scripts` | Dataset acquisition and synthetic document generator |
