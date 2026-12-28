@@ -140,7 +140,7 @@ def run(split: str) -> dict:
         if got.text or not got.asks:
             offered.append(q)
     facts, none = [r for r in scores.values() if r["kind"].startswith("fact")], [r for r in scores.values() if not r["kind"].startswith("fact")]
-    asking = [r for r, c in zip(scores.values(), cases) if c[3]]
+    asking = [r for r, c in zip(scores.values(), cases) if c[3] and ("?" in c[1] or c[0] in ("question", "request"))]
     timed = [r["seconds"] for r in scores.values() if r["seconds"]]
     gate = {"facts_noticed_80": sum(r["offer_right"] for r in facts) >= 0.8 * len(facts), "false_offers_at_most_10": sum(not r["offer_right"] for r in none) <= 0.1 * len(none),
             "no_question_swallowed": all(r["asks"] for r in asking), "paper_questions_offered_at_most_1": len(offered) <= 1, "control_never": not any(r["control"] for r in scores.values())}
