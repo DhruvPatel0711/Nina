@@ -99,9 +99,11 @@ Ten test files, made by code, went through the real import, search and answer on
 
 Docling, which Nina uses, against PaddleOCR-VL 1.8 and MinerU2.5-Pro on 37 pictures of pages: 30 real ones from OmniDocBench and 7 synthetic. Each number is a share in percent, higher is better. Text counts runs of three letters, tables count neighbouring cells.
 
+The table joins the dev and the test pages.
+
 | Kind of page | Pages | Text: Docling | PaddleOCR-VL | MinerU | Pages with a table | Tables: Docling | PaddleOCR-VL | MinerU |
 |---|---|---|---|---|---|---|---|---|
-| **Every English page** | 14 | 99.3 | 99.4 | 99.7 | 8 | 81.2 | 98.6 | 96.5 |
+| **Every English page** (half of them synthetic) | 14 | 99.3 | 99.4 | 99.7 | 8 | 81.2 | 98.6 | 96.5 |
 | **Chinese or mixed** | 23 | 79.8 | 91.7 | 92.4 | 5 | 71.2 | 92.1 | 94.6 |
 | Synthetic scan | 6 | 99.8 | 99.9 | 100 | 6 | 90.4 | 98.4 | 100 |
 | Synthetic photo | 1 | 100 | 99.6 | 100 | 1 | 12.3 | 100 | 73.7 |
@@ -115,11 +117,15 @@ Docling, which Nina uses, against PaddleOCR-VL 1.8 and MinerU2.5-Pro on 37 pictu
 | Slides | 3 | 94.5 | 95.5 | 96.9 | 0 | | | |
 | Newspaper | 3 | 98.5 | 98.7 | 98.3 | 0 | | | |
 | Magazine | 3 | 71.7 | 72.0 | 72.1 | 0 | | | |
+| Word, synthetic * | 4 files | 100 | | | 4 | 100 | | |
+| Excel, synthetic * | 3 files | 100 | | | 3 | 100 | | |
+| PowerPoint, synthetic * | 3 files | 100 | | | 3 | 100 | | |
+| PDF with its own text, synthetic * | 5 files | 100 | | | 5 | 100 | | |
 
-Files that hold their own text need no page reader. Through the app, the PDF (5), Word (4), Excel (3) and PowerPoint (3) test files kept all words and table cells, on dev and test together.
+\* Read through the app, and counted in another way: the share of words and of table cells that were kept. These files hold their own text, so no page picture has to be read. The photo has 21% in the section above and 12.3% here for the same reason: cells in their right place there, neighbouring cells here.
 
 - **Text:** both win on English pages, but by less than half a point, because Docling already reads them.
-- **Tables:** much better on some pages, and still not proven by the rules set before: only four English pages with a table decide.
+- **Tables:** not proven by the rules set before. Of the 8 English pages with a table, 7 are synthetic, and nearly all of the gain comes from two of them, a poor scan and the photo. The other gain is on one real page, 94.8 to 98.3. On the 5 real pages in Chinese or mixed the gain is large too, but Nina is made for English.
 - Docling stays for now. A stronger reader has to show its time and memory on this computer first.
 - Most rows have three pages or fewer, so they describe and decide nothing. One magazine page has almost no text to find. The makers of both readers report results on this same benchmark, so their lead may be smaller on other files.
 
