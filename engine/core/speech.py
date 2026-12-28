@@ -2,6 +2,7 @@
 
 The program never downloads the model by itself. Without the package or the model, the page shows no microphone.
 """
+import os
 from functools import cache
 from importlib.util import find_spec
 from pathlib import Path
@@ -17,11 +18,14 @@ _one = Lock()  # Loading takes seconds and 0.9 GB, so two requests must not both
 
 def folder() -> Path | None:
     """Where the model is, or None if something it needs is missing. Never looks on the network."""
-    if not all(map(find_spec, ("onnx_asr", "onnxruntime", "numpy", "huggingface_hub"))):
+    if not all(map(find_spec, ("onnx_asr", "onnxruntime", "numpy"))):
         return None
-    from huggingface_hub import try_to_load_from_cache
-    found = [try_to_load_from_cache(MODEL, name) for name in FILES]
-    return Path(found[0]).parent if all(isinstance(f, str) for f in found) else None
+    # Looked up by hand. huggingface_hub fixes its folder when it is first imported, and reading a paper moves that folder (engine/docs/parse.py).
+    for home in filter(None, (os.environ.get("HF_HOME"), Path.home() / ".cache/huggingface")):
+        for found in Path(home, "hub", "models--" + MODEL.replace("/", "--"), "snapshots").glob("*"):
+            if all((found / name).exists() for name in FILES):
+                return found
+    return None
 
 
 @cache

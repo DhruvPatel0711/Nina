@@ -48,3 +48,16 @@ def test_speech_says_when_the_model_is_missing_or_fails(monkeypatch):
     monkeypatch.setattr(speech, "transcribe", lambda _: 1 / 0)
     with pytest.raises(ModelError, match="ZeroDivisionError"):
         ModelClient().transcribe(b"", DataClass.PRIVATE)
+
+
+def test_the_speech_model_is_found_also_when_papers_use_another_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(speech, "find_spec", lambda _: True)
+    monkeypatch.setattr(speech.Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("HF_HOME", str(tmp_path / "papers"))  # As the first import of a paper leaves it.
+    at = tmp_path / ".cache/huggingface/hub/models--istupakov--parakeet-tdt-0.6b-v2-onnx/snapshots/abc"
+    at.mkdir(parents=True)
+    for name in speech.FILES[1:]:
+        (at / name).touch()
+    assert speech.folder() is None  # A download that stopped halfway does not count.
+    (at / speech.FILES[0]).touch()
+    assert speech.folder() == at
