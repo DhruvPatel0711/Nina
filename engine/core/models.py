@@ -7,6 +7,7 @@ import sqlite3
 import ssl
 import struct
 import time
+from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -115,6 +116,30 @@ class ModelClient:
             tags = self.http.get("/api/tags").json()["models"]
             self._digests |= {n: m["digest"] for m in tags for n in (m["name"], m["name"].removesuffix(":latest"))}
         return self._digests.get(model, "")
+
+    def missing(self) -> list[str]:
+        """The models Nina needs and Ollama does not have."""
+        try:
+            return [m for m in (self.chat_model, self.embed_model) if not self._digest(m)]
+        except httpx.HTTPError as ex:
+            raise ModelError(f"{self.name} did not answer.") from ex
+
+    def pull(self, model: str, say: Callable[[str], None]) -> None:
+        """Have Ollama download a model. Says how far it is, about every tenth."""
+        told = -1
+        try:
+            with self.http.stream("POST", "/api/pull", json={"model": model}) as r:
+                for line in r.iter_lines():
+                    got = json.loads(line)
+                    if "error" in got:
+                        raise ModelError(f"Ollama could not get {model}: {got['error']}.")
+                    part = 10 * got.get("completed", 0) // got["total"] if got.get("total", 0) > 10_000_000 else told
+                    if part != told:
+                        told = part
+                        say(f"  {part * 10}%")
+        except httpx.HTTPError as ex:
+            raise ModelError(f"{self.name} stopped while it was getting {model}.") from ex
+        self._digests.clear()
 
     def _post(self, path: str, data_class: DataClass, body: dict, task: str, save: bool = True) -> dict:
         check_provider(self.provider, data_class)

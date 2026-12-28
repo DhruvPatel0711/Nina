@@ -59,7 +59,7 @@ An MCP server was planned here and left out (decision 58).
 
 Backup and restore are on the command line only.
 
-The web page reaches the API through Vite's proxy, under one address, because the API sends no CORS headers. `POST /ask` also returns the notes the model saw, and which it used.
+The page and the API share one address, because the API sends no CORS headers. With `python -m engine start` the API serves the built page itself and takes `/api` off the paths that the page asks for (decision 90). While developing, Vite's proxy does this. `POST /ask` also returns the notes the model saw, and which it used.
 
 There is no retry route: sending the same file again queues the same document again, and finished stages are reused.
 

@@ -1,5 +1,5 @@
 """Command line: python -m engine ingest FILE, ask "question", search "words", remember "fact", notes, forget ID,
-papers, delete ID, backup FOLDER, restore FOLDER, serve."""
+papers, delete ID, backup FOLDER, restore FOLDER, serve, start."""
 import argparse
 import sys
 from pathlib import Path
@@ -50,11 +50,20 @@ def main() -> int:
     commands.add_parser("backup", help="copy everything to a new folder; it is not encrypted").add_argument("folder", type=Path)
     commands.add_parser("restore", help="rebuild an empty --storage folder from a backup").add_argument("folder", type=Path)
     commands.add_parser("serve", help="run the API on this machine").add_argument("--port", type=int, default=8020)
+    commands.add_parser("start", help="get what is missing, then run Nina and open it in the browser").add_argument("--port", type=int, default=8020)
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # Papers hold symbols that a Windows console code page lacks.
 
-    if args.command == "serve":
+    if args.command == "start":
+        from engine import start
+        try:
+            start.prepare(args.port)
+        except start.NotReady as ex:
+            print(f"error: {ex}", file=sys.stderr)
+            return 1
+
+    if args.command in ("serve", "start"):
         import uvicorn
 
         from engine.api import create_app

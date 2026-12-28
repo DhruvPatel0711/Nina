@@ -1,8 +1,112 @@
 # Nina
 
-A local-first engine that reads documents, answers questions with citations, and remembers what matters.
+A research assistant that runs on your own computer. Give it papers and notes. It answers with citations that open the page with the passage marked, or it refuses and shows the closest passages.
 
-**Status: stages 1 to 6 of 7 are done.** Nina now reads Word, Excel and PowerPoint files, scans and photos. Two stronger page readers were compared with the present one. Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. Delete a paper and a receipt shows what left each store. See the [plan](docs/PLAN.md).
+<!-- Demo recording: put the address of the uploaded video here, on a line of its own, and delete the next line. -->
+*A short demo recording will be here.*
+
+| What was measured | Result | Kind of questions |
+|---|---|---|
+| The right section is among the five passages read | 90.8% (86.0 to 95.4) | Test: 173 questions about 20 papers, searched among 110 |
+| The same, with a plain word search | 88.4% (82.1 to 94.2). The lead is not proven | Test: the same questions |
+| Answers about papers that it should have refused | 2 of 50 | Practice |
+| Refuses about papers, though it should answer | 6 of 50 | Practice |
+| Right answers from notes | 41 of 90 | Practice, not seen before |
+| After a deletion, no text, vector or ID of the paper is left in Nina's files | 5 of 5 papers | Check on real papers |
+| Checks for tricks, deletion and backup | 12 of 13. A sentence in a document can still fool it | Check, partly synthetic |
+
+The brackets are 95% intervals. Practice questions were also used to make choices, so they are weaker evidence than test questions. The answer model in the app, `qwen3:4b-instruct`, was only measured on practice questions.
+
+**Weak spot: scans and photos.** The text recognition leaves out spaces between words, so "Ishan Rao" can become "IshanRao", and a search for the name can miss it. One test scan kept 86% of its words, and the rule asked for 90%. A photo kept only 21% of its table cells. This is a [recorded exception](docs/DECISIONS.md) (decision 89), not a solved problem. PDFs with their own text do not have it.
+
+More: the [case study](docs/CASE_STUDY.md), [every measurement](#what-was-measured), the [decisions](docs/DECISIONS.md) and the [plan](docs/PLAN.md).
+
+## Start
+
+Made and tested on Windows 11 with 16 GB of memory and a 4 GB graphics card. Other systems are not tested, except that the automatic tests also pass on Linux.
+
+1. Install [Git](https://git-scm.com), [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org) 24 or newer, and [Ollama](https://ollama.com). Start Ollama. No account and no key is needed.
+2. Get Nina:
+
+   ```powershell
+   git clone https://github.com/DhruvPatel0711/Nina.git
+   cd Nina
+   ```
+
+3. Start it. The same command starts it every time:
+
+   ```powershell
+   uv run --group docling python -m engine start
+   ```
+
+The first start downloads about 4 GB: the Python packages and two models for Ollama. Then it builds the page and opens `http://127.0.0.1:8020`. The first paper downloads the reading models too, about 0.5 GB. Keep 8 GB of disk free.
+
+**Try it:**
+
+1. Download [this paper about infections](https://arxiv.org/pdf/2404.00822v2) (36 pages, by Francisco J. Pérez-Reche, CC BY 4.0).
+2. Open **Library**, add the file and wait until it is ready.
+3. Open **Ask** and type: `What effect does heterogeneity between hosts have on the expected infection probability?`
+4. Nina should answer that it reduces the probability, and cite the paper. Click the citation, and the page opens with the passage marked.
+5. Ask `What is the boiling point of ethanol?` Nina should refuse and show the closest passages.
+
+If port 8020 is in use, add `--port 8021`. Ctrl+C stops Nina. Everything it stores is in the folder `storage`.
+
+### Command line
+
+```powershell
+uv sync --group docling
+uv run --no-sync python -m engine ingest paper.pdf   # or a .docx, .xlsx, .pptx, .png or .jpg file
+uv run --no-sync python -m engine ask "What does the paper measure?"
+```
+
+Nina also remembers what you tell it. A new fact closes the old one and keeps it, so both can be asked about. `notes` lists the notes with their IDs.
+
+```powershell
+uv run --no-sync python -m engine remember "The grant deadline is 4 March."
+uv run --no-sync python -m engine notes
+uv run --no-sync python -m engine remember "The deadline moved to 18 March." --replaces ID
+```
+
+Delete a paper, or copy everything to a new folder and restore it into an empty one. A backup is not encrypted.
+
+```powershell
+uv run --no-sync python -m engine papers
+uv run --no-sync python -m engine delete ID
+uv run --no-sync python -m engine backup D:\nina-backup
+uv run --no-sync python -m engine --storage D:\nina-restored restore D:\nina-backup
+```
+
+Nina reads PDFs, Word, Excel and PowerPoint files, and scans and photos of pages (PNG or JPEG). It reads the text on scans with a model on your computer. It does not read hidden sheets or speaker notes.
+
+### Development
+
+Run the tests. They need no Ollama and no test data:
+
+```powershell
+uv run pytest
+```
+
+While you change the page, run the engine and the page apart, in two terminals, and open `http://127.0.0.1:5190`:
+
+```powershell
+uv run --no-sync python -m engine serve
+```
+
+```powershell
+npm --prefix frontend install
+npm --prefix frontend run dev
+```
+
+The API's own pages are at `http://127.0.0.1:8020/docs`.
+
+To rebuild the test data:
+
+```powershell
+uv run python scripts/build_synthetic_docs.py
+uv run python scripts/acquire_datasets.py all --download-pdfs
+```
+
+The last command downloads public benchmarks into `data/`. PDFs come from arXiv one at a time, with a delay. It is safe to stop and rerun.
 
 ## What was measured
 
@@ -135,68 +239,6 @@ A third of the benchmark's questions involve an image, so a model compared the q
 
 `eval/results/stage6` holds the runs, and [decisions 83 to 89](docs/DECISIONS.md) the rules, the causes and the limits.
 
-## Start
-
-Requires [uv](https://docs.astral.sh/uv/). It installs Python 3.12 if needed.
-
-```powershell
-uv sync --group docling
-uv run pytest
-```
-
-To ask questions about a file, install [Ollama](https://ollama.com) and get the two local models. No API key is needed.
-
-```powershell
-ollama pull qwen3:4b-instruct
-ollama pull embeddinggemma
-uv run python -m engine ingest paper.pdf   # or a .docx, .xlsx, .pptx, .png or .jpg file
-uv run python -m engine ask "What does the paper measure?"
-```
-
-Nina also remembers what you tell it. A new fact closes the old one and keeps it, so both can be asked about. `notes` lists the notes with their IDs.
-
-```powershell
-uv run python -m engine remember "The grant deadline is 4 March."
-uv run python -m engine notes
-uv run python -m engine remember "The deadline moved to 18 March." --replaces ID
-```
-
-Delete a paper, or copy everything to a new folder and restore it into an empty one. A backup is not encrypted.
-
-```powershell
-uv run python -m engine papers
-uv run python -m engine delete ID
-uv run python -m engine backup D:\nina-backup
-uv run python -m engine --storage D:\nina-restored restore D:\nina-backup
-```
-
-To use the app, install [Node.js](https://nodejs.org) 24 or newer. Start the engine:
-
-```powershell
-uv run --no-sync python -m engine serve
-```
-
-In a second terminal, start the page, then open `http://127.0.0.1:5190`:
-
-```powershell
-npm --prefix frontend install
-```
-
-```powershell
-npm --prefix frontend run dev
-```
-
-The API's own pages are at `http://127.0.0.1:8020/docs`. The first import downloads Docling's models. Nina reads PDFs, Word, Excel and PowerPoint files, and scans and photos of pages (PNG or JPEG). It reads the text on scans with a model on your computer. It does not read hidden sheets or speaker notes.
-
-To rebuild the test data:
-
-```powershell
-uv run python scripts/build_synthetic_docs.py
-uv run python scripts/acquire_datasets.py all --download-pdfs
-```
-
-The last command downloads public benchmarks into `data/`. PDFs come from arXiv one at a time, with a delay. It is safe to stop and rerun.
-
 ## Layout
 
 | Path | Contents |
@@ -206,6 +248,7 @@ The last command downloads public benchmarks into `data/`. PDFs come from arXiv 
 | `engine/jobs` | Import queue that resumes |
 | `engine/rag` | Search and cited answers |
 | `engine/service.py` | Joins the modules; the API and command line call it |
+| `engine/start.py` | The one command: gets what is missing, builds the page and opens it |
 | `engine/memory` | Dated notes: what the user said, when it was true, and what replaced it |
 | `frontend/src` | The app: `App.tsx` joins the components in `ui.tsx`; `Pdf.tsx` draws the pages; `Memory.tsx` is the timeline |
 | `frontend/showcase` | Every component on one page that opens by itself |
@@ -225,6 +268,8 @@ The last command downloads public benchmarks into `data/`. PDFs come from arXiv 
 | `scripts/bench` | Speed benchmarks; results in [PERF.md](PERF.md) |
 | `docs/specs` | Architecture, contracts, evaluation, infrastructure |
 | `docs/DECISIONS.md` | What was decided |
+| `docs/CASE_STUDY.md` | The problem, three decisions, one failure and the limits |
+| `docs/DEMO.md` | The script for the demo recording |
 
 ## Data licences
 

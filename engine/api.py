@@ -1,14 +1,17 @@
 """HTTP API for this machine only. No business logic here: see engine/service.py."""
 import logging
+import mimetypes
 import threading
 import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import AwareDatetime, BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -20,6 +23,7 @@ from engine.service import MAX_BYTES, AskResult, BadFile, Receipt, Service, Sugg
 
 USER = "local"  # shortcut: one local user; read it from a login if accounts are ever added.
 LOCAL_HOSTS = ["127.0.0.1", "localhost"]
+PAGE = Path(__file__).parents[1] / "frontend/dist"  # Made by python -m engine start. Without it there is only the API.
 log = logging.getLogger(__name__)
 
 
@@ -42,7 +46,7 @@ class Remember(Check):
     valid_from: AwareDatetime | None = None
 
 
-def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
+def create_app(open_service: Callable[[], Service] = Service, page: Path = PAGE) -> FastAPI:
     stop = threading.Event()
 
     def worker():
@@ -85,6 +89,8 @@ def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
         origin = request.headers.get("origin")
         if origin and urlsplit(origin).hostname not in LOCAL_HOSTS:
             return JSONResponse({"detail": "origin not allowed"}, 403)
+        if request.url.path.startswith("/api/"):  # As the page asks. While developing, Vite takes this part off.
+            request.scope["path"] = request.url.path[4:]
         return await call_next(request)
 
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
@@ -166,4 +172,8 @@ def create_app(open_service: Callable[[], Service] = Service) -> FastAPI:
             raise HTTPException(404, "no such note")
         return receipt
 
+    if page.is_dir():
+        for ending in (".js", ".mjs"):  # Windows can have another type on record, and a browser then refuses the script.
+            mimetypes.add_type("text/javascript", ending)
+        app.mount("/", StaticFiles(directory=page, html=True))
     return app

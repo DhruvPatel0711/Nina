@@ -38,6 +38,7 @@ General rules, hooks and gates are in `.claude/`, which is not committed. This f
 - A test that fails once in a parallel run is a bug to reproduce, as the WAL race was.
 
 ## Run
+- All in one: `uv run --no-sync python -m engine start` (port 8020). It builds the page when it is older than its sources, and opens the browser.
 - API: `uv run --no-sync python -m engine serve` (port 8020; 8000 and 8010 belong to other projects). It needs Ollama running.
 - Interface: `npm --prefix frontend run dev` (port 5190, passes `/api` to 8020).
 
