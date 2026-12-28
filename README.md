@@ -46,7 +46,7 @@ The first start downloads about 4 GB: the Python packages and two models for Oll
 **Try it:**
 
 1. Download [this paper about infections](https://arxiv.org/pdf/2404.00822v2) (36 pages, by Francisco J. Pérez-Reche, CC BY 4.0).
-2. Open **Library**, add the file and wait until it is ready.
+2. Open **Library**, add the file and wait until it is ready. The first paper took almost 4 minutes on the computer above, because the reading models are downloaded first.
 3. Open **Ask** and type: `What effect does heterogeneity between hosts have on the expected infection probability?`
 4. Nina should answer that it reduces the probability, and cite the paper. Click the citation, and the page opens with the passage marked.
 5. Ask `What is the boiling point of ethanol?` Nina should refuse and show the closest passages.
