@@ -2,8 +2,9 @@
 
 A research assistant that runs on your own computer. Give it papers and notes. It answers with citations that open the page with the passage marked, or it refuses and shows the closest passages.
 
-<!-- Demo recording: put the address of the uploaded video here, on a line of its own, and delete the next line. -->
-*A short demo recording will be here.*
+[![Nina answers a question about a paper, and the cited passage is marked on page 30](docs/nina-demo.jpg)](docs/nina-demo.mp4)
+
+*Click the picture to play the recording. It shows the real app and local models, with the real waiting times. The captions and the mouse pointer were added. Papers shown: [Pérez-Reche](https://arxiv.org/abs/2404.00822v2), and [Ódor and Karsai](https://arxiv.org/abs/2406.09983v2), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
 | What was measured | Result | Kind of questions |
 |---|---|---|
@@ -269,7 +270,7 @@ A third of the benchmark's questions involve an image, so a model compared the q
 | `docs/specs` | Architecture, contracts, evaluation, infrastructure |
 | `docs/DECISIONS.md` | What was decided |
 | `docs/CASE_STUDY.md` | The problem, three decisions, one failure and the limits |
-| `docs/DEMO.md` | The script for the demo recording |
+| `docs/DEMO.md` | What the demo recording shows, and how it was made |
 
 ## Data licences
 

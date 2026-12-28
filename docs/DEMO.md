@@ -1,6 +1,6 @@
-# Demo recording: the script
+# Demo recording
 
-About two minutes, no sound needed. It shows the five moments of the [plan](PLAN.md). Every question below was tried on the real models with exactly these two papers and notes (2026-12-28).
+[nina-demo.mp4](nina-demo.mp4), 2 minutes 12 seconds, without sound. It shows the five moments of the [plan](PLAN.md).
 
 ## The papers
 
@@ -11,21 +11,21 @@ Both are licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so 
 | [Impact of heterogeneity on infection probability: Insights from single-hit dose-response models](https://arxiv.org/abs/2404.00822v2) | Francisco J. Pérez-Reche | `2404.00822v2.pdf` |
 | [Epidemic-induced local awareness behavior inferred from surveys and genetic sequence data](https://arxiv.org/abs/2406.09983v2) | Gergely Ódor, Márton Karsai | `2406.09983v2.pdf` |
 
-## Before recording
+## How it was made
 
-1. Close other programs. Nina needs the memory, and nothing private can appear.
-2. Start Nina with an empty library of its own, so your own papers and notes do not show:
+Recorded on 2026-12-28 by a script that types and clicks in real Chrome, running without a visible window, on the computer named in the [README](../README.md#start). Nothing was sped up or cut, and the answers are the ones the local model gave. The captions and the mouse pointer were added.
 
-   ```powershell
-   uv run --no-sync python -m engine --storage D:\nina-demo start
-   ```
+Not shown: both papers were imported before, and one question was asked first so that the answer model was loaded. The first question after a start takes longer.
 
-3. Open **Library**, add both files, and wait until both are in the library. Do not record this wait.
-4. Ask one question, so the answer model is loaded. Then reload the page.
-5. Use a window of about 1280 by 720, in light mode. Turn off notifications.
-6. In the Snipping Tool, choose the video mode and select only the browser window.
+To repeat it by hand, use a library of its own, so that no private paper or note can appear:
 
-## The recording
+```powershell
+uv run --group docling python -m engine --storage D:\nina-demo start
+```
+
+Add both papers in **Library**, wait until they are ready, and follow the steps.
+
+## The steps
 
 | # | Do this | It shows |
 |---|---|---|
@@ -39,11 +39,3 @@ Both are licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so 
 | 8 | **Ask** the same question as in step 6 again. Nina refuses, because the paper is gone. | Real forgetting |
 
 Change the deadline only once. After two changes the model can name an old value, which is a known fault.
-
-## After recording
-
-1. Watch it once. No private file name, message or browser tab may be visible.
-2. The file must be an MP4 of at most 10 MB, the limit of a free GitHub account. If it is larger, trim it or record a smaller window.
-3. On GitHub, open `README.md`, press the pencil, and drop the file where the comment says "Demo recording". GitHub puts in an address. Delete the line "A short demo recording will be here." and add under the address: `Papers shown: Pérez-Reche (arXiv 2404.00822) and Ódor and Karsai (arXiv 2406.09983), both CC BY 4.0.`
-4. Commit the change there.
-5. Stop Nina with Ctrl+C and delete the folder `D:\nina-demo`.
