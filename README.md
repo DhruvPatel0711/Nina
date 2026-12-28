@@ -4,7 +4,7 @@ A research assistant that runs on your own computer. Give it papers and notes. I
 
 [![Nina answers a question about a paper, and the cited passage is marked on page 30](docs/nina-demo.jpg)](docs/nina-demo.mp4)
 
-*Click the picture to play the recording. It shows the real app and local models, with the real waiting times. The captions and the mouse pointer were added. Papers shown: [Pérez-Reche](https://arxiv.org/abs/2404.00822v2), and [Ódor and Karsai](https://arxiv.org/abs/2406.09983v2), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+*Click the picture to play the recording. It shows the real app and local models, with the real waiting times. The mouse pointer was added. Papers shown: [Pérez-Reche](https://arxiv.org/abs/2404.00822v2), and [Ódor and Karsai](https://arxiv.org/abs/2406.09983v2), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
 | What was measured | Result | Kind of questions |
 |---|---|---|

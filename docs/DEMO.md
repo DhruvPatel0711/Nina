@@ -13,7 +13,7 @@ Both are licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so 
 
 ## How it was made
 
-Recorded on 2026-12-28 by a script that types and clicks in real Chrome, running without a visible window, on the computer named in the [README](../README.md#start). Nothing was sped up or cut, and the answers are the ones the local model gave. The captions and the mouse pointer were added.
+Recorded on 2026-12-28 by a script that types and clicks in real Chrome, running without a visible window, on the computer named in the [README](../README.md#start). Nothing was sped up or cut, and the answers are the ones the local model gave. The mouse pointer was added.
 
 Not shown: both papers were imported before, and one question was asked first so that the answer model was loaded. The first question after a start takes longer.
 
