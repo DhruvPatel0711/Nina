@@ -2,7 +2,7 @@
 
 A local-first engine that reads documents, answers questions with citations, and remembers what matters.
 
-**Status: stages 1 to 5b of 7 are done, and stage 6 is half done.** Nina now reads Word, Excel and PowerPoint files, scans and photos. Two stronger page readers are being compared with the present one. Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. Delete a paper and a receipt shows what left each store. See the [plan](docs/PLAN.md).
+**Status: stages 1 to 5b of 7 are done, and stage 6 is measured.** Nina now reads Word, Excel and PowerPoint files, scans and photos. Two stronger page readers were compared with the present one. Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. Delete a paper and a receipt shows what left each store. See the [plan](docs/PLAN.md).
 
 ## What was measured
 
@@ -93,9 +93,41 @@ Ten test files, made by code, went through the real import, search and answer on
 - The PDF, Word, Excel and PowerPoint files lost no word and no table cell.
 - Ten of ten questions got the right answer and cited the right place.
 - **One of six rules failed.** Scans and photos must keep 90% of their words, and one scan kept 86%. The text recognition leaves out spaces, so "Ishan Rao" becomes "IshanRao". A search for a name can then miss it.
-- The photo kept all its words but only 21% of its table cells. Two stronger page readers are being compared on such pages.
+- The photo kept all its words but only 21% of its table cells.
 
-`eval/results/stage6` holds the runs, and [decisions 83 and 86](docs/DECISIONS.md) the rules and the cause.
+### Three page readers on the same pictures
+
+Docling, which Nina uses, against PaddleOCR-VL 1.8 and MinerU2.5-Pro on 37 pictures of pages: 30 real ones from OmniDocBench and 7 synthetic. Each number is a share in percent, higher is better. Text counts runs of three letters, tables count neighbouring cells.
+
+| Kind of page | Pages | Text: Docling | PaddleOCR-VL | MinerU | Pages with a table | Tables: Docling | PaddleOCR-VL | MinerU |
+|---|---|---|---|---|---|---|---|---|
+| **Every English page** | 14 | 99.3 | 99.4 | 99.7 | 8 | 81.2 | 98.6 | 96.5 |
+| **Chinese or mixed** | 23 | 79.8 | 91.7 | 92.4 | 5 | 71.2 | 92.1 | 94.6 |
+| Synthetic scan | 6 | 99.8 | 99.9 | 100 | 6 | 90.4 | 98.4 | 100 |
+| Synthetic photo | 1 | 100 | 99.6 | 100 | 1 | 12.3 | 100 | 73.7 |
+| Academic paper | 3 | 99.5 | 98.2 | 99.9 | 1 | 94.8 | 98.3 | 98.3 |
+| Research report | 3 | 87.7 | 99.0 | 99.0 | 3 | 79.0 | 93.7 | 93.8 |
+| Textbook | 3 | 70.8 | 86.3 | 93.1 | 1 | 93.1 | 100 | 100 |
+| Note | 3 | 59.4 | 98.0 | 98.0 | 1 | 25.7 | 79.4 | 91.9 |
+| Exam paper | 3 | 84.3 | 96.1 | 95.3 | 0 | | | |
+| Historical document | 3 | 82.8 | 94.0 | 89.4 | 0 | | | |
+| Book | 3 | 93.2 | 97.2 | 98.3 | 0 | | | |
+| Slides | 3 | 94.5 | 95.5 | 96.9 | 0 | | | |
+| Newspaper | 3 | 98.5 | 98.7 | 98.3 | 0 | | | |
+| Magazine | 3 | 71.7 | 72.0 | 72.1 | 0 | | | |
+
+Files that hold their own text need no page reader. Through the app, the PDF (5), Word (4), Excel (3) and PowerPoint (3) test files kept all words and table cells, on dev and test together.
+
+- **Text:** both win on English pages, but by less than half a point, because Docling already reads them.
+- **Tables:** much better on some pages, and still not proven by the rules set before: only four English pages with a table decide.
+- Docling stays for now. A stronger reader has to show its time and memory on this computer first.
+- Most rows have three pages or fewer, so they describe and decide nothing. One magazine page has almost no text to find. The makers of both readers report results on this same benchmark, so their lead may be smaller on other files.
+
+### Search on pictures of pages: dropped
+
+A third of the benchmark's questions involve an image, so a model compared the questions with pictures of all 3,276 pages. A right page was among the first five for 92.8% of the questions with text search, and for 90.5% with both joined. On the questions about an image it fell from 90.3% to 85.2%. It is not in the app.
+
+`eval/results/stage6` holds the runs, and [decisions 83 to 88](docs/DECISIONS.md) the rules, the causes and the limits.
 
 ## Start
 

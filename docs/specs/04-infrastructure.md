@@ -105,7 +105,9 @@ Docling 2.159.1, 8 threads, dev half of the synthetic documents. The first run a
 
 - **Word files have no locations.** The adapter numbers paragraphs and tables itself (since stage 6, decision 83).
 - **Location accuracy is measured only for clean PDFs.** For scans, slides and sheets the trial shows that a location exists, not that it is right.
-- **Poor scans lose table cells.** One of the reasons to test a stronger parser on Kaggle later.
+- **Poor scans lose table cells.** Two stronger parsers were tested on Kaggle: much better on some tables, not proven by the rules, and not switched on (decision 87).
+- **Scans lose spaces between words,** so a word search can miss a name (decision 86).
+- **The Office files that were tested are synthetic.** They lost nothing, but real ones may be less tidy.
 - **OCR uses ONNX models.** RapidOCR's PyTorch weights are old pickle files, which can run code when loaded. PyTorch refuses them, and that check stays on.
 - These files are simple. The score on real pages comes from the OmniDocBench sample in phase 1. PaddleOCR-VL and MinerU on Kaggle were not tried in phase 0.
 
