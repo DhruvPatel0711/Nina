@@ -2,7 +2,7 @@
 
 A local-first engine that reads documents, answers questions with citations, and remembers what matters.
 
-**Status: stages 1 to 5b of 7 are done, and stage 6 is measured.** Nina now reads Word, Excel and PowerPoint files, scans and photos. Two stronger page readers were compared with the present one. Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. Delete a paper and a receipt shows what left each store. See the [plan](docs/PLAN.md).
+**Status: stages 1 to 6 of 7 are done.** Nina now reads Word, Excel and PowerPoint files, scans and photos. Two stronger page readers were compared with the present one. Add papers in the browser and ask about them. Tell Nina a fact and she remembers it, with its date and what it replaced. A question gets an answer whose citations open the PDF with the words marked, or an honest refusal with the closest passages. Each answer can show how its passages were found. Delete a paper and a receipt shows what left each store. See the [plan](docs/PLAN.md).
 
 ## What was measured
 
@@ -126,14 +126,14 @@ The table joins the dev and the test pages.
 
 - **Text:** both win on English pages, but by less than half a point, because Docling already reads them.
 - **Tables:** not proven by the rules set before. Of the 8 English pages with a table, 7 are synthetic, and nearly all of the gain comes from two of them, a poor scan and the photo. The other gain is on one real page, 94.8 to 98.3. On the 5 real pages in Chinese or mixed the gain is large too, but Nina is made for English.
-- Docling stays for now. A stronger reader has to show its time and memory on this computer first.
+- Docling stays. If many scans or photos are added, PaddleOCR-VL is the first to try.
 - Most rows have three pages or fewer, so they describe and decide nothing. One magazine page has almost no text to find. The makers of both readers report results on this same benchmark, so their lead may be smaller on other files.
 
 ### Search on pictures of pages: dropped
 
 A third of the benchmark's questions involve an image, so a model compared the questions with pictures of all 3,276 pages. A right page was among the first five for 92.8% of the questions with text search, and for 90.5% with both joined. On the questions about an image it fell from 90.3% to 85.2%. It is not in the app.
 
-`eval/results/stage6` holds the runs, and [decisions 83 to 88](docs/DECISIONS.md) the rules, the causes and the limits.
+`eval/results/stage6` holds the runs, and [decisions 83 to 89](docs/DECISIONS.md) the rules, the causes and the limits.
 
 ## Start
 
