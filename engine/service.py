@@ -192,6 +192,17 @@ class Service:
         action, memory_id = notes.propose(self.models, text, mine, datetime.now(UTC), DataClass.PRIVATE) if SUGGEST else ("create", None)
         return Suggestion(action=action, memory_id=memory_id, near=mine)
 
+    def notice(self, text: str) -> notes.Noticed:
+        """The part of a message that states a fact about the user. Saves nothing: the page offers it, and the user decides."""
+        return notes.notice(self.models, text)
+
+    def hears(self) -> bool:
+        return self.models.hears()
+
+    def transcribe(self, sound: bytes) -> str:
+        """What was said. The recording is not kept."""
+        return self.models.transcribe(sound, DataClass.PRIVATE)
+
     def remember(self, text: str, user_id: str, action: Action = "create", memory_id: str | None = None,
                  valid_from: datetime | None = None) -> Memory:
         return notes.write(self.store, self.models, text, Access(owner_id=user_id, data_class=DataClass.PRIVATE), notes.said(text),

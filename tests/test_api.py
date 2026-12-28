@@ -111,3 +111,24 @@ def test_a_deleted_paper_is_gone_and_other_users_papers_cannot_be_deleted(tmp_pa
     theirs, missing = api.delete(f"/documents/{secret}"), api.delete("/documents/none")
     assert theirs.status_code == missing.status_code == 404 and theirs.json() == missing.json() and len(nina.documents("ben")) == 1
     nina.close()
+
+
+def test_a_fact_in_a_message_is_offered_and_not_saved(tmp_path):
+    def nina():
+        s = make_service(tmp_path)
+        s.models.kinds = ["fact"]
+        return s
+    api = TestClient(create_app(nina), base_url="http://127.0.0.1")
+    assert api.post("/memories/notice", json={"question": "The deadline is 4 March."}).json() == {"text": "The deadline is 4 March.", "asks": False}
+    assert api.get("/memories").json() == []
+
+
+def test_a_recording_becomes_text_and_a_wrong_one_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr("engine.core.speech.folder", lambda: tmp_path)
+    monkeypatch.setattr("engine.core.speech.transcribe", lambda sound: f"{len(sound)} bytes")
+    api = TestClient(create_app(lambda: make_service(tmp_path)), base_url="http://127.0.0.1")
+    send = lambda sound, **kw: api.post("/speech", files={"file": ("speech", sound)}, **kw)  # noqa: E731
+    assert api.get("/speech").json() == {"ready": True}
+    assert send(b"1234").json() == {"text": "4 bytes"}
+    assert send(b"123").status_code == 422 and send(b"0" * 2 * 16000 * 62).status_code == 422
+    assert send(b"1234", headers={"origin": "https://evil.example"}).status_code == 403

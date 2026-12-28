@@ -933,6 +933,12 @@ vectors = [
     { name = "numpy" },
     { name = "qdrant-client" },
 ]
+voice = [
+    { name = "huggingface-hub" },
+    { name = "numpy" },
+    { name = "onnx-asr" },
+    { name = "onnxruntime" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -965,6 +971,12 @@ gold = [
 vectors = [
     { name = "numpy", specifier = ">=2" },
     { name = "qdrant-client", specifier = ">=1.12" },
+]
+voice = [
+    { name = "huggingface-hub", specifier = ">=0.30" },
+    { name = "numpy", specifier = ">=2" },
+    { name = "onnx-asr", specifier = ">=0.13" },
+    { name = "onnxruntime", specifier = ">=1.20" },
 ]
 
 [[package]]
@@ -1160,6 +1172,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/cc/10/1cabf3188a4d9684a06568c7fd76f9536eede625733c8399cf1f5337b83e/omegaconf-2.4.0.tar.gz", hash = "sha256:7e219a70bea371da250285b9c01c7db027bc421722799c2cc4ff14bc4a2a753b", size = 3544508, upload-time = "2026-10-09T12:44:02.326Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4f/bd/0d9f8247b0819385213d09564eda5c52d3673313c2414d51f72883ec24cd/omegaconf-2.4.0-py3-none-any.whl", hash = "sha256:f141a664c777582405e3cc6e0545ecc79429e79f844995b1a6e71c35946a025c", size = 254152, upload-time = "2026-10-09T12:43:59.764Z" },
+]
+
+[[package]]
+name = "onnx-asr"
+version = "0.13.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2a/7e/769b3d2396cf668bd479943234ac967d82b051a8d9ac6ff350c477b971a0/onnx_asr-0.13.0.tar.gz", hash = "sha256:e095c2c4c45ed6f910e50a2d98ee40f2d99a1e7bdeb4a2355e83c14a19083fd1", size = 87076, upload-time = "2026-12-11T05:10:23.712Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b4/80/ae4dee0244d9053631764e3ee52493432c54e181fd37d777951329f39c30/onnx_asr-0.13.0-py3-none-any.whl", hash = "sha256:086b6b8caf6986e23d80a992dec4066e4427df315345a0bb0f342002861141cd", size = 340379, upload-time = "2026-12-11T05:10:21.994Z" },
 ]
 
 [[package]]

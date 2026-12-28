@@ -17,8 +17,9 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from engine.core.contracts import Block, DataClass, Evidence, Memory
 from engine.core.models import ModelError
+from engine.core.speech import LONGEST, RATE
 from engine.docs.kinds import IMAGES, PDF
-from engine.memory.notes import MAX_CHARS, BadNote
+from engine.memory.notes import MAX_CHARS, BadNote, Noticed
 from engine.service import MAX_BYTES, AskResult, BadFile, Receipt, Service, Suggestion
 
 USER = "local"  # shortcut: one local user; read it from a login if accounts are ever added.
@@ -157,6 +158,23 @@ def create_app(open_service: Callable[[], Service] = Service, page: Path = PAGE)
     def check(nina: Nina, body: Check) -> Suggestion:
         """Saves nothing. It shows what the new note might change, so the user can decide."""
         return nina.check(body.text, USER)
+
+    @app.post("/memories/notice")
+    def notice(nina: Nina, body: Ask) -> Noticed:
+        """Saves nothing. It finds a fact in what the user typed in Ask, so the page can offer to remember it."""
+        return nina.notice(body.question)
+
+    @app.get("/speech")
+    def hears(nina: Nina) -> dict[str, bool]:
+        return {"ready": nina.hears()}
+
+    @app.post("/speech")
+    def speech(nina: Nina, file: UploadFile) -> dict[str, str]:
+        """The words of a recording: one channel, 16-bit, 16,000 samples a second. The recording is not kept."""
+        sound = file.file.read(2 * RATE * (LONGEST + 1) + 1)
+        if len(sound) % 2 or len(sound) > 2 * RATE * (LONGEST + 1):
+            raise HTTPException(422, f"a recording is 16-bit sound of at most {LONGEST} seconds")
+        return {"text": nina.transcribe(sound)}
 
     @app.post("/memories", status_code=201)
     def remember(nina: Nina, body: Remember) -> Memory:

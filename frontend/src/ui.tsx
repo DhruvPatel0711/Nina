@@ -2,6 +2,7 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { PALETTES, setPalette, setTheme, usePalette, useTheme } from './look'
+import { Mic } from './Speech'
 import { mainPage, mainSource, pageOf, pagesOf, where, type Block, type DataClass, type Doc, type Evidence, type Source } from './types'
 
 const PATHS = {
@@ -10,6 +11,7 @@ const PATHS = {
   memory: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1zM9 8.5h6M9 11.5h4',
   results: 'M4 20h16M7 16v-5M12 16V5M17 16V9',
   fold: 'M4 5h16v14H4zM9.5 5v14', left: 'M14.5 6l-6 6 6 6', right: 'M9.5 6l6 6-6 6', down: 'M6 9.5l6 6 6-6',
+  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', close: 'M6 6l12 12M18 6L6 18', up: 'M12 19V5M6 11l6-6 6 6',
   retry: 'M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4', tick: 'M5 12.5l4.5 4.5L19 7', alert: 'M12 7v6M12 16.6v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
@@ -215,12 +217,13 @@ export function Refusal({ evidence, names, open, onOpen, notes }: { notes?: bool
 
 /* 7. The question box. */
 export const MAX_QUESTION = 2000  // the API's limit
-export function Composer({ busy, past, disabled, onAsk, onStop }: { busy: boolean; past: string[]; disabled?: string; onAsk: (q: string) => void; onStop: () => void }) {
-  const [value, setValue] = useState(''), [back, setBack] = useState(-1)
+export function Composer({ busy, past, hint, onHear, onAsk, onStop }: { busy: boolean; past: string[]; hint?: string; onHear?: (recording: Blob) => Promise<string>; onAsk: (q: string) => void; onStop: () => void }) {
+  const [value, setValue] = useState(''), [back, setBack] = useState(-1), [note, setNote] = useState<string | null>(null)
   const box = useRef<HTMLTextAreaElement>(null), id = useId()
-  const ready = !busy && !disabled && value.trim() !== ''
+  const ready = !busy && value.trim() !== ''
   const send = () => { if (ready) { onAsk(value.trim()); setValue(''); setBack(-1) } }
   const recall = (to: number) => { flushSync(() => { setBack(to); setValue(to < 0 ? '' : past[to]) }); box.current!.setSelectionRange(MAX_QUESTION, MAX_QUESTION) }
+  const heard = (text: string) => { setValue((v) => `${v.trimEnd()} ${text}`.trim().slice(0, MAX_QUESTION)); setBack(-1); box.current?.focus() }
   const key = (e: KeyboardEvent) => {
     if (e.nativeEvent.isComposing) return
     const step = { ArrowUp: 1, ArrowDown: -1 }[e.key]
@@ -232,8 +235,10 @@ export function Composer({ busy, past, disabled, onAsk, onStop }: { busy: boolea
     <form className="composer" onSubmit={(e) => e.preventDefault()}>
       <textarea ref={box} rows={1} value={value} maxLength={MAX_QUESTION} placeholder="Ask your papers a question" aria-label="Your question" aria-describedby={id} onChange={(e) => { setValue(e.target.value); setBack(-1) }} onKeyDown={key} />
       {/* One button that is never disabled or replaced, so it keeps the focus. Not a submit button, or the click that stops would also send. */}
-      <button type="button" className="send" aria-label={busy ? 'Stop' : 'Ask'} title={busy ? 'Stop (Esc)' : undefined} aria-disabled={!busy && !ready} onClick={busy ? onStop : send}>{busy ? <i /> : <Icon name="up" />}</button>
-      <p id={id}>{disabled ?? <><kbd>Enter</kbd> asks, <kbd>Shift</kbd> <kbd>Enter</kbd> adds a line{past.length > 0 && <>, <kbd>↑</kbd> brings back your last question</>}</>}</p>
+      <div className="composer-buttons">{onHear && <Mic onHear={onHear} onText={heard} onNote={setNote} />}
+      <button type="button" className="send" aria-label={busy ? 'Stop' : 'Ask'} title={busy ? 'Stop (Esc)' : undefined} aria-disabled={!busy && !ready} onClick={busy ? onStop : send}>{busy ? <i /> : <Icon name="up" />}</button></div>
+      {note && <p className="composer-note" role="alert">{note}</p>}
+      <p id={id}>{hint ?? <><kbd>Enter</kbd> asks, <kbd>Shift</kbd> <kbd>Enter</kbd> adds a line, <kbd>/remember</kbd> saves a fact{past.length > 0 && <>, <kbd>↑</kbd> brings back your last question</>}</>}</p>
     </form>
   )
 }

@@ -10,6 +10,8 @@ export type AskResult = { answer: { text: string; citations: Source[]; abstained
 /** Something the user told Nina. It is true from valid_from until valid_to; null: it still is. */
 export type Memory = { memory_id: string; content: string; sources: { snippet: string }[]; learned_at: string; valid_from: string; valid_to: string | null; supersedes: string | null }
 export type Change = 'create' | 'update' | 'supersede'
+/** The part of a message that states a fact about the user, in their own words, and whether the message also wants an answer. */
+export type Noticed = { text: string | null; asks: boolean }
 export type Suggestion = { action: Change | 'delete'; memory_id: string | null; near: Memory[] }
 /** What a deletion removed: rows by table, and stored files. erased is false while something is still in use. */
 export type Receipt = { removed: Record<string, number>; files: number; erased: boolean }

@@ -18,7 +18,7 @@ Nina answers from papers and from notes, on one computer with 16 GB of memory an
 
 ### 1. The model picks numbers, and code writes the citations
 
-The model gets numbered passages and returns the numbers it used. Code looks up the paper, page and place of each number. A number that does not exist is thrown away, and an answer with none left becomes a refusal. So the model cannot invent a source. It can still pick a passage that does not support its answer.
+The model gets numbered passages and returns the numbers it used. Code looks up the paper, page and place of each number. A number that does not exist is thrown away, and an answer with none left becomes a refusal. So the model cannot invent a source. Memory works the same way: the model names the sentences of a message that state a fact, code copies them, and the user agrees before anything is saved ([decision 93](DECISIONS.md)). It can still pick a passage that does not support its answer.
 
 On 50 test questions whose paper was not in the library, the model at that time (`qwen3:4b`) answered one. It also refused 6 of 50 that it should have answered. Both numbers belong together: a system that always refuses never answers wrongly.
 
@@ -52,6 +52,7 @@ One more instruction did not make this small model safe. So the damage is limite
 - Two stronger page readers did better on tables, but nearly all of that gain on English pages comes from synthetic ones. So neither was adopted ([decision 87](DECISIONS.md)).
 - The test questions were written from the papers by a language model, so the scores are flattering. Finding the right section does not make the answer right, and no person has checked the answers.
 - The present answer model, `qwen3:4b-instruct`, has practice numbers only, and was chosen as an exception to the rule for refusals. From notes it answered 41 of 90 unseen questions right, against 20 before, and refused 50 of 60 that it must refuse, against 54 ([decision 55](DECISIONS.md)).
+- Noticing facts found 20 of 22 in one test run, with one wrong offer in 26 messages without a fact. The messages were short, tidy and invented, so real typing will do worse. Speech input knows English only ([decision 94](DECISIONS.md)).
 - There is one user on one computer: no accounts, no sync, and no load test.
 - Deleting empties Nina's own files. It does not reach earlier backups.
 

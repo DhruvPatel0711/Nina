@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from engine.core import speech
 from engine.core.contracts import DataClass, Record
 from engine.core.routing import PrivacyError, check_provider
 from engine.core.store import DIMENSIONS
@@ -194,6 +195,19 @@ class ModelClient:
             return json.loads(r["message"]["content"])
         except json.JSONDecodeError as ex:
             raise ModelError(f"the model's reply was not valid JSON (stopped by: {r.get('done_reason')})") from ex
+
+    def hears(self) -> bool:
+        """Is the speech model on this computer?"""
+        return speech.folder() is not None
+
+    def transcribe(self, sound: bytes, data_class: DataClass) -> str:
+        check_provider("in_process", data_class)
+        if not self.hears():
+            raise ModelError("The speech model is not on this computer. The README says how to add it.")
+        try:
+            return speech.transcribe(sound)
+        except Exception as ex:  # The library raises many kinds, such as for a damaged file or too little memory.
+            raise ModelError(f"the speech model failed ({type(ex).__name__})") from ex
 
     def rerank(self, query: str, texts: list[str], data_class: DataClass) -> list[float]:
         """How well each text answers the query, from 0 to 1: the share of "yes" in the model's next word."""

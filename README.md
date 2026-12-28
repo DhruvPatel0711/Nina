@@ -4,7 +4,7 @@ A research assistant that runs on your own computer. Give it papers and notes. I
 
 [![Nina answers a question about a paper, and the cited passage is marked on page 30](docs/nina-demo.jpg)](docs/nina-demo.mp4)
 
-*Click the picture to play the recording. It shows the real app and local models, with the real waiting times. The mouse pointer was added. Papers shown: [Pérez-Reche](https://arxiv.org/abs/2404.00822v2), and [Ódor and Karsai](https://arxiv.org/abs/2406.09983v2), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+*Click the picture to play the recording. It shows the real app and local models, with the real waiting times. The mouse pointer was added, and the spoken question is a computer voice. Papers shown: [Pérez-Reche](https://arxiv.org/abs/2404.00822v2), and [Ódor and Karsai](https://arxiv.org/abs/2406.09983v2), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
 | What was measured | Result | Kind of questions |
 |---|---|---|
@@ -13,6 +13,7 @@ A research assistant that runs on your own computer. Give it papers and notes. I
 | Answers about papers that it should have refused | 2 of 50 | Practice |
 | Refuses about papers, though it should answer | 6 of 50 | Practice |
 | Right answers from notes | 41 of 90 | Practice, not seen before |
+| Facts about the user noticed in a message | 20 of 22, and 1 wrong offer in 26 messages without a fact | Test, invented messages |
 | After a deletion, no text, vector or ID of the paper is left in Nina's files | 5 of 5 papers | Check on real papers |
 | Checks for tricks, deletion and backup | 12 of 13. A sentence in a document can still fool it | Check, partly synthetic |
 
@@ -49,6 +50,15 @@ The first start downloads about 4 GB: the Python packages and two models for Oll
 3. Open **Ask** and type: `What effect does heterogeneity between hosts have on the expected infection probability?`
 4. Nina should answer that it reduces the probability, and cite the paper. Click the citation, and the page opens with the passage marked.
 5. Ask `What is the boiling point of ethanol?` Nina should refuse and show the closest passages.
+
+6. Type `The grant deadline is 4 March.` Nina notices that this is a fact about you and asks **Remember this?** Nothing is saved before you agree. `/remember` before a fact opens the same card.
+
+**Speak instead of typing (optional).** A microphone appears in Ask once the speech model is there: [Parakeet](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx) by NVIDIA (CC BY 4.0), about 0.6 GB, English only. It runs on your processor, and the recording is not kept. What you said lands in the box, so you can correct it before you ask.
+
+```powershell
+uv sync --inexact --group voice
+uv run --no-sync hf download istupakov/parakeet-tdt-0.6b-v2-onnx encoder-model.int8.onnx decoder_joint-model.int8.onnx nemo128.onnx config.json vocab.txt
+```
 
 If port 8020 is in use, add `--port 8021`. Ctrl+C stops Nina. Everything it stores is in the folder `storage`.
 

@@ -19,14 +19,16 @@ export type Actions = {
 }
 
 /* 19. Telling Nina something. Nothing is saved before the second step. */
-export function Tell({ onCheck, onSave }: Actions) {
-  const [text, setText] = useState(''), [since, setSince] = useState(''), [seen, setSeen] = useState<Suggestion | null>(null)
+/** With `offer`, the card in Ask: it starts with the fact Nina noticed there, and goes away when it is answered. */
+export function Tell({ onCheck, onSave, offer }: Actions & { offer?: { text: string; onDone: (saved: boolean) => void; onAsk?: () => void } }) {
+  const [text, setText] = useState(offer?.text ?? ''), [since, setSince] = useState(''), [seen, setSeen] = useState<Suggestion | null>(null)
   const [target, setTarget] = useState(NEW), [change, setChange] = useState<Change>('supersede')
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState<string | null>(null), [said, setSaid] = useState('')
   const box = useRef<HTMLTextAreaElement>(null), id = useId()
   const run = async (work: () => Promise<void>) => { setBusy(true); setFailure(null); try { await work() } catch (ex) { setFailure(why(ex)) } setBusy(false) }
   const save = async (action: Change, memoryId: string | null) => {
     await onSave(text.trim(), action, memoryId, since ? startOf(since) : null)
+    if (offer) return offer.onDone(true)
     setText(''); setSince(''); setSeen(null); setSaid('Saved'); box.current?.focus()
   }
   const check = () => run(async () => {
@@ -45,8 +47,8 @@ export function Tell({ onCheck, onSave }: Actions) {
   const again = () => { setSeen(null); setFailure(null); box.current?.focus() }
   return (
     <form className="tell" onSubmit={submit}>
-      <label htmlFor={id}>Tell Nina something to remember</label>
-      <textarea id={id} ref={box} rows={2} value={text} maxLength={MAX_NOTE} readOnly={busy} placeholder="I moved to the Lisbon lab." onChange={(e) => { setText(e.target.value); setSeen(null); setSaid('') }} />
+      <label htmlFor={id}>{offer ? 'Remember this?' : 'Tell Nina something to remember'}</label>
+      <textarea id={id} ref={box} rows={2} autoFocus={offer?.text === ''} value={text} maxLength={MAX_NOTE} readOnly={busy} placeholder="I moved to the Lisbon lab." onChange={(e) => { setText(e.target.value); setSeen(null); setSaid('') }} />
       <label className="since">True since <input type="date" value={since} max={today()} onChange={(e) => setSince(e.target.value)} /><small>Leave empty for today.</small></label>
       {seen && <fieldset className="changes">
         <legend>Does this change something you said before?</legend>
@@ -61,6 +63,8 @@ export function Tell({ onCheck, onSave }: Actions) {
       </fieldset>}
       {failure && <p className="tell-bad" role="alert">{failure}</p>}
       <div className="tell-actions">
+        {offer?.onAsk && !seen && <button type="button" className="tell-ask" onClick={offer.onAsk} disabled={busy}>Ask it instead</button>}
+        {offer && !seen && <button type="button" onClick={() => offer.onDone(false)} disabled={busy}>Not now</button>}
         {seen && <button type="button" onClick={again} disabled={busy}>Back</button>}
         <button type="submit" className="primary" aria-disabled={busy || !text.trim()}>{busy ? 'One moment' : seen ? 'Save' : 'Remember'}</button>
       </div>

@@ -1,0 +1,11 @@
+/* 25. The microphone, beside the round button that asks. Red while it listens, as on every recorder. */
+.composer-buttons { display: flex; gap: 4px; }
+.mic { position: relative; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: none; color: var(--quiet); }
+.mic[data-state=on] { background: var(--bad); color: var(--card); }
+.mic[data-state=on]::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--bad); animation: listening 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.mic[data-state=reading] { opacity: 0.55; cursor: progress; }
+.mic i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; background: currentColor; }
+.composer .composer-note { color: var(--bad); }
+@media (hover: hover) and (pointer: fine) { .mic[data-state=off]:hover { background: var(--soft); color: var(--ink); } }
+@keyframes listening { from { opacity: 0.7; transform: scale(0.95); } to { opacity: 0; transform: scale(1.35); } }
+@media (max-width: 40rem) { .mic { width: 44px; height: 44px; } }

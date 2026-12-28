@@ -1,11 +1,12 @@
 // Nina's screens. Components: ui.tsx. Words marked on a page: Pdf.tsx.
 import { useEffect, useRef, useState, useSyncExternalStore, type DragEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { addPaper, ApiError, ask, checkNote, deletePaper, fileUrl, forgetNote, listDocs, listNotes, readText, retryPaper, saveNote } from './client'
+import { addPaper, ApiError, ask, canHear, checkNote, deletePaper, fileUrl, forgetNote, hear, listDocs, listNotes, noticeFact, readText, retryPaper, saveNote } from './client'
 import { DeletePaper, ReceiptView } from './Delete'
 import { NotesUsed, Tell, Timeline } from './Memory'
 import { PdfPage, usePdf } from './Pdf'
 import { Results, type Methods, type Summary } from './Results'
+import { toSound } from './Speech'
 import { TraceView } from './Trace'
 import measured from '../../eval/results/stage3/summary.json'
 import tried from '../../eval/results/stage5b/summary.json'
@@ -42,24 +43,45 @@ function useNotes() {
   return { notes, failure, load }
 }
 
-type Turn = { question: string; state: 'waiting' | 'stopped' } | { question: string; state: 'done'; result: AskResult } | { question: string; state: 'failed'; reason: string }
-function useAsk() {
+type Turn = { question: string; state: 'waiting' | 'stopped' | 'told' } | { question: string; state: 'done'; result: AskResult } | { question: string; state: 'failed'; reason: string }
+const COMMAND = /^\/remember(?:\s+|$)/i
+/** missing: why a question cannot be answered yet, if it cannot. */
+function useAsk(missing?: string) {
+  const [offer, setOffer] = useState<{ key: number; text: string } | null>(null), [saved, setSaved] = useState(false), offers = useRef(0)
   const [turn, setTurn] = useState<Turn | null>(null), [past, setPast] = useState<string[]>([])
   const running = useRef<AbortController | null>(null)
-  const start = async (question: string) => {
+  const suggest = (text: string) => setOffer({ key: ++offers.current, text })
+  const answered = (yes: boolean) => { setOffer(null); setSaved(yes) }
+  const start = async (question: string, sure = false) => {
     running.current?.abort()
     const me = (running.current = new AbortController())
     setPast((p) => [question, ...p.filter((q) => q !== question)])
+    setOffer(null); setSaved(false)
+    if (COMMAND.test(question)) { setTurn({ question, state: 'told' }); return suggest(question.replace(COMMAND, '')) }
     setTurn({ question, state: 'waiting' })
+    const notice = () => noticeFact(question, me.signal).catch(() => ({ text: null, asks: true }))
+    // Without a question mark it may be only a fact, so that is settled first. A question is answered first: both need the same model.
+    const first = !sure && !question.includes('?')
+    let fact: string | null = null
+    if (first) {
+      const got = await notice()
+      if (me.signal.aborted) return
+      if (got.text && !got.asks) { setTurn({ question, state: 'told' }); return suggest(got.text) }
+      fact = got.text
+    }
     let next: Turn
-    try { next = { question, state: 'done', result: await ask(question, me.signal) } } catch (ex) { next = { question, state: 'failed', reason: why(ex) } }
-    if (!me.signal.aborted) setTurn(next)
+    if (missing) next = { question, state: 'failed', reason: missing }
+    else try { next = { question, state: 'done', result: await ask(question, me.signal) } } catch (ex) { next = { question, state: 'failed', reason: why(ex) } }
+    if (me.signal.aborted) return
+    setTurn(next)
+    if (!sure && !first) fact = (await notice()).text
+    if (fact && !me.signal.aborted) suggest(fact)
   }
   // The request ends here. The model on this computer may still finish its reply, which is then dropped.
   const stop = () => { running.current?.abort(); setTurn((t) => t && { question: t.question, state: 'stopped' }) }
   /** An answer that shows something deleted must go too. One still on its way may have read it. */
   const drop = (shows: (r: AskResult) => boolean) => { if (turn?.state === 'waiting') stop(); setTurn((t) => (t?.state === 'done' && shows(t.result) ? null : t)) }
-  return { turn, past, start, stop, drop }
+  return { turn, past, offer, saved, answered, start, stop, drop }
 }
 
 /** The clock runs here, so the rest of the screen is not drawn again for it. The engine reports its steps only with the answer. */
@@ -102,14 +124,18 @@ function PdfPaper({ opened, title, onClose }: Open) {
 
 export function App() {
   const screen = useScreen(), narrow = useNarrow()
-  const { docs, failure, load } = useDocs(), { turn, past, start, stop, drop } = useAsk(), memory = useNotes()
+  const { docs, failure, load } = useDocs(), memory = useNotes()
+  const done = docs?.filter((d) => d.state === 'done') ?? []
+  const missing = !docs || done.length || memory.notes?.length ? undefined : docs.some((d) => d.state === 'queued' || d.state === 'running') ? 'You can ask as soon as the first paper is imported.' : 'Add a paper or tell Nina something first, then ask about it.'
+  const { turn, past, offer, saved, answered, start, stop, drop } = useAsk(missing), [hears, setHears] = useState(false), [reached, setReached] = useState(0)  // reached: the offer whose card the user went to
   const [refused, setRefused] = useState<Refused[]>([]), [folded, setFolded] = useState(false), [paper, setPaper] = useState<Opened | null>(null)
   const [receipt, setReceipt] = useState<{ name: string; receipt: Receipt } | null>(null), [undeleted, setUndeleted] = useState<string | null>(null)
   const opener = useRef<HTMLElement | null>(null), main = useRef<HTMLElement>(null)
   useEffect(() => { setPaper(null); setReceipt(null); setUndeleted(null); document.title = `${TITLE[screen]} · Nina` }, [screen])
 
+  useEffect(() => { canHear().then(setHears, () => {}) }, [])
+
   const names = (id: string) => docs?.find((d) => d.doc_id === id)?.filename ?? 'Paper'
-  const done = docs?.filter((d) => d.state === 'done') ?? []
   const evidence = turn?.state === 'done' ? turn.result.evidence : []
 
   const show = (p: Opened) => { opener.current = document.activeElement as HTMLElement; setPaper(p) }
@@ -141,14 +167,14 @@ export function App() {
   }
   const remove = (d: Doc) => <DeletePaper doc={d} onDelete={removePaper} />
   const slip = receipt && <ReceiptView {...receipt} focus={screen === 'library'} onClose={() => { flushSync(() => setReceipt(null)); main.current?.focus() }} />
-  const onAsk = (q: string) => { setPaper(null); start(q) }
+  const onAsk = (q: string, sure?: boolean) => { setPaper(null); start(q, sure) }
+  const save = async (...note: Parameters<typeof saveNote>) => { await saveNote(...note); await memory.load() }
   const noDrop = (e: DragEvent) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }  // a missed drop must not leave the page
 
   const passages = { evidence, names, open: paper?.n ?? null, onOpen: openPassage }
   const reload = async () => { await Promise.all([load(), memory.load()]) }
   const problem = (what: string, ex: unknown) => !ex ? null : !(ex instanceof ApiError && ex.offline) ? <Problem title={`${what} could not be read`} onRetry={reload}>{why(ex)}</Problem> : <Problem title="Nina’s engine is not running" onRetry={reload}>Start it with <code>uv run --no-sync python -m engine serve</code>, then try again.</Problem>
   const lead = problem('The library', failure)
-  const missing = !docs || done.length || memory.notes?.length ? undefined : docs.some((d) => d.state === 'queued' || d.state === 'running') ? 'You can ask as soon as the first paper is imported.' : 'Add a paper or tell Nina something first, then ask about it.'
 
   return (
     <div className="app" onDragOver={noDrop} onDrop={noDrop}>
@@ -167,8 +193,8 @@ export function App() {
           </div> : screen === 'memory' ? <div className="column">
             <h1>Memory</h1>
             {problem('Your notes', memory.failure)}
-            <p className="empty">Nina remembers only what you write here, and never adds a note from a paper or a question. It stays on this computer.</p>
-            <Tell onCheck={checkNote} onSave={async (...note) => { await saveNote(...note); await memory.load() }} />
+            <p className="empty">Nina remembers what you write here, and facts from Ask that you agree to. She never saves one by herself, and never takes one from a paper. It stays on this computer.</p>
+            <Tell onCheck={checkNote} onSave={save} />
             {slip}
             {memory.notes && memory.notes.length > 0 && <Timeline notes={memory.notes} onForget={removeNote} />}
             {memory.notes?.length === 0 && !memory.failure && <p className="empty">No notes yet.</p>}
@@ -192,9 +218,11 @@ export function App() {
                   <TraceView trace={turn.result.trace} names={names} read={evidence.map((e) => e.chunk.chunk_id)} cited={turn.result.cited.map((n) => evidence[n - 1].chunk.chunk_id)} />
                 </>}
               </>}
-              <p className="sr-only" role="status">{turn?.state === 'waiting' ? 'Reading the closest passages' : turn?.state === 'done' ? (turn.result.answer.abstained ? 'Your papers do not answer this' : `Answer ready: ${turn.result.answer.text}`) : ''}</p>
+              {offer && <Tell key={offer.key} onCheck={checkNote} onSave={save} offer={{ text: offer.text, onDone: (yes) => { flushSync(() => answered(yes)); main.current?.focus() }, onAsk: turn?.state === 'told' && !COMMAND.test(turn.question) ? () => onAsk(turn.question, true) : undefined }} />}
+              {saved && <p className="saved" role="status">Saved. <a href="#/memory">Open Memory</a></p>}
+              <p className="sr-only" role="status">{turn?.state === 'waiting' ? 'Reading the closest passages' : offer ? 'Nina can remember something you wrote. The card is above the question box.' : turn?.state === 'done' ? (turn.result.answer.abstained ? 'Your papers do not answer this' : `Answer ready: ${turn.result.answer.text}`) : ''}</p>
             </div></div>
-            <div className="dock"><Composer busy={turn?.state === 'waiting'} past={past} disabled={missing} onAsk={onAsk} onStop={stop} /></div>
+            <div className="dock">{offer && turn?.state !== 'told' && reached !== offer.key && <button type="button" className="noticed" onClick={() => { setReached(offer.key); const box = main.current!.querySelector<HTMLElement>('.tell textarea')!; box.focus({ preventScroll: true }); box.closest('.tell')!.scrollIntoView({ block: 'center' }) }}>Remember “<span>{offer.text}</span>”?</button>}<Composer busy={turn?.state === 'waiting'} past={past} hint={missing} onHear={hears ? async (r) => hear(await toSound(r)) : undefined} onAsk={onAsk} onStop={stop} /></div>
           </>}
         </main>
       </Split>

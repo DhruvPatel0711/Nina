@@ -1,5 +1,5 @@
 // The only code that talks to Nina's API. Vite passes /api on to port 8020 (vite.config.ts).
-import type { AskResult, Block, Change, DataClass, Doc, Memory, Receipt, Suggestion } from './types'
+import type { AskResult, Block, Change, DataClass, Doc, Memory, Noticed, Receipt, Suggestion } from './types'
 
 /** offline: the API could not be reached, so nothing was tried. Otherwise the API answered and `message` is its reason. */
 export class ApiError extends Error {
@@ -32,9 +32,19 @@ export const ask = (question: string, signal: AbortSignal): Promise<AskResult> =
 export const listNotes = (): Promise<Memory[]> => call('/memories').then((r) => r.json())
 /** Saves nothing: it returns the notes this sentence might change. */
 export const checkNote = (text: string): Promise<Suggestion> => post('/memories/check', { text })
+/** Saves nothing: it finds a fact in what the user typed in Ask. */
+export const noticeFact = (question: string, signal: AbortSignal): Promise<Noticed> => post('/memories/notice', { question }, signal)
 export const saveNote = (text: string, action: Change, memory_id: string | null, valid_from: string | null): Promise<Memory> => post('/memories', { text, action, memory_id, valid_from })
 export const forgetNote = (id: string): Promise<Receipt> => call(`/memories/${encodeURIComponent(id)}`, { method: 'DELETE' }).then((r) => r.json())
 export const deletePaper = (id: string): Promise<Receipt> => call(`/documents/${encodeURIComponent(id)}`, { method: 'DELETE' }).then((r) => r.json())
+
+export const canHear = (): Promise<boolean> => call('/speech').then((r) => r.json()).then((b) => b.ready)
+/** What was said. The engine keeps no recording. */
+export async function hear(sound: Blob): Promise<string> {
+  const form = new FormData()
+  form.append('file', sound, 'speech')
+  return (await call('/speech', { method: 'POST', body: form }).then((r) => r.json())).text
+}
 
 export async function addPaper(file: Blob, name: string, dataClass: DataClass) {
   const form = new FormData()

@@ -28,11 +28,12 @@ const note = (memory_id: string, content: string, over: Partial<Memory> = {}): M
 const blocks: Block[] = [{ kind: 'heading', text: 'Costs', table: null, locator: { kind: 'paragraph', index: 0 } }, { kind: 'table', text: '', table: [['Lamp', 'Price'], ['Amber', '12']], locator: { kind: 'paragraph', index: 1 } }, { kind: 'text', text: 'Prices rise.', table: null, locator: { kind: 'paragraph', index: 2 } }]
 let notes: Memory[], sent: [string, unknown][]
 
+let fact: { text: string | null; asks: boolean }, noticed: string[]  // what the engine finds in a message, and the messages it got
 const page = () => document.body.textContent!
 const button = (name: string) => [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent)!.startsWith(name))!
 const press = async (b: HTMLElement) => { b.focus(); await act(async () => b.click()) }
 async function askFor(q: string) {
-  const box = document.querySelector('textarea')!
+  const box = document.querySelector<HTMLTextAreaElement>('.composer textarea')!
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, q); box.dispatchEvent(new Event('input', { bubbles: true })) })
   await act(async () => { box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
 }
@@ -47,10 +48,13 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))  // narrow: the paper covers the rest
   Element.prototype.scrollIntoView = Element.prototype.scrollTo = () => {}  // jsdom has neither
+  fact = { text: null, asks: true }; noticed = []
   docs = [doc({})]; lists = 0; down = false; asks = []; notes = []; sent = []; reply = () => answered([2])
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (down) return new Response('', { status: 502 })
     if (url === '/api/ask') { asks.push(init?.signal); return reply() }
+    if (url === '/api/speech') return json({ ready: false })
+    if (url === '/api/memories/notice') { noticed.push(JSON.parse(String(init!.body)).question); return json(fact) }
     if (url.startsWith('/api/memories')) {
       if (!init?.method) return json(notes)
       sent.push([`${init.method} ${url}`, init.body && JSON.parse(String(init.body))])
@@ -284,4 +288,54 @@ test('a deleted paper leaves a receipt, and takes the answer that showed it alon
   expect(document.activeElement?.className).toBe('receipt')
   await act(async () => { location.hash = '#/ask'; dispatchEvent(new HashChangeEvent('hashchange')) })
   expect(page()).not.toContain('Yes, amber.')
+})
+test('a message that only states a fact is offered, not asked, and saved only after Remember', async () => {
+  fact = { text: 'The deadline is 4 March.', asks: false }
+  await open('#/ask')
+  await askFor('The deadline is 4 March.')
+  expect(asks).toHaveLength(0)
+  expect(document.querySelector<HTMLTextAreaElement>('.tell textarea')!.value).toBe('The deadline is 4 March.')
+  expect(sent).toEqual([])
+  await press(button('Remember'))
+  expect(sent.at(-1)).toEqual(['POST /api/memories', { text: 'The deadline is 4 March.', action: 'create', memory_id: null, valid_from: null }])
+  expect(page()).toContain('Saved.')
+  expect(document.querySelector('.tell')).toBeNull()
+})
+test('a wrong offer can be asked as a question instead, and is not offered again', async () => {
+  fact = { text: 'It moved to Friday.', asks: false }
+  await open('#/ask')
+  await askFor('It moved to Friday.')
+  await press(button('Ask it instead'))
+  expect(asks).toHaveLength(1)
+  expect(noticed).toHaveLength(1)
+  expect(document.querySelector('.tell')).toBeNull()
+})
+test('a question with a fact is answered first, and the fact is offered under the answer', async () => {
+  fact = { text: 'I study sleep.', asks: true }
+  await open('#/ask')
+  await askFor('I study sleep. Do moths like amber?')
+  expect(page()).toContain('Yes, amber.')
+  expect(document.querySelector<HTMLTextAreaElement>('.tell textarea')!.value).toBe('I study sleep.')
+  await press(button('Remember “I study sleep.”?'))
+  expect(document.activeElement).toBe(document.querySelector('.tell textarea'))
+  expect(document.querySelector('.noticed')).toBeNull()
+  await press(button('Not now'))
+  expect(document.querySelector('.tell')).toBeNull()
+  expect(page()).toContain('Yes, amber.')
+  expect(sent).toEqual([])
+})
+test('/remember opens the card without the model, also with an empty library', async () => {
+  docs = []
+  await open('#/ask')
+  await askFor('/remember I use Python.')
+  expect(noticed.length + asks.length).toBe(0)
+  expect(document.querySelector<HTMLTextAreaElement>('.tell textarea')!.value).toBe('I use Python.')
+  await askFor('What is amber?')
+  expect(asks).toHaveLength(0)
+  expect(page()).toContain('Add a paper or tell Nina something first')
+})
+test('without the speech model there is no microphone', async () => {
+  await open('#/ask')
+  expect(document.querySelector('.composer')).not.toBeNull()
+  expect(document.querySelector('.mic')).toBeNull()
 })

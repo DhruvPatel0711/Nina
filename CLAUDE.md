@@ -44,5 +44,5 @@ General rules, hooks and gates are in `.claude/`, which is not committed. This f
 
 ## This machine
 - 16 GB memory, 4 GB GPU: at most two Docling processes at once. Run independent checks in parallel and save a parse to reuse while debugging.
-- `uv sync --group docling --group vectors` installs everything. A plain `uv sync` removes Docling again.
+- `uv sync --group docling --group vectors --group voice` installs everything. A plain `uv sync` removes Docling again.
 - Set `PYTHONUTF8=1` for scripts that print paper text.

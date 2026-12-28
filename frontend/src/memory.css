@@ -15,9 +15,15 @@
 .choice > span { min-width: 0; display: grid; }
 .changes .segmented { max-width: 300px; margin: 8px 0 8px 40px; }
 .note-text { overflow-wrap: anywhere; white-space: pre-line; }
-.tell-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.tell-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .tell-actions button { min-height: 40px; }
 .tell-actions [aria-disabled=true] { background: var(--soft); color: var(--quiet); cursor: not-allowed; }
+/* The card can lie below a long answer, so a line above the question box leads to it. */
+.noticed { display: flex; gap: 0; max-width: 100%; margin: 0 auto 8px; box-shadow: 0 0 0 1px var(--line), 0 4px 14px rgb(0 0 0 / 0.1); background: var(--card); }
+.noticed span { min-width: 0; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tell-ask { margin-right: auto; }
+.saved { color: var(--quiet); }
+.saved a { color: var(--accent); font-weight: 600; }
 .tell-bad { color: var(--bad); overflow-wrap: anywhere; }
 
 /* 20. The timeline. A filled dot is true now, a ring was true once. The line joins a fact to what it replaced. */

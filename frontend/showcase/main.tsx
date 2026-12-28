@@ -38,7 +38,7 @@ function Refused_() {
 function Box() {
   const [past, setPast] = useState(['Do amber porch lights help garden moths?']), [busy, setBusy] = useState(false)
   useEffect(() => { if (!busy) return; const t = setTimeout(() => setBusy(false), 4000); return () => clearTimeout(t) }, [busy])
-  return <div className="stack"><Composer busy={busy} past={past} onAsk={(q) => { setPast((p) => [q, ...p]); setBusy(true) }} onStop={() => setBusy(false)} /><Composer busy={false} past={[]} disabled="Add a paper first, then ask about it." onAsk={() => {}} onStop={() => {}} /></div>
+  return <div className="stack"><Composer busy={busy} past={past} onHear={async () => 'Do amber porch lights help garden moths?'} onAsk={(q) => { setPast((p) => [q, ...p]); setBusy(true) }} onStop={() => setBusy(false)} /><Composer busy={false} past={[]} hint="Add a paper first, then ask about it." onAsk={() => {}} onStop={() => {}} /></div>
 }
 const STAGES = ['parse', 'chunk', 'embed', 'index']
 /** The first paper that waits or runs goes one stage on. */
@@ -84,6 +84,13 @@ function Remembering() {
   return <div className="stack"><Tell onCheck={check} onSave={save} /><Timeline notes={notes} onForget={async (id) => setNotes((all) => all.filter((m) => m.memory_id !== id))} /></div>
 }
 
+/** The card in Ask. It goes away when it is answered. */
+function Offered() {
+  const [answer, setAnswer] = useState<string | null>(null)
+  return answer ? <div className="stack"><p className="saved">{answer}</p><button type="button" className="again" onClick={() => setAnswer(null)}><Icon name="retry" />Run again</button></div>
+    : <Tell onCheck={async () => ({ action: 'create' as const, memory_id: null, near: NOTES.filter((m) => !m.valid_to) })} onSave={async () => {}} offer={{ text: 'The grant deadline is 18 March.', onDone: (yes) => setAnswer(yes ? 'Saved.' : 'Not saved.'), onAsk: () => setAnswer('Asked as a question instead.') }} />
+}
+
 /** One palette in both modes at once: the ink you press, the highlighter on the evidence, and the page they sit on. */
 const Swatch = ({ id, name, on }: { id: string; name: string; on: boolean }) =>
   <button type="button" className="swatch" aria-pressed={on} aria-label={`${name} palette`} onClick={() => setPalette(id)}>
@@ -105,12 +112,13 @@ function Page() {
     <Card wide n="11" name="Honest refusal" tip="No answer is made up. The closest passages can still be opened."><Refused_ /></Card>
     <Card wide n="13" name="See why" tip="Open it: each column is a search step, and each number is the place that step gave the passage."><TraceView trace={TRACE} names={NAMES} read={TRACE.passages.slice(0, 4).map((p) => p.chunk_id)} cited={TRACE.passages.slice(0, 2).map((p) => p.chunk_id)} /></Card>
     <Card wide n="14" name="Results" tip="A dot is the measured value, its line the 95% interval. Every technique says whether it was kept."><Results data={MEASURED} tried={TRIED} /></Card>
-    <Card n="7" name="Question box" tip="Enter asks, and the arrow gives way to Stop. In an empty box, the up arrow brings back your last question."><Box /></Card>
+    <Card n="7" name="Question box" tip="Enter asks, and the arrow gives way to Stop. In an empty box, the up arrow brings back your last question. The microphone (25) listens between two presses; here it always hears the same invented sentence."><Box /></Card>
     <Card n="6" name="Navigation" tip="Press a screen, and the field slides to it. Fold it to icons, and press again halfway: it turns around. On a phone it becomes a bar at the bottom."><Nav /></Card>
     <Card wide n="8, 9" name="Adding papers" tip="Drag files over the box and the pile spreads. Drop them or choose them; nothing leaves this page. Each import runs through the four real stages."><Adding /></Card>
     <Card wide n="10" name="Library" tip="Point at a card and its sheet rises. Press it: the sheet stays up while the paper is open."><Shelf /></Card>
     <Card wide n="22, 23" name="Delete a paper" tip="Open Delete under a paper and hold the button. After 5 seconds the receipt shows what left each store. The first one shows a file that was still in use."><Deleting /></Card>
     <Card wide n="19, 20" name="Memory that changes" tip="Write a fact, then say what it changes. The old note is closed, not lost. A filled dot is true now, a ring was true once."><Remembering /></Card>
+    <Card wide n="26" name="Remember this?" tip="Nina found a fact in what was typed in Ask, or it came after /remember. Nothing is saved before you agree, and you say what it changes."><Offered /></Card>
     <Card wide n="21" name="An answer from your notes" tip="The notes an answer used, with the time each was true."><NotesUsed notes={NOTES.slice(0, 1)} /></Card>
     <Card wide n="24" name="Word, Excel and PowerPoint files" tip="A browser cannot draw these files, so the text Nina read is shown, with the cited part marked."><div className="pair"><div><TextReader title="Lamps.xlsx" blocks={SHEETS} sources={FROM_SHEET} onClose={() => {}} /></div><div><TextReader title="Lamps.xlsx" blocks={[]} state="failed" onClose={() => {}} /></div></div></Card>
     <Card wide n="1" name="When something is missing" tip="An engine that is not running, a passage without a place on its page, and a paper that will not open.">
