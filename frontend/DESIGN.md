@@ -7,6 +7,7 @@ Nina is for reading papers and checking answers against them. The interface stay
 Tokens are at the top of `src/ui.css`. Change a colour there and nowhere else. A palette is an ink, a highlighter and near-neutral greys: colour in the greys would compete with the evidence.
 
 - **Marker (`--mark`)** is only for evidence: the words marked on a page and the number of the open passage. Never use it for decoration, status or buttons. It works because it is rare. The one exception is the logo, an N over a highlighter stroke, which shows what Nina does.
+- **Selected text** has the fill colour, on a page at half strength, because the picture of the page below it holds the words. It is never the marker: selecting is what the user does, the marker is evidence.
 - **Accent (`--accent`)** is for text and icons that can be pressed, for what is selected, for focus, and for import steps.
 - **Fill (`--fill`)** is the background of the one main button on a screen. It is apart from the accent because gold text on white has to be dark brown to be read, while a gold button with dark text can stay gold.
 - **Bad (`--bad`)** is for failures, always with an icon and words, on an ordinary surface. A red box shouted louder than the evidence.
@@ -18,7 +19,7 @@ Nina ships all five palettes and the user picks one in the app; Titan is the def
 
 ## Glass
 
-Only for controls that content scrolls under: the question box, the colour list and the bar on the showcase. Never on passages or answers, and not on the paper's tools, because a white page behind dark glass turns it grey. It becomes solid when the system asks for less transparency or more contrast.
+Only for controls that content scrolls under: the question box, the colour list and the bar on the showcase. Never on passages or answers, and not on the paper's tools, because a white page behind dark glass turns it grey. The bar over selected text is solid too: it lies on white pages, and words behind glass would be read along with it. Glass becomes solid when the system asks for less transparency or more contrast.
 
 ## Type
 

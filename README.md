@@ -14,6 +14,7 @@ A research assistant that runs on your own computer. Give it papers and notes. I
 | Refuses about papers, though it should answer | 6 of 50 | Practice |
 | Right answers from notes | 41 of 90 | Practice, not seen before |
 | Facts about the user noticed in a message | 20 of 22, and 1 wrong offer in 26 messages without a fact | Test, invented messages |
+| Explaining selected text: answered, with its own passage cited | 19 of 20 | Practice, selections drawn by code |
 | After a deletion, no text, vector or ID of the paper is left in Nina's files | 5 of 5 papers | Check on real papers |
 | Checks for tricks, deletion and backup | 12 of 13. A sentence in a document can still fool it | Check, partly synthetic |
 
@@ -52,6 +53,7 @@ The first start downloads about 4 GB: the Python packages and two models for Oll
 5. Ask `What is the boiling point of ethanol?` Nina should refuse and show the closest passages.
 
 6. Type `The grant deadline is 4 March.` Nina notices that this is a fact about you and asks **Remember this?** Nothing is saved before you agree. `/remember` before a fact opens the same card.
+7. Select a sentence in the open paper or in an answer. **Ask** puts it above the question box, and you type your question about it.
 
 **Speak instead of typing (optional).** A microphone appears in Ask once the speech model is there: [Parakeet](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx) by NVIDIA (CC BY 4.0), about 0.6 GB, English only. It runs on your processor, and the recording is not kept. What you said lands in the box, so you can correct it before you ask.
 
@@ -261,7 +263,7 @@ A third of the benchmark's questions involve an image, so a model compared the q
 | `engine/service.py` | Joins the modules; the API and command line call it |
 | `engine/start.py` | The one command: gets what is missing, builds the page and opens it |
 | `engine/memory` | Dated notes: what the user said, when it was true, and what replaced it |
-| `frontend/src` | The app: `App.tsx` joins the components in `ui.tsx`; `Pdf.tsx` draws the pages; `Memory.tsx` is the timeline |
+| `frontend/src` | The app: `App.tsx` joins the components in `ui.tsx`; `Pdf.tsx` draws the pages; `Select.tsx` is the bar over selected text; `Memory.tsx` is the timeline |
 | `frontend/showcase` | Every component on one page that opens by itself |
 | `eval/gold` | Synthetic gold documents and lifecycle cases |
 | `eval/stage1_gate.py` | Real end-to-end check of stage 1 |
@@ -269,6 +271,7 @@ A third of the benchmark's questions involve an image, so a model compared the q
 | `eval/stage3_gate.py` | The one test run of stage 3 |
 | `eval/memory.py`, `eval/lifecycle.py`, `eval/noise.py` | Notes on two public benchmarks and the scripted cases, on dev |
 | `eval/answer_model.py`, `eval/smoke.py`, `eval/recall.py` | Another answer model against the present one, on dev and on invented questions, and whether it remembers instead of reads |
+| `eval/quote.py`, `eval/quote_answers.py`, `frontend/gate/selections.mjs` | Questions about selected text: where to search, whether the right passage is found, and orders hidden in the text |
 | `eval/stage4_gate.py` | The one test run of stage 4 |
 | `eval/stage5_gate.py` | Deletion, isolation, injection and backup, on scripted cases and real papers |
 | `eval/stage6_gate.py` | Every kind of file through the real import, search and answer |

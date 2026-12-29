@@ -7,10 +7,11 @@ import { NotesUsed, Tell, Timeline } from './Memory'
 import { PdfPage, usePdf } from './Pdf'
 import { Results, type Methods, type Summary } from './Results'
 import { toSound } from './Speech'
+import { Quoted, SelectionBar } from './Select'
 import { TraceView } from './Trace'
 import measured from '../../eval/results/stage3/summary.json'
 import tried from '../../eval/results/stage5b/summary.json'
-import { mainPage, type AskResult, type Block, type DataClass, type Doc, type Memory, type Receipt, type Source } from './types'
+import { mainPage, type AskResult, type Block, type DataClass, type Doc, type Memory, type Quote, type Receipt, type Source } from './types'
 import { AddPapers, Answer, Composer, Library, Problem, Queue, Reader, Refusal, Sidebar, Split, TextReader, useNarrow, Working, type Refused, type Screen, type Step } from './ui'
 
 const POLL = 1000
@@ -43,7 +44,10 @@ function useNotes() {
   return { notes, failure, load }
 }
 
-type Turn = { question: string; state: 'waiting' | 'stopped' | 'told' } | { question: string; state: 'done'; result: AskResult } | { question: string; state: 'failed'; reason: string }
+/** explain: the question is Nina's own, about the quote. */
+type Asked = { question: string; quote?: Quote; explain?: boolean }
+type Turn = Asked & ({ state: 'waiting' | 'stopped' | 'told' } | { state: 'done'; result: AskResult } | { state: 'failed'; reason: string })
+const EXPLAIN = 'Explain this'
 const COMMAND = /^\/remember(?:\s+|$)/i
 /** missing: why a question cannot be answered yet, if it cannot. */
 function useAsk(missing?: string) {
@@ -52,35 +56,37 @@ function useAsk(missing?: string) {
   const running = useRef<AbortController | null>(null)
   const suggest = (text: string) => setOffer({ key: ++offers.current, text })
   const answered = (yes: boolean) => { setOffer(null); setSaved(yes) }
-  const start = async (question: string, sure = false) => {
+  const start = async ({ question, quote, explain }: Asked, sure = false) => {
+    const asked = { question, quote, explain }
     running.current?.abort()
     const me = (running.current = new AbortController())
-    setPast((p) => [question, ...p.filter((q) => q !== question)])
+    if (!explain) setPast((p) => [question, ...p.filter((q) => q !== question)])
     setOffer(null); setSaved(false)
-    if (COMMAND.test(question)) { setTurn({ question, state: 'told' }); return suggest(question.replace(COMMAND, '')) }
-    setTurn({ question, state: 'waiting' })
+    if (COMMAND.test(question)) { setTurn({ ...asked, state: 'told' }); return suggest(question.replace(COMMAND, '')) }
+    setTurn({ ...asked, state: 'waiting' })
+    // Only what the user typed is looked at, never the selected text.
     const notice = () => noticeFact(question, me.signal).catch(() => ({ text: null, asks: true }))
     // Without a question mark it may be only a fact, so that is settled first. A question is answered first: both need the same model.
-    const first = !sure && !question.includes('?')
+    const first = !sure && !quote && !question.includes('?')
     let fact: string | null = null
     if (first) {
       const got = await notice()
       if (me.signal.aborted) return
-      if (got.text && !got.asks) { setTurn({ question, state: 'told' }); return suggest(got.text) }
+      if (got.text && !got.asks) { setTurn({ ...asked, state: 'told' }); return suggest(got.text) }
       fact = got.text
     }
     let next: Turn
-    if (missing) next = { question, state: 'failed', reason: missing }
-    else try { next = { question, state: 'done', result: await ask(question, me.signal) } } catch (ex) { next = { question, state: 'failed', reason: why(ex) } }
+    if (missing) next = { ...asked, state: 'failed', reason: missing }
+    else try { next = { ...asked, state: 'done', result: await ask(explain ? null : question, quote, me.signal) } } catch (ex) { next = { ...asked, state: 'failed', reason: why(ex) } }
     if (me.signal.aborted) return
     setTurn(next)
-    if (!sure && !first) fact = (await notice()).text
+    if (!sure && !first && !explain) fact = (await notice()).text
     if (fact && !me.signal.aborted) suggest(fact)
   }
   // The request ends here. The model on this computer may still finish its reply, which is then dropped.
-  const stop = () => { running.current?.abort(); setTurn((t) => t && { question: t.question, state: 'stopped' }) }
+  const stop = () => { running.current?.abort(); setTurn((t) => t && { ...t, state: 'stopped' }) }
   /** An answer that shows something deleted must go too. One still on its way may have read it. */
-  const drop = (shows: (r: AskResult) => boolean) => { if (turn?.state === 'waiting') stop(); setTurn((t) => (t?.state === 'done' && shows(t.result) ? null : t)) }
+  const drop = (shows: (r: AskResult) => boolean, docId?: string) => { if (turn?.state === 'waiting') stop(); setTurn((t) => ((docId && t?.quote?.doc_id === docId) || (t?.state === 'done' && shows(t.result)) ? null : t)) }
   return { turn, past, offer, saved, answered, start, stop, drop }
 }
 
@@ -90,10 +96,10 @@ function Waiting() {
   useEffect(() => { const from = performance.now(), t = setInterval(() => setElapsed((performance.now() - from) / 1000), 100); return () => clearInterval(t) }, [])
   return <Working steps={[]} working elapsed={elapsed} />
 }
-const DID: Record<string, string> = { rewrite: 'Reworded the question', vector: 'Searched by meaning', words: 'Searched by words', fused: 'Joined both lists', matched: 'Compared word by word', reranked: 'Reread the closest' }
+const DID: Record<string, string> = { selected: 'Put the passage you selected first', rewrite: 'Reworded the question', vector: 'Searched by meaning', words: 'Searched by words', fused: 'Joined both lists', matched: 'Compared word by word', reranked: 'Reread the closest' }
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 const stepsOf = ({ trace, evidence, memories }: AskResult): Step[] => [
-  ...trace.steps.map((s) => ({ text: DID[s.name] ?? s.name, found: s.name === 'rewrite' ? `${Math.max(0, s.queries.length - 1)} more wording${s.queries.length === 2 ? '' : 's'}` : `${s.found} passages` })),
+  ...trace.steps.map((s) => ({ text: DID[s.name] ?? s.name, found: s.name === 'rewrite' ? `${Math.max(0, s.queries.length - 1)} more wording${s.queries.length === 2 ? '' : 's'}` : s.name === 'selected' ? '1 passage' : `${s.found} passages` })),
   ...(trace.notes ? [{ text: 'Searched your notes', found: count(trace.notes.found, 'note') }] : []),
   { text: 'Read for the answer', found: [count(evidence.length, 'passage'), ...(memories.length ? [count(memories.length, 'note')] : [])].join(', ') }]
 
@@ -105,7 +111,7 @@ const Paper = ({ type, ...open }: Open & { type: string }) => (type === PDF ? <P
 function TextFile({ opened, title, onClose }: Open) {
   const [blocks, setBlocks] = useState<Block[] | null | undefined>()  // null: it could not be read
   useEffect(() => { let gone = false; readText(opened.doc_id).then((b) => { if (!gone) setBlocks(b) }, () => { if (!gone) setBlocks(null) }); return () => { gone = true } }, [opened.doc_id])
-  return <TextReader title={title} blocks={blocks ?? []} sources={opened.sources} state={blocks ? 'ready' : blocks === null ? 'failed' : 'loading'} onClose={onClose} />
+  return <TextReader title={title} docId={opened.doc_id} blocks={blocks ?? []} sources={opened.sources} state={blocks ? 'ready' : blocks === null ? 'failed' : 'loading'} onClose={onClose} />
 }
 
 function Picture({ opened, title, onClose }: Open) {
@@ -117,7 +123,7 @@ function Picture({ opened, title, onClose }: Open) {
 
 function PdfPaper({ opened, title, onClose }: Open) {
   const pdf = usePdf(fileUrl(opened.doc_id))
-  return <Reader title={title} pages={pdf?.pages ?? 0} sources={opened.sources} start={opened.page} state={pdf ? 'ready' : pdf === null ? 'failed' : 'loading'} onClose={onClose}>
+  return <Reader title={title} docId={opened.doc_id} pages={pdf?.pages ?? 0} sources={opened.sources} start={opened.page} state={pdf ? 'ready' : pdf === null ? 'failed' : 'loading'} onClose={onClose}>
     {(n, onDrawn) => pdf && <PdfPage pdf={pdf} n={n} onDrawn={onDrawn} />}
   </Reader>
 }
@@ -130,8 +136,9 @@ export function App() {
   const { turn, past, offer, saved, answered, start, stop, drop } = useAsk(missing), [hears, setHears] = useState(false), [reached, setReached] = useState(0)  // reached: the offer whose card the user went to
   const [refused, setRefused] = useState<Refused[]>([]), [folded, setFolded] = useState(false), [paper, setPaper] = useState<Opened | null>(null)
   const [receipt, setReceipt] = useState<{ name: string; receipt: Receipt } | null>(null), [undeleted, setUndeleted] = useState<string | null>(null)
+  const [picked, setPicked] = useState<Quote | null>(null), keep = useRef(false)  // the selected text that waits for a question; keep: the paper stays open on the way to Ask
   const opener = useRef<HTMLElement | null>(null), main = useRef<HTMLElement>(null)
-  useEffect(() => { setPaper(null); setReceipt(null); setUndeleted(null); document.title = `${TITLE[screen]} · Nina` }, [screen])
+  useEffect(() => { if (!keep.current) setPaper(null); keep.current = false; setReceipt(null); setUndeleted(null); document.title = `${TITLE[screen]} · Nina` }, [screen])
 
   useEffect(() => { canHear().then(setHears, () => {}) }, [])
 
@@ -154,7 +161,8 @@ export function App() {
     try {
       const got = await deletePaper(d.doc_id)
       setPaper((p) => (p?.doc_id === d.doc_id ? null : p))
-      drop((r) => r.evidence.some((e) => e.chunk.sources.some((s) => s.doc_id === d.doc_id)) || r.trace.passages.some((p) => p.doc_id === d.doc_id))
+      drop((r) => r.evidence.some((e) => e.chunk.sources.some((s) => s.doc_id === d.doc_id)) || r.trace.passages.some((p) => p.doc_id === d.doc_id), d.doc_id)
+      setPicked((q) => (q?.doc_id === d.doc_id ? null : q))
       setReceipt({ name: d.filename, receipt: got })
     } catch (ex) { setUndeleted(`${d.filename} was not deleted: ${why(ex)}`) }
     await load()
@@ -167,7 +175,14 @@ export function App() {
   }
   const remove = (d: Doc) => <DeletePaper doc={d} onDelete={removePaper} />
   const slip = receipt && <ReceiptView {...receipt} focus={screen === 'library'} onClose={() => { flushSync(() => setReceipt(null)); main.current?.focus() }} />
-  const onAsk = (q: string, sure?: boolean) => { setPaper(null); start(q, sure) }
+  const onAsk = (asked: Asked, sure?: boolean) => {
+    setPaper((p) => (asked.quote && p && !narrow ? { ...p, n: null } : null))  // who asks about a paper is still reading it
+    if (!COMMAND.test(asked.question)) setPicked(null)
+    start(asked, sure)
+  }
+  const toAsk = () => { if (screen !== 'ask') { keep.current = !narrow; location.hash = '#/ask' } }
+  const pick = (q: Quote) => { if (narrow) setPaper(null); setPicked({ ...q }); toAsk() }
+  const explain = (quote: Quote) => { if (turn?.state === 'waiting') return pick(quote); toAsk(); onAsk({ question: EXPLAIN, quote, explain: true }) }
   const save = async (...note: Parameters<typeof saveNote>) => { await saveNote(...note); await memory.load() }
   const noDrop = (e: DragEvent) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault() }  // a missed drop must not leave the page
 
@@ -208,9 +223,10 @@ export function App() {
               {!turn && !failure && <p className="empty">{missing && !docs?.length ? <>Nina answers only from papers you add. <a href="#/library">Add your first paper</a></> : 'Each answer comes with the passages it was taken from, so you can check it on the page.'}</p>}
               {turn && <>
                 <h2 className="asked">{turn.question}</h2>
+                {turn.quote && <Quoted quote={turn.quote} />}
                 {turn.state === 'waiting' && <Waiting />}
-                {turn.state === 'stopped' && <Problem title="Stopped" quiet onRetry={() => onAsk(turn.question)}>You stopped this question before an answer came.</Problem>}
-                {turn.state === 'failed' && <Problem title="No answer came back" onRetry={() => onAsk(turn.question)}>{turn.reason}</Problem>}
+                {turn.state === 'stopped' && <Problem title="Stopped" quiet onRetry={() => onAsk(turn)}>You stopped this question before an answer came.</Problem>}
+                {turn.state === 'failed' && <Problem title="No answer came back" onRetry={() => onAsk(turn)}>{turn.reason}</Problem>}
                 {turn.state === 'done' && <>
                   <Working steps={stepsOf(turn.result)} working={false} elapsed={turn.result.trace.seconds} done={turn.result.answer.abstained ? 'Searched for' : 'Answered in'} />
                   {turn.result.answer.abstained ? <Refusal {...passages} notes={turn.result.memories.length > 0} /> : <Answer text={turn.result.answer.text} cited={turn.result.cited} {...passages} />}
@@ -218,14 +234,15 @@ export function App() {
                   <TraceView trace={turn.result.trace} names={names} read={evidence.map((e) => e.chunk.chunk_id)} cited={turn.result.cited.map((n) => evidence[n - 1].chunk.chunk_id)} />
                 </>}
               </>}
-              {offer && <Tell key={offer.key} onCheck={checkNote} onSave={save} offer={{ text: offer.text, onDone: (yes) => { flushSync(() => answered(yes)); main.current?.focus() }, onAsk: turn?.state === 'told' && !COMMAND.test(turn.question) ? () => onAsk(turn.question, true) : undefined }} />}
+              {offer && <Tell key={offer.key} onCheck={checkNote} onSave={save} offer={{ text: offer.text, onDone: (yes) => { flushSync(() => answered(yes)); main.current?.focus() }, onAsk: turn?.state === 'told' && !COMMAND.test(turn.question) ? () => onAsk(turn, true) : undefined }} />}
               {saved && <p className="saved" role="status">Saved. <a href="#/memory">Open Memory</a></p>}
               <p className="sr-only" role="status">{turn?.state === 'waiting' ? 'Reading the closest passages' : offer ? 'Nina can remember something you wrote. The card is above the question box.' : turn?.state === 'done' ? (turn.result.answer.abstained ? 'Your papers do not answer this' : `Answer ready: ${turn.result.answer.text}`) : ''}</p>
             </div></div>
-            <div className="dock">{offer && turn?.state !== 'told' && reached !== offer.key && <button type="button" className="noticed" onClick={() => { setReached(offer.key); const box = main.current!.querySelector<HTMLElement>('.tell textarea')!; box.focus({ preventScroll: true }); box.closest('.tell')!.scrollIntoView({ block: 'center' }) }}>Remember “<span>{offer.text}</span>”?</button>}<Composer busy={turn?.state === 'waiting'} past={past} hint={missing} onHear={hears ? async (r) => hear(await toSound(r)) : undefined} onAsk={onAsk} onStop={stop} /></div>
+            <div className="dock">{offer && turn?.state !== 'told' && reached !== offer.key && <button type="button" className="noticed" onClick={() => { setReached(offer.key); const box = main.current!.querySelector<HTMLElement>('.tell textarea')!; box.focus({ preventScroll: true }); box.closest('.tell')!.scrollIntoView({ block: 'center' }) }}>Remember “<span>{offer.text}</span>”?</button>}<Composer busy={turn?.state === 'waiting'} past={past} hint={missing} quote={picked} onUnquote={() => setPicked(null)} onHear={hears ? async (r) => hear(await toSound(r)) : undefined} onAsk={(question) => onAsk({ question, quote: picked ?? undefined })} onStop={stop} /></div>
           </>}
         </main>
       </Split>
+      <SelectionBar onAsk={pick} onExplain={explain} />
     </div>
   )
 }

@@ -7,10 +7,17 @@ import { PdfPage, type Pdf } from './Pdf'
 import type { Source } from './types'
 import { Reader } from './ui'
 
-vi.mock('pdfjs-dist', () => ({ GlobalWorkerOptions: {} }))
+vi.mock('pdfjs-dist', () => ({ GlobalWorkerOptions: {}, TextLayer: class {
+  o: { container: HTMLElement; textContentSource: string }
+  constructor(o: never) { this.o = o }
+  async render() { if (noWords) throw new Error('no words'); this.o.container.append(this.o.textContentSource) }
+  cancel() {}
+} }))
+let noWords = false
 
 let root: Root, drawings: { n: number; end: () => void; fail: () => void }[], copied: number[], width: number, resized: () => void
 const pdf = { pages: 9, get: { getPage: async (n: number) => ({
+  streamTextContent: () => `Words of page ${n}`,
   getViewport: ({ scale }: { scale: number }) => ({ width: 100 * scale, height: 200 * scale }),
   render: ({ canvas }: { canvas: HTMLCanvasElement }) => {
     canvas.dataset.n = String(n)
@@ -28,7 +35,7 @@ const press = (name: string) => act(async () => $(`[aria-label="${name}"]`)!.cli
 const end = (i = drawings.length - 1) => act(async () => drawings[i].end())
 
 beforeEach(async () => {
-  drawings = []; copied = []; width = 100
+  noWords = false; drawings = []; copied = []; width = 100
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { resized = f } observe() { resized() } disconnect() {} })
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width)
@@ -36,7 +43,7 @@ beforeEach(async () => {
   Element.prototype.scrollIntoView = Element.prototype.scrollTo = () => {}
   document.body.innerHTML = '<div id="root"></div>'
   root = createRoot($('#root')!)
-  await act(async () => root.render(<Reader title="a" pages={9} sources={sources} start={2} onClose={() => {}}>{(n, onDrawn) => <PdfPage pdf={pdf} n={n} onDrawn={onDrawn} />}</Reader>))
+  await act(async () => root.render(<Reader title="a" docId="d1" pages={9} sources={sources} start={2} onClose={() => {}}>{(n, onDrawn) => <PdfPage pdf={pdf} n={n} onDrawn={onDrawn} />}</Reader>))
 })
 afterEach(async () => { await act(async () => root.unmount()); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
@@ -74,4 +81,24 @@ test('a page that cannot be drawn does not leave the page before under its numbe
   await press('Next page')
   await act(async () => drawings[1].fail())
   expect([label(), marks()]).toEqual(['Page 3 could not be drawn', 0])
+})
+test('the words lie over their own page, and can be asked about with its number', async () => {
+  const words = () => document.querySelector('.words')?.firstChild!.textContent
+  await end()
+  expect([words(), $('.words')!.style.getPropertyValue('--total-scale-factor')]).toEqual(['Words of page 2', '1'])
+  await press('Next page')
+  expect(words()).toBeUndefined()  // the page before is still seen, but its words must not pass for the next page
+  await end()
+  expect(words()).toBe('Words of page 3')
+  expect([$('.page')!.dataset.askable, $('.page')!.dataset.doc]).toEqual(['a, page 3', 'd1'])
+})
+test('a page whose words cannot be read is still shown', async () => {
+  noWords = true
+  await end()
+  expect([label(), marks(), $('.words')]).toEqual(['Page 2', 1, null])
+})
+test('Shift and an arrow move the end of a selection and do not turn the page', async () => {
+  await end()
+  await act(async () => { $('.reader')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true })) })
+  expect(drawings).toHaveLength(1)
 })

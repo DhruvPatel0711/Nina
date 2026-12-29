@@ -12,10 +12,10 @@ from urllib.parse import urlsplit
 from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from engine.core.contracts import Block, DataClass, Evidence, Memory
+from engine.core.contracts import Block, DataClass, Evidence, Memory, Quote
 from engine.core.models import ModelError
 from engine.core.speech import LONGEST, RATE
 from engine.docs.kinds import IMAGES, PDF
@@ -33,8 +33,20 @@ class Search(BaseModel):
     k: int = Field(default=5, ge=1, le=50)
 
 
-class Ask(BaseModel):
+class Typed(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
+
+
+class Ask(BaseModel):
+    """Selected text stays apart from the question. Without a question it is explained."""
+    question: str | None = Field(default=None, min_length=1, max_length=2000)
+    quote: Quote | None = None
+
+    @model_validator(mode="after")
+    def asks_something(self):
+        if self.question is None and self.quote is None:
+            raise ValueError("a question or selected text is needed")
+        return self
 
 
 class Check(BaseModel):
@@ -148,7 +160,7 @@ def create_app(open_service: Callable[[], Service] = Service, page: Path = PAGE)
 
     @app.post("/ask")
     def ask(nina: Nina, body: Ask) -> AskResult:
-        return nina.ask(body.question, USER)
+        return nina.ask(body.question, USER, body.quote)
 
     @app.get("/memories")
     def memories(nina: Nina) -> list[Memory]:
@@ -160,7 +172,7 @@ def create_app(open_service: Callable[[], Service] = Service, page: Path = PAGE)
         return nina.check(body.text, USER)
 
     @app.post("/memories/notice")
-    def notice(nina: Nina, body: Ask) -> Noticed:
+    def notice(nina: Nina, body: Typed) -> Noticed:
         """Saves nothing. It finds a fact in what the user typed in Ask, so the page can offer to remember it."""
         return nina.notice(body.question)
 

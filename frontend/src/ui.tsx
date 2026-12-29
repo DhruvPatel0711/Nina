@@ -2,8 +2,9 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { PALETTES, setPalette, setTheme, usePalette, useTheme } from './look'
+import { askable, Quoted } from './Select'
 import { Mic } from './Speech'
-import { mainPage, mainSource, pageOf, pagesOf, where, type Block, type DataClass, type Doc, type Evidence, type Source } from './types'
+import { mainPage, mainSource, pageOf, pagesOf, where, type Block, type DataClass, type Doc, type Evidence, type Quote, type Source } from './types'
 
 const PATHS = {
   ask: 'M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
@@ -12,6 +13,7 @@ const PATHS = {
   results: 'M4 20h16M7 16v-5M12 16V5M17 16V9',
   fold: 'M4 5h16v14H4zM9.5 5v14', left: 'M14.5 6l-6 6 6 6', right: 'M9.5 6l6 6-6 6', down: 'M6 9.5l6 6 6-6',
   mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21',
+  explain: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z', copy: 'M9 9h10v11H9zM5 15V4h10',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', close: 'M6 6l12 12M18 6L6 18', up: 'M12 19V5M6 11l6-6 6 6',
   retry: 'M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4', tick: 'M5 12.5l4.5 4.5L19 7', alert: 'M12 7v6M12 16.6v.1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
@@ -99,10 +101,11 @@ const brief = (sources: Source[]) => { const s = mainSource(sources), l = s.loca
 export const bare = (name: string) => name.replace(/\.(pdf|docx|xlsx|pptx|png|jpe?g)$/i, '')
 
 export function Answer({ text, cited, evidence, names, open, onOpen }: { text: string; cited: number[]; evidence: Evidence[]; names: Names; open: number | null; onOpen: Pick }) {
-  const items = cited.map((n) => { const { text, sources } = evidence[n - 1].chunk, at = where(sources); return { n, title: names(sources[0].doc_id), where: at[0].toUpperCase() + at.slice(1), text } })
+  const items = cited.map((n) => { const { text, sources, chunk_id } = evidence[n - 1].chunk, at = where(sources), title = names(sources[0].doc_id); return { n, title, where: at[0].toUpperCase() + at.slice(1), text, select: askable(`${bare(title)}, ${at}`, sources[0].doc_id, chunk_id) } })
+  const first = cited.length ? evidence[cited[0] - 1].chunk : null  // the passage behind the answer. An answer from notes has none, so it cannot be asked about
   return (
     <div className="answer">
-      <p className="answer-text">{text}</p>
+      <p className="answer-text" {...(first && askable('this answer', first.sources[0].doc_id, first.chunk_id))}>{text}</p>
       {cited.length > 0 && <><p className="chips"><span>From</span>{cited.map((n) => {
         const s = evidence[n - 1].chunk.sources
         return <button key={n} type="button" className="chip" data-cite={n} aria-pressed={open === n} aria-label={`Passage ${n}, ${names(s[0].doc_id)}, ${where(s)}`} onClick={() => onOpen(n)}><b>{n}</b> {brief(s)}</button>
@@ -122,7 +125,7 @@ export function Passages({ numbers, evidence, names, open, onOpen }: { numbers: 
           <button type="button" className="passage" aria-pressed={open === n} onClick={() => onOpen(n)}>
             <b className="number">{n}</b><span className="from"><span>{names(chunk.sources[0].doc_id)}</span><small>{where(chunk.sources)}</small></span><span className="go">Open <Icon name="right" /></span>
           </button>
-          <p className={all ? 'excerpt' : 'excerpt cut'}>{chunk.text}</p>
+          <p className={all ? 'excerpt' : 'excerpt cut'} {...askable(`${bare(names(chunk.sources[0].doc_id))}, ${where(chunk.sources)}`, chunk.sources[0].doc_id, chunk.chunk_id)}>{chunk.text}</p>
           <button type="button" className="more" aria-expanded={all} onClick={() => setFull(all ? full.filter((x) => x !== n) : [...full, n])}>{all ? 'Show less' : 'Show all'}<Icon name="down" /></button>
         </li>
       )
@@ -134,7 +137,7 @@ export function Passages({ numbers, evidence, names, open, onOpen }: { numbers: 
 export const nth = (i: number) => vars({ '--i': i })
 
 /* 2. The passages behind an answer, in one row. The pile of numbers spreads out, and the highlighter slides to the one you read. */
-export type Cite = { n: number; title: string; where: string; text: string }
+export type Cite = { n: number; title: string; where: string; text: string; select?: object }
 const SEEN = 4
 /** Points out of the row, to the file. */
 const ToFile = () => <svg className="icon to-file" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8.5 7H17v8.5" /></svg>
@@ -149,7 +152,7 @@ export function PassageStack({ items, start = false, shown = null, onOpen }: { i
   function go(to: number, dir: number) { const next = (to + n) % n; if (next !== at) { setLeft({ from: at, dir }); setAt(next) } }
   const first = Math.max(0, Math.min(at - 1, n - SEEN)), place = (i: number) => (open ? i - first : Math.min(i, 2))
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!open) return
+    if (!open || e.shiftKey) return  // with Shift, the arrow keys move the end of a selection
     if (e.key === 'Escape') { setOpen(false); toggle.current?.focus() }
     else if (e.key === 'ArrowRight') go(at + 1, 1)
     else if (e.key === 'ArrowLeft') go(at - 1, -1)
@@ -160,7 +163,7 @@ export function PassageStack({ items, start = false, shown = null, onOpen }: { i
   }
   const slide = (i: number) => <>
     <span className="cites-meta"><span>{items[i].where}</span><span>{i + 1} of {n}</span></span>
-    <span className="cites-title"><b>{items[i].title}</b><ToFile /></span><q data-all={all || undefined}>{items[i].text}</q></>
+    <button type="button" className="cites-title" aria-label={`Open ${items[i].title}, ${items[i].where}`} aria-pressed={shown === items[i].n}><b>{items[i].title}</b><ToFile /></button><q data-all={all || undefined} {...items[i].select}>{items[i].text}</q></>
   return (
     <div className="cites" ref={box} data-open={open || undefined} onKeyDown={onKeyDown}>
       <div className="cites-bar">
@@ -172,10 +175,11 @@ export function PassageStack({ items, start = false, shown = null, onOpen }: { i
         <div className="cites-nav" inert={!open || n === 1}><button type="button" className="icon-button" aria-label="Previous passage" onClick={() => go(at - 1, -1)}><Icon name="left" /></button><button type="button" className="icon-button" aria-label="Next passage" onClick={() => go(at + 1, 1)}><Icon name="right" /></button></div>
       </div>
       <div className="unfold" id={id} inert={!open}><div>
-        <button type="button" className="cites-card" aria-label={`Open ${items[at].title}, ${items[at].where}`} aria-pressed={shown === items[at].n} onClick={() => onOpen(items[at].n)} style={vars({ '--dir': left?.dir ?? 0 })}>
+        {/* The whole card takes a press; the keyboard has the title. The end of a selection is not a press. */}
+        <div className="cites-card" onClick={() => { if (getSelection()?.isCollapsed !== false) onOpen(items[at].n) }} style={vars({ '--dir': left?.dir ?? 0 })}>
           <span className="cites-slide" key={at}>{slide(at)}</span>
-          {left && left.from !== at && <span className="cites-slide cites-left" key={`left ${left.from}`} aria-hidden="true" onAnimationEnd={() => setLeft(null)}>{slide(left.from)}</span>}
-        </button>
+          {left && left.from !== at && <span className="cites-slide cites-left" key={`left ${left.from}`} inert onAnimationEnd={() => setLeft(null)}>{slide(left.from)}</span>}
+        </div>
         <button type="button" className="more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all'}<Icon name="down" /></button></div></div>
       <span className="sr-only" role="status">{open && `Passage ${items[at].n}, ${items[at].where}`}</span>
     </div>
@@ -217,10 +221,11 @@ export function Refusal({ evidence, names, open, onOpen, notes }: { notes?: bool
 
 /* 7. The question box. */
 export const MAX_QUESTION = 2000  // the API's limit
-export function Composer({ busy, past, hint, onHear, onAsk, onStop }: { busy: boolean; past: string[]; hint?: string; onHear?: (recording: Blob) => Promise<string>; onAsk: (q: string) => void; onStop: () => void }) {
+export function Composer({ busy, past, hint, quote, onUnquote, onHear, onAsk, onStop }: { busy: boolean; past: string[]; hint?: string; quote?: Quote | null; onUnquote?: () => void; onHear?: (recording: Blob) => Promise<string>; onAsk: (q: string) => void; onStop: () => void }) {
   const [value, setValue] = useState(''), [back, setBack] = useState(-1), [note, setNote] = useState<string | null>(null)
   const box = useRef<HTMLTextAreaElement>(null), id = useId()
   const ready = !busy && value.trim() !== ''
+  useEffect(() => { if (quote) box.current!.focus() }, [quote])
   const send = () => { if (ready) { onAsk(value.trim()); setValue(''); setBack(-1) } }
   const recall = (to: number) => { flushSync(() => { setBack(to); setValue(to < 0 ? '' : past[to]) }); box.current!.setSelectionRange(MAX_QUESTION, MAX_QUESTION) }
   const heard = (text: string) => { setValue((v) => `${v.trimEnd()} ${text}`.trim().slice(0, MAX_QUESTION)); setBack(-1); box.current?.focus() }
@@ -233,7 +238,8 @@ export function Composer({ busy, past, hint, onHear, onAsk, onStop }: { busy: bo
   }
   return (
     <form className="composer" onSubmit={(e) => e.preventDefault()}>
-      <textarea ref={box} rows={1} value={value} maxLength={MAX_QUESTION} placeholder="Ask your papers a question" aria-label="Your question" aria-describedby={id} onChange={(e) => { setValue(e.target.value); setBack(-1) }} onKeyDown={key} />
+      {quote && <Quoted quote={quote} onRemove={() => { box.current!.focus(); onUnquote?.() }} />}
+      <textarea ref={box} rows={1} value={value} maxLength={MAX_QUESTION} placeholder={quote ? 'Ask about this text' : 'Ask your papers a question'} aria-label="Your question" aria-describedby={id} onChange={(e) => { setValue(e.target.value); setBack(-1) }} onKeyDown={key} />
       {/* One button that is never disabled or replaced, so it keeps the focus. Not a submit button, or the click that stops would also send. */}
       <div className="composer-buttons">{onHear && <Mic onHear={onHear} onText={heard} onNote={setNote} />}
       <button type="button" className="send" aria-label={busy ? 'Stop' : 'Ask'} title={busy ? 'Stop (Esc)' : undefined} aria-disabled={!busy && !ready} onClick={busy ? onStop : send}>{busy ? <i /> : <Icon name="up" />}</button></div>
@@ -328,8 +334,8 @@ export function Marks({ sources, page, size }: { sources: Source[]; page: number
 const NONE: Source[] = []
 /** A page is ready to be seen. Its size is in points, which the marks are placed by. */
 export type OnDrawn = (page: number, w: number, h: number) => void
-export function Reader({ title, pages, sources = NONE, start, state = 'ready', onClose, children }: {
-  title: string; pages: number; sources?: Source[]; start: number; state?: 'loading' | 'ready' | 'failed'; onClose: () => void
+export function Reader({ title, docId, pages, sources = NONE, start, state = 'ready', onClose, children }: {
+  title: string; docId?: string; pages: number; sources?: Source[]; start: number; state?: 'loading' | 'ready' | 'failed'; onClose: () => void
   children: (page: number, onDrawn: OnDrawn) => ReactNode
 }) {
   const [page, setPage] = useState(start), [typed, setTyped] = useState<string | null>(null), [zoom, setZoom] = useState(1)
@@ -345,7 +351,7 @@ export function Reader({ title, pages, sources = NONE, start, state = 'ready', o
   const scale = (by: number) => setZoom((z) => Math.min(3, Math.max(0.5, Math.round((z + by) * 4) / 4)))
   const key = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.stopPropagation(); return onClose() }
-    if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && e.key.length > 1)) return  // Shift and an arrow move the end of a selection
     const act = { ArrowLeft: () => turn(page - 1), ArrowRight: () => turn(page + 1), PageUp: () => turn(page - 1), PageDown: () => turn(page + 1), '+': () => scale(0.25), '=': () => scale(0.25), '-': () => scale(-0.25), '0': () => setZoom(1) }[e.key]
     if (act) { e.preventDefault(); act() }
   }
@@ -373,7 +379,7 @@ export function Reader({ title, pages, sources = NONE, start, state = 'ready', o
       <div ref={view} className="page-view" tabIndex={state === 'ready' ? 0 : -1} role="region" aria-label={`Page ${page} of ${pages}`}>
         {state === 'loading' && <p className="note" role="status">Opening the paper…</p>}
         {state === 'failed' && <p className="note" role="alert">This paper could not be opened. Its file may be missing or damaged.</p>}
-        {state === 'ready' && <div className="page" style={{ width: `${zoom * 100}%`, aspectRatio: `${size[0]} / ${size[1]}` }}>
+        {state === 'ready' && <div className="page" {...(docId && askable(`${bare(title)}, page ${page}`, docId))} style={{ width: `${zoom * 100}%`, aspectRatio: `${size[0]} / ${size[1]}` }}>
           <div className="turning" data-turn={shown.turns ? shown.turns % 2 : undefined} style={vars({ '--dir': shown.dir })}>{children(page, onDrawn)}</div>
           {shown.page === page && <Marks sources={sources} page={page} size={size} />}</div>}
       </div>
@@ -384,7 +390,7 @@ export function Reader({ title, pages, sources = NONE, start, state = 'ready', o
 /* 1 and 4, for Word, Excel and PowerPoint files: a browser cannot draw them, so this shows the text Nina read, with the passage marked. */
 const same = (a: Source['locator'], b: Source['locator']) => where([{ locator: a } as Source]) === where([{ locator: b } as Source])
 const group = (l: Source['locator']) => (l.kind === 'slide' ? `Slide ${l.slide}` : l.kind === 'cell' ? l.sheet : '')
-export function TextReader({ title, blocks, sources = NONE, state = 'ready', onClose }: { title: string; blocks: Block[]; sources?: Source[]; state?: 'loading' | 'ready' | 'failed'; onClose: () => void }) {
+export function TextReader({ title, docId, blocks, sources = NONE, state = 'ready', onClose }: { title: string; docId?: string; blocks: Block[]; sources?: Source[]; state?: 'loading' | 'ready' | 'failed'; onClose: () => void }) {
   const frame = useRef<HTMLElement>(null)
   useEffect(() => { frame.current!.focus({ preventScroll: true }) }, [sources, title])
   // To the main part of the passage: its first is often a heading far above.
@@ -400,7 +406,7 @@ export function TextReader({ title, blocks, sources = NONE, state = 'ready', onC
       <div className="page-view" tabIndex={0} role="region" aria-label="Text of the file">
         {state === 'loading' && <p className="note" role="status">Opening the file…</p>}
         {state === 'failed' && <p className="note" role="alert">The text of this file could not be read. Try adding the file again.</p>}
-        {state === 'ready' && <div className="text-page">{blocks.map((b, i) => {
+        {state === 'ready' && <div className="text-page" {...(docId && askable(bare(title), docId))}>{blocks.map((b, i) => {
           const part = group(b.locator), Tag = b.kind === 'heading' ? 'h4' : 'p'
           return <Fragment key={i}>
             {part && part !== (i ? group(blocks[i - 1].locator) : '') && <h3>{part}</h3>}

@@ -11,6 +11,7 @@ The models in [`engine/core/contracts.py`](../../engine/core/contracts.py) are t
 | `Evidence` | A chunk returned by a search, with its score. |
 | `Memory` | A statement about a user, with a validity period and sources. |
 | `ContextBundle` | Everything a model will see for one task. |
+| `Quote` | Text the user selected, at most 2,000 characters, with the document or passage it came from. |
 | `Answer` | Text with citations, or an abstention without them. |
 
 ## Choices and reasons
@@ -24,6 +25,8 @@ The models in [`engine/core/contracts.py`](../../engine/core/contracts.py) are t
 **Superseding keeps history.** A changed fact closes the old record and points to it. A deletion removes the record. They are different requests. If the newest note about a fact is deleted, the older ones stay in the timeline but no longer answer questions: with their replacement gone, an old value would pass for the present one (decision 60).
 
 **A note is the user's own sentence.** `content` is what the user wrote, and its source holds the same words with a turn locator. An addition joins the note and adds a source. No model writes into a note (decision 41). The IDs are random, because a hash of a deleted secret could be guessed back.
+
+**Selected text is not evidence.** It travels beside the question, never joined to it, and reaches the model as one quoted string marked as text to read, not to obey. It always counts as private, because the page cannot vouch for where the words came from. It is never cited: only the passages found in the user's papers are (decision 95).
 
 **Invalid states cannot be built.** These raise an error instead of relying on a reviewer:
 

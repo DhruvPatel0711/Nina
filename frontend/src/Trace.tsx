@@ -8,6 +8,7 @@ const STEP: Record<string, [string, string]> = {
   vector: ['Meaning', 'passages closest in meaning'],
   words: ['Words', 'passages that share the rarest words'],
   fused: ['Joined', 'both lists put together by place'],
+  selected: ['Selected', 'the passage you selected text in, put first'],
   matched: ['Word by word', 'each word of the question with its closest word in the passage'],
   reranked: ['Reread', 'a small model read each passage with the question'],
 }

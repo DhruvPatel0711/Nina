@@ -1,0 +1,33 @@
+/* Ask about selected text. The bar is solid, not glass: it lies on white pages, and words behind it would be read along with it. */
+.select-bar { position: fixed; z-index: 30; top: 0; left: 0; display: flex; gap: 2px; padding: 4px; border-radius: var(--group); background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 8px 28px rgb(0 0 0 / 0.14); transform-origin: 50% 100%; transition: transform 140ms var(--out), opacity 140ms ease-out; }
+.select-bar[data-side=below] { transform-origin: 50% 0; }
+@starting-style { .select-bar { transform: scale(0.95); opacity: 0; } }
+.select-bar button { padding: 0 11px; background: none; }
+.select-bar .icon-button { padding: 0; }
+.select-bar .select-ask { color: var(--accent); font-weight: 600; }
+
+.quoted { position: relative; margin: 0; padding: 9px 14px; border-radius: var(--group); background: var(--soft); }
+.quoted blockquote { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: 0.9375rem/1.45 var(--read); overflow-wrap: anywhere; }
+.quoted figcaption { margin-top: 3px; font-size: 0.8125rem; color: var(--quiet); overflow-wrap: anywhere; }
+.quoted:has(button) { padding-right: 46px; }
+.quoted button { position: absolute; top: 4px; right: 4px; }
+.composer .quoted { grid-column: 1 / -1; margin: 0 0 2px -10px; border-radius: 16px; }
+.composer .quoted blockquote { -webkit-line-clamp: 2; }
+
+/* The words of a PDF page: they lie unseen on its picture, so they can be selected. The rules are the ones pdf.js needs from its own style sheet. */
+.words { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; forced-color-adjust: none; -webkit-text-size-adjust: none; text-size-adjust: none;
+  --scale-round-x: 1px; --scale-round-y: 1px; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.words :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; }
+.words > :not(.words-end) { z-index: 1; --font-height: 0; --scale-x: 1; --rotate: 0deg; font-size: calc(var(--text-scale-factor) * var(--font-height)); transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.words[data-main-rotation='90'] { transform: rotate(90deg) translateY(-100%); }
+.words[data-main-rotation='180'] { transform: rotate(180deg) translate(-100%, -100%); }
+.words[data-main-rotation='270'] { transform: rotate(270deg) translateX(-100%); }
+/* Seen through, because the picture below holds the words you read. A page is white in dark mode too. */
+.words ::selection { background: color-mix(in srgb, var(--fill) 50%, transparent); color: transparent; }
+.words br::selection { background: none; }
+/* While you select, this lies behind the words, so a pointer in a margin does not jump to the end of the page. */
+.words-end { position: absolute; inset: 100% 0 0; cursor: default; user-select: none; }
+.words[data-selecting] .words-end { top: 0; }
+
+@media (max-width: 40rem) { .select-bar button { min-height: 44px; } .select-bar .icon-button, .quoted button { width: 44px; min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .select-bar { transition: opacity 140ms ease-out; } @starting-style { .select-bar { transform: none; } } }

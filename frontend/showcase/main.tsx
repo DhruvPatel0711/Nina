@@ -6,8 +6,9 @@ import { AddPapers, Answer, Composer, Icon, Library, Problem, Queue, Reader, Ref
 import { DeletePaper, ReceiptView } from '../src/Delete'
 import { NotesUsed, Tell, Timeline } from '../src/Memory'
 import { Results } from '../src/Results'
+import { askable, Quoted, SelectionBar } from '../src/Select'
 import { TraceView } from '../src/Trace'
-import { mainPage, type Doc, type Evidence, type Memory, type Receipt } from '../src/types'
+import { mainPage, type Doc, type Evidence, type Memory, type Quote, type Receipt } from '../src/types'
 import '../src/ui.css'
 import '../src/trace.css'
 import './showcase.css'
@@ -84,6 +85,17 @@ function Remembering() {
   return <div className="stack"><Tell onCheck={check} onSave={save} /><Timeline notes={notes} onForget={async (id) => setNotes((all) => all.filter((m) => m.memory_id !== id))} /></div>
 }
 
+/** Select words in the answer or on the page. The bar follows the selection anywhere on this page, where text may be asked about. */
+function Selecting() {
+  const [quote, setQuote] = useState<Quote | null>(null), [asked, setAsked] = useState<{ q: string; quote: Quote | null } | null>(null)
+  return <Split side={<Reader title={NAMES('moths')} docId="moths" pages={PAGES} start={2} onClose={() => {}}>{(n, onDrawn) => <MockPage n={n} onDrawn={onDrawn} />}</Reader>}><div className="pad">
+    {asked && <><p className="asked">{asked.q}</p>{asked.quote && <Quoted quote={asked.quote} />}</>}
+    <p className="answer-text" {...askable('this answer', 'moths')}>{asked ? 'Here Nina would answer from the passage you selected in, and from what else she finds.' : TEXT}</p>
+    <Composer busy={false} past={[]} quote={quote} onUnquote={() => setQuote(null)} onAsk={(q) => { setAsked({ q, quote }); setQuote(null) }} onStop={() => {}} />
+    <button type="button" className="again" onClick={() => { setAsked(null); setQuote(null) }}><Icon name="retry" />Run again</button>
+    <SelectionBar onAsk={setQuote} onExplain={(q) => setAsked({ q: 'Explain this', quote: q })} /></div></Split>
+}
+
 /** The card in Ask. It goes away when it is answered. */
 function Offered() {
   const [answer, setAnswer] = useState<string | null>(null)
@@ -119,6 +131,7 @@ function Page() {
     <Card wide n="22, 23" name="Delete a paper" tip="Open Delete under a paper and hold the button. After 5 seconds the receipt shows what left each store. The first one shows a file that was still in use."><Deleting /></Card>
     <Card wide n="19, 20" name="Memory that changes" tip="Write a fact, then say what it changes. The old note is closed, not lost. A filled dot is true now, a ring was true once."><Remembering /></Card>
     <Card wide n="26" name="Remember this?" tip="Nina found a fact in what was typed in Ask, or it came after /remember. Nothing is saved before you agree, and you say what it changes."><Offered /></Card>
+    <Card wide n="27" name="Ask about selected text" tip="Select words in the answer or on the page. Ask puts them above the question box, Explain asks at once, and the last button copies. Tab goes into the bar, Escape closes it."><Selecting /></Card>
     <Card wide n="21" name="An answer from your notes" tip="The notes an answer used, with the time each was true."><NotesUsed notes={NOTES.slice(0, 1)} /></Card>
     <Card wide n="24" name="Word, Excel and PowerPoint files" tip="A browser cannot draw these files, so the text Nina read is shown, with the cited part marked."><div className="pair"><div><TextReader title="Lamps.xlsx" blocks={SHEETS} sources={FROM_SHEET} onClose={() => {}} /></div><div><TextReader title="Lamps.xlsx" blocks={[]} state="failed" onClose={() => {}} /></div></div></Card>
     <Card wide n="1" name="When something is missing" tip="An engine that is not running, a passage without a place on its page, and a paper that will not open.">

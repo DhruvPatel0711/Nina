@@ -39,7 +39,7 @@ const difference = (a, b) => { let d = 0; for (let i = 0; i < a.length; i += 4) 
 
 export async function check() {
   for (let i = 0; i < 50 && !document.querySelector('.reader-tools input'); i++) await new Promise((r) => setTimeout(r, 200))  // the paper is still opening
-  const n = Number(document.querySelector('.passages [data-open] .number, .cites:has(.cites-card[aria-pressed=true]) .cites-numbers [aria-pressed=true] .number').textContent), page = Number(document.querySelector('.reader-tools input').value)
+  const n = Number(document.querySelector('.passages [data-open] .number, .cites:has(.cites-title[aria-pressed=true]) .cites-numbers [aria-pressed=true] .number').textContent), page = Number(document.querySelector('.reader-tools input').value)
   const all = reply.evidence[n - 1].chunk.sources, here = all.filter((s) => s.locator.page === page && s.locator.bbox)
   // The marks come when the page is drawn, and the page slides in. Wait for the first, up to 10 seconds, and end the second: a hidden pane has no frames to end it.
   const marked = () => [...document.querySelectorAll('.page mark')]

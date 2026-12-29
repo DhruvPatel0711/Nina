@@ -53,6 +53,7 @@ An MCP server was planned here and left out (decision 58).
 | `POST /ask` | `Answer`, the `Evidence[]` the model saw, and `cited`: which of them the answer used, counted from 1 |
 | `GET /memories` | The user's notes, the latest fact first |
 | `POST /memories/check` | The open notes closest to a new sentence, for the user to choose from. A model's suggestion is switched off (decision 45). Saves nothing |
+| `POST /ask` with `quote` | The same, about text the user selected: `{text, doc_id, chunk_id}`, at most 2,000 characters beside the 2,000 of the question. Without a question the text is explained (decision 95). If the passages overfill the model's window, the last ones are left out for the model but still returned |
 | `POST /memories/notice` | The part of a message typed in Ask that states a fact about the user, in their own words, and whether the message also asks something (decision 93). Saves nothing |
 | `GET /speech` | Whether the speech model is on this computer |
 | `POST /speech` | The words in a recording of at most 60 seconds (decision 94). The recording is not kept |

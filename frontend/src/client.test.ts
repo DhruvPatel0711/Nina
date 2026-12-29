@@ -12,7 +12,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 test('a model failure gives its reason and is not called offline', async () => {
   answer(json({ detail: 'Ollama did not answer' }, 502))
-  await expect(ask('q', new AbortController().signal)).rejects.toMatchObject({ message: 'Ollama did not answer', offline: false })
+  await expect(ask('q', undefined, new AbortController().signal)).rejects.toMatchObject({ message: 'Ollama did not answer', offline: false })
 })
 test('no network, and a proxy error without a reason, both mean the engine is not there', async () => {
   answer(new TypeError('Failed to fetch'), new Response('', { status: 502 }))
@@ -28,7 +28,7 @@ test('a stopped question is not reported as offline', async () => {
   const stop = new AbortController()
   stop.abort()
   answer(new DOMException('stopped', 'AbortError'))
-  await expect(ask('q', stop.signal)).rejects.toMatchObject({ name: 'AbortError' })
+  await expect(ask('q', undefined, stop.signal)).rejects.toMatchObject({ name: 'AbortError' })
 })
 test('try again sends the stored file back with the same name and the same data class', async () => {
   const f = answer(new Response('%PDF-1.4'), json({ job_id: 'j' }, 202))
@@ -45,4 +45,9 @@ test('a retry stops if the stored file is gone', async () => {
 test('a refused file gives the reason', async () => {
   answer(json({ detail: 'the file is not a PDF' }, 422))
   await expect(addPaper(new Blob(['x']), 'x.png', 'private')).rejects.toThrow('the file is not a PDF')
+})
+test('selected text goes beside the question, without what only the page needs', async () => {
+  const f = answer(json({}))
+  await ask(null, { text: 't', doc_id: 'd', chunk_id: null, from: 'a, page 2', cut: true }, new AbortController().signal)
+  expect(JSON.parse(String(f.mock.calls[0][1]!.body))).toEqual({ question: null, quote: { text: 't', doc_id: 'd', chunk_id: null } })
 })

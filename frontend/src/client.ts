@@ -1,5 +1,5 @@
 // The only code that talks to Nina's API. Vite passes /api on to port 8020 (vite.config.ts).
-import type { AskResult, Block, Change, DataClass, Doc, Memory, Noticed, Receipt, Suggestion } from './types'
+import type { AskResult, Block, Change, DataClass, Doc, Memory, Noticed, Quote, Receipt, Suggestion } from './types'
 
 /** offline: the API could not be reached, so nothing was tried. Otherwise the API answered and `message` is its reason. */
 export class ApiError extends Error {
@@ -27,7 +27,9 @@ export const fileUrl = (docId: string) => `/api/documents/${encodeURIComponent(d
 export const readText = (docId: string): Promise<Block[]> => call(`/documents/${encodeURIComponent(docId)}/text`).then((r) => r.json())
 export const listDocs = (): Promise<Doc[]> => call('/documents').then((r) => r.json())
 const post = (path: string, body: object, signal?: AbortSignal) => call(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal }).then((r) => r.json())
-export const ask = (question: string, signal: AbortSignal): Promise<AskResult> => post('/ask', { question }, signal)
+/** Selected text goes beside the question, never inside it. question null: explain the selected text. */
+export const ask = (question: string | null, quote: Quote | undefined, signal: AbortSignal): Promise<AskResult> =>
+  post('/ask', { question, quote: quote && { text: quote.text, doc_id: quote.doc_id, chunk_id: quote.chunk_id } }, signal)
 
 export const listNotes = (): Promise<Memory[]> => call('/memories').then((r) => r.json())
 /** Saves nothing: it returns the notes this sentence might change. */

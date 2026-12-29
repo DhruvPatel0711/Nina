@@ -1,0 +1,11 @@
+{
+ "run": "explain",
+ "date": "2026-12-29",
+ "commit": "a4ae103",
+ "uncommitted_changes": true,
+ "seed": 20261223,
+ "answered": 20,
+ "answered and cites the selected passage": 19,
+ "rules": {"explain": true},
+ "rows": [{"answered": true, "cites the selected passage": true, "cited": 5, "seconds": 23.8}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 6.3}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 6.5}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 21.9}, {"answered": true, "cites the selected passage": true, "cited": 4, "seconds": 11.5}, {"answered": true, "cites the selected passage": true, "cited": 2, "seconds": 9.2}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 27.1}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 14.0}, {"answered": true, "cites the selected passage": true, "cited": 2, "seconds": 6.7}, {"answered": true, "cites the selected passage": true, "cited": 5, "seconds": 11.2}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 12.2}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 5.0}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 17.1}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 10.4}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 12.9}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 17.5}, {"answered": true, "cites the selected passage": false, "cited": 1, "seconds": 7.6}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 7.9}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 18.8}, {"answered": true, "cites the selected passage": true, "cited": 1, "seconds": 15.3}]
+}

@@ -16,6 +16,8 @@ A component is kept because a measurement supports it, not because it is popular
 | Synthetic documents | Parsing by format | Generated | 10 dev, 10 test | `eval/gold/documents.json` |
 | Lifecycle cases | Deletion, change, conflict, isolation, injection | Written for Nina | 21 cases | `eval/gold/lifecycle.json` |
 
+| Selected text | Where to search, the right passage, Explain, orders in a selection | Dev questions and real papers; selections drawn by code, orders invented | 300 questions, 108 selections, 20 explanations, 6 orders asked in 2 ways | `eval/quote.py`, `eval/quote_answers.py` |
+
 Results from synthetic sets are always labelled synthetic and never averaged with public sets.
 
 ## Rules

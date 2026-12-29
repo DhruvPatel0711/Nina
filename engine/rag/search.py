@@ -1,5 +1,7 @@
 """Find passages in steps that can be switched on one at a time. The app, the evaluation and the trace all run this code."""
+import re
 import time
+import unicodedata
 
 from pydantic import BaseModel, ValidationError
 
@@ -37,6 +39,20 @@ class Queries(BaseModel):
 def fuse(lists: list[list[Evidence]]) -> list[Evidence]:
     found = {e.chunk.chunk_id: e for hits in reversed(lists) for e in reversed(hits)}
     return [found[c].model_copy(update={"score": s, "retriever": "fused"}) for c, s in ranks.fuse([[e.chunk.chunk_id for e in hits] for hits in lists]).items()]
+
+
+def letters(text: str) -> str:
+    """Letters and digits only: a PDF breaks lines and joins letters in other places than the text Nina read."""
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", text).lower())
+
+
+def home(quote: str, passages: list[Evidence]) -> Evidence | None:
+    """The passage that selected text comes from: the one that holds most of it. None if no passage holds half of it."""
+    want = letters(quote)
+    parts = {want[i:i + 5] for i in range(max(1, len(want) - 4))}
+    held = [sum(p in there for p in parts) / len(parts) for there in (letters(e.chunk.text) for e in passages)]
+    best = max(range(len(held)), key=held.__getitem__, default=None)
+    return passages[best] if want and best is not None and held[best] >= 0.5 else None
 
 
 def search(store: Store, models: ModelClient, query: str, user_id: str, data_class: DataClass, plan: Plan) -> list[Step]:

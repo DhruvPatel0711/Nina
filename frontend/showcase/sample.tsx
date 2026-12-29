@@ -37,9 +37,12 @@ export const PAGES = 3
 /** A page drawn from the same places the marks use, so the marks fall on the words. */
 export const MockPage = ({ n, onDrawn }: { n: number; onDrawn: OnDrawn }) => {
   useLayoutEffect(() => onDrawn(n, 612, 792), [n])
-  return <svg viewBox="0 0 612 792" role="img" aria-label={`Sample page ${n}`} fontFamily="Georgia, serif" fill="#1a1a1a">
-  {Object.values(BLOCKS as Record<Key, Block>).filter((b) => b.page === n).map((b) => b.lines.map((line, i) => <text key={line} x={b.left} y={b.top + (i + 0.76) * (b.size ?? 11) * LINE} fontSize={b.size ?? 11} fontWeight={b.bold ? 700 : 400} xmlSpace="preserve">{line}</text>))}
+  // The words lie unseen over the drawing, as on a real page, so they can be selected.
+  const here = Object.values(BLOCKS as Record<Key, Block>).filter((b) => b.page === n), wide = (points: number) => `${(points / 612) * 100}cqw`
+  return <><svg viewBox="0 0 612 792" role="img" aria-label={`Sample page ${n}`} fontFamily="Georgia, serif" fill="#1a1a1a">
+  {here.map((b) => b.lines.map((line, i) => <text key={line} x={b.left} y={b.top + (i + 0.76) * (b.size ?? 11) * LINE} fontSize={b.size ?? 11} fontWeight={b.bold ? 700 : 400} xmlSpace="preserve">{line}</text>))}
   <text x="306" y="760" fontSize="10" textAnchor="middle">{n}</text></svg>
+  <div className="mock-words">{here.map((b) => b.lines.map((line, i) => <span key={line} style={{ left: wide(b.left), top: wide(b.top + i * (b.size ?? 11) * LINE), fontSize: wide(b.size ?? 11), fontWeight: b.bold ? 700 : 400 }}>{line}{' '}</span>))}</div></>
 }
 
 const doc = (doc_id: string, filename: string, more: Partial<Doc> = {}): Doc => ({ doc_id, filename, media_type: 'application/pdf', data_class: 'private', ingested_at: '2026-12-20T09:00:00Z', job_id: `job-${doc_id}`, state: 'done', stage: null, error: null, ...more })

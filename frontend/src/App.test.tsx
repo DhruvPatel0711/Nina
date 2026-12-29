@@ -4,6 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App'
+import { toQuote } from './Select'
 import type { Block, Doc, Memory, Source, Trace } from './types'
 import type { OnDrawn } from './ui'
 
@@ -16,7 +17,7 @@ vi.mock('./Pdf', async () => {
 const src = (doc_id: string, page: number, snippet: string): Source => ({ doc_id, version: 'v', snippet, locator: { kind: 'page', page, bbox: { left: 1, top: 1, right: 9, bottom: 9 } } })
 const evidence = [{ chunk: { chunk_id: 'c1', text: 'Moths like amber.', sources: [src('a', 2, 'Moths')] }, score: 1 }, { chunk: { chunk_id: 'c2', text: 'A table.', sources: [src('a', 3, 'Head'), src('a', 4, 'A long table row')] }, score: 1 }]
 const doc = (over: Partial<Doc>): Doc => ({ doc_id: 'a', filename: 'a.pdf', media_type: 'application/pdf', data_class: 'private', ingested_at: '2026-12-23T00:00:00Z', job_id: 'j', state: 'done', stage: null, error: null, ...over })
-let docs: Doc[], reply: () => Response | Promise<Response>, lists: number, down: boolean, asks: (AbortSignal | null | undefined)[], root: Root
+let docs: Doc[], reply: () => Response | Promise<Response>, lists: number, down: boolean, asks: (AbortSignal | null | undefined)[], bodies: { question: string | null; quote?: object }[], root: Root
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const trace: Trace = {
   steps: [{ name: 'vector', seconds: 0.02, found: 50, queries: [] }, { name: 'words', seconds: 0.01, found: 12, queries: [] }, { name: 'fused', seconds: 0, found: 55, queries: [] }],
@@ -49,10 +50,10 @@ beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))  // narrow: the paper covers the rest
   Element.prototype.scrollIntoView = Element.prototype.scrollTo = () => {}  // jsdom has neither
   fact = { text: null, asks: true }; noticed = []
-  docs = [doc({})]; lists = 0; down = false; asks = []; notes = []; sent = []; reply = () => answered([2])
+  docs = [doc({})]; lists = 0; down = false; asks = []; bodies = []; Range.prototype.getBoundingClientRect = () => new DOMRect(10, 200, 80, 20); notes = []; sent = []; reply = () => answered([2])
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (down) return new Response('', { status: 502 })
-    if (url === '/api/ask') { asks.push(init?.signal); return reply() }
+    if (url === '/api/ask') { asks.push(init?.signal); bodies.push(JSON.parse(String(init!.body))); return reply() }
     if (url === '/api/speech') return json({ ready: false })
     if (url === '/api/memories/notice') { noticed.push(JSON.parse(String(init!.body)).question); return json(fact) }
     if (url.startsWith('/api/memories')) {
@@ -91,7 +92,7 @@ test('the passages keep the number of their citation, follow the open one, and t
   expect(row()).toBe('Passage 1, Page 2')
   await press(document.querySelector<HTMLElement>('.cites-card')!)
   expect(page()).toContain('drawn page 2')
-  expect(document.querySelector('.passages [data-open] .number, .cites:has(.cites-card[aria-pressed=true]) .cites-numbers [aria-pressed=true] .number')!.textContent).toBe('1')  // how gate/marks.js finds the open passage
+  expect(document.querySelector('.passages [data-open] .number, .cites:has(.cites-title[aria-pressed=true]) .cites-numbers [aria-pressed=true] .number')!.textContent).toBe('1')  // how gate/marks.js finds the open passage
   expect(page()).toContain('Answered in 6.4 s')
   expect([...document.querySelectorAll('.working li')].map((l) => l.textContent)).toContain('Searched by words12 passages')
 })
@@ -338,4 +339,110 @@ test('without the speech model there is no microphone', async () => {
   await open('#/ask')
   expect(document.querySelector('.composer')).not.toBeNull()
   expect(document.querySelector('.mic')).toBeNull()
+})
+
+/** Select words as a pointer does: down, a selection, up. */
+async function select(what: Element | string, raw?: string) {
+  const el = typeof what === 'string' ? document.querySelector(what)! : what
+  if (raw) el.textContent = raw
+  await act(async () => {
+    el.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    getSelection()!.selectAllChildren(el)
+    el.dispatchEvent(new Event('pointerup', { bubbles: true }))
+    await new Promise((r) => setTimeout(r, 5))
+  })
+}
+const bar = () => document.querySelector<HTMLElement>('.select-bar'), quoted = () => document.querySelector('.composer .quoted blockquote')?.textContent
+const inBar = (name: string) => [...bar()!.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent) === name)!
+
+test('selected words of an answer wait above the question, and go to the engine beside it', async () => {
+  await open('#/ask'); await askFor('Do moths like amber?')
+  await select('.answer-text')
+  await press(inBar('Ask'))
+  expect([bar(), quoted(), getSelection()!.isCollapsed]).toEqual([null, 'Yes, amber.', true])
+  expect(document.activeElement).toBe(document.querySelector('.composer textarea'))
+  noticed = []; fact = { text: 'My lamp is amber.', asks: true }
+  await askFor('Why? My lamp is amber.')
+  expect(bodies.at(-1)).toEqual({ question: 'Why? My lamp is amber.', quote: { text: 'Yes, amber.', doc_id: 'a', chunk_id: 'c2' } })
+  expect(noticed).toEqual(['Why? My lamp is amber.'])  // only what was typed is looked at for a fact
+  expect([quoted(), document.querySelector('.column .quoted blockquote')!.textContent]).toEqual([undefined, 'Yes, amber.'])
+})
+test('without a question mark, a question about selected words is not taken for a fact', async () => {
+  await open('#/ask'); await askFor('Do moths like amber?')
+  await select('.answer-text'); await press(inBar('Ask'))
+  fact = { text: 'It is amber.', asks: false }
+  await askFor('It is amber.')
+  expect(bodies).toHaveLength(2)
+})
+test('Explain asks at once, never looks for a fact, and Try again keeps the words', async () => {
+  reply = () => answered([])
+  await open('#/ask'); await askFor('Who won?')
+  noticed = []; reply = () => json({ detail: 'Ollama did not answer' }, 502)
+  await select('.excerpt'); await press(inBar('Explain'))
+  const sent = { quote: { text: 'Moths like amber.', doc_id: 'a', chunk_id: 'c1' }, question: null }
+  expect(bodies.at(-1)).toEqual(sent)
+  expect(page()).toContain('Ollama did not answer')
+  await press(button('Try again'))
+  expect(bodies.slice(-2)).toEqual([sent, sent])
+  expect(noticed).toEqual([])
+})
+test('Explain waits above the question box while another question runs', async () => {
+  await open('#/ask'); await askFor('Do moths like amber?')
+  reply = () => new Promise(() => {})
+  await askFor('And white?')
+  const old = document.querySelector('.asked')!
+  Object.assign((old as HTMLElement).dataset, { askable: 'x', doc: 'a' })
+  await select(old); await press(inBar('Explain'))
+  expect([bodies.length, asks.at(-1)!.aborted, quoted()]).toEqual([2, false, 'And white?'])
+})
+test('a long selection is cut at a space and says so', async () => {
+  await open('#/ask'); await askFor('Do moths like amber?')
+  await select('.answer-text', 'amber '.repeat(500)); await press(inBar('Ask'))
+  expect(quoted()!.length).toBeLessThanOrEqual(2000)
+  expect(quoted()!.endsWith('amber')).toBe(true)
+  expect(document.querySelector('.composer figcaption')!.textContent).toContain('Only the first 1,997 characters')
+  await press(button('Remove the selected text'))
+  expect(quoted()).toBeUndefined()
+})
+test('words selected in a paper from the library go to Ask, and leave with the paper', async () => {
+  await open('#/library')
+  await press(document.querySelector<HTMLElement>('.paper')!)
+  await select('.page'); await press(inBar('Ask'))
+  await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+  expect([location.hash, document.querySelector('.reader'), quoted()]).toEqual(['#/ask', null, 'drawn page 1'])  // narrow: the paper would cover the question
+  expect(document.querySelector('.composer figcaption')!.textContent).toBe('From a, page 1')
+})
+test('Escape puts the bar away before the paper, and a press elsewhere puts it away too', async () => {
+  await open('#/library')
+  await press(document.querySelector<HTMLElement>('.paper')!)
+  await select('.page')
+  await act(async () => { document.querySelector('.reader')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+  expect([bar(), !!document.querySelector('.reader')]).toEqual([null, true])
+  await select('.page')
+  const focused: string[] = []
+  document.addEventListener('focusin', (e) => focused.push((e.target as HTMLElement).textContent!), { once: true })
+  await act(async () => { document.querySelector('.reader')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })) })
+  expect(focused).toEqual(['Ask'])
+  await act(async () => { document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })) })
+  expect(bar()).toBeNull()
+})
+test('words that belong to nothing Nina read bring no bar', async () => {
+  await open('#/ask'); await askFor('Do moths like amber?')
+  await select('.asked')
+  expect(bar()).toBeNull()
+})
+test('the end of a selection on the passage card does not open the paper', async () => {
+  await open('#/ask'); await askFor('Do moths like amber?')
+  await select('.cites-card q')
+  await act(async () => document.querySelector<HTMLElement>('.cites-card q')!.click())
+  expect(document.querySelector('.reader')).toBeNull()
+  expect(bar()).not.toBeNull()
+})
+test('a word that the page broke over two lines is one word again', () => {
+  expect(toQuote('a repre-\nsentation of\n  x').text).toBe('a representation of x')
+  expect(toQuote('a well-known F-\n1 case').text).toBe('a well-known F- 1 case')
+  const half = toQuote('\u{1D465}'.repeat(1500))  // letters of a formula, each of two halves
+  expect([half.cut, half.text.length]).toEqual([true, 2000])
+  const odd = toQuote('x' + '\u{1D465}'.repeat(1500)).text
+  expect([odd.length, encodeURIComponent(odd).length > 0]).toEqual([1999, true])  // a lone half would throw here
 })

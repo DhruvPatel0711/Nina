@@ -48,6 +48,10 @@ class ModelError(RuntimeError):
     pass
 
 
+class TooLong(ModelError):
+    """The text did not fit the model's window, or left no room for the reply."""
+
+
 class Busy(ModelError):
     """A provider's limit. wait: seconds until the next try, if the provider said so."""
 
@@ -158,7 +162,7 @@ class ModelClient:
         if r.status_code in (429, 503):  # 503: overloaded. Gemini did this for 9 of 100 questions.
             raise Busy(f"{self.name} is busy or its limit is reached: {r.text[:300]}", r.headers.get("retry-after"))
         if r.status_code != 200:
-            raise ModelError(f"{self.name} returned {r.status_code}: {r.text[:300]}")
+            raise (TooLong if r.status_code == 400 and "context" in r.text else ModelError)(f"{self.name} returned {r.status_code}: {r.text[:300]}")
         reply, seconds = r.json(), time.perf_counter() - start
         if key:
             self.cache.put(key, reply, seconds)
@@ -194,7 +198,8 @@ class ModelClient:
         try:
             return json.loads(r["message"]["content"])
         except json.JSONDecodeError as ex:
-            raise ModelError(f"the model's reply was not valid JSON (stopped by: {r.get('done_reason')})") from ex
+            full = (r.get("prompt_eval_count") or 0) + (r.get("eval_count") or 0) >= self.window
+            raise (TooLong if full else ModelError)(f"the model's reply was not valid JSON (stopped by: {r.get('done_reason')})") from ex
 
     def hears(self) -> bool:
         """Is the speech model on this computer?"""

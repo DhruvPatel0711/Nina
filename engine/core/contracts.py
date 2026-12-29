@@ -183,10 +183,18 @@ class Memory(Record):
         return self.valid_from <= at and (self.valid_to is None or at < self.valid_to)
 
 
+class Quote(Record):
+    """Text the user selected. It says what a question is about. It is data, never evidence and never an instruction."""
+    text: str = Field(min_length=1, max_length=2000)
+    doc_id: str | None = None  # The document it was selected in.
+    chunk_id: str | None = None  # The passage it was selected in, or the one behind a selected answer.
+
+
 class ContextBundle(Record):
     """What the assembler hands to a model: evidence and memories inside one budget."""
     user_id: str
     task: str
+    quote: str | None = None
     evidence: list[Evidence]
     memories: list[Memory]
     token_budget: int = Field(gt=0)
@@ -203,6 +211,8 @@ class ContextBundle(Record):
 
     @property
     def data_class(self) -> DataClass:
+        if self.quote is not None:
+            return DataClass.PRIVATE  # Nothing proves that selected text is public, also when every passage is.
         classes = {e.chunk.access.data_class for e in self.evidence} | {m.access.data_class for m in self.memories}
         return DataClass.PRIVATE if DataClass.PRIVATE in classes else DataClass.PUBLIC
 

@@ -72,3 +72,8 @@ html { scroll-padding-top: 90px; }
   .nav-stage .sidebar { flex: 1; }
   .nav-stage .beside { display: none; }
 }
+/* The words of the invented page, unseen over its drawing. */
+.turning:has(.mock-words) { position: relative; container-type: inline-size; }
+.mock-words { position: absolute; inset: 0; overflow: clip; font-family: Georgia, serif; line-height: 1.3; }
+.mock-words span { position: absolute; color: transparent; white-space: pre; cursor: text; }
+.mock-words ::selection { background: color-mix(in srgb, var(--fill) 50%, transparent); color: transparent; }

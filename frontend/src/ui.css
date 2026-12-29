@@ -159,16 +159,18 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .cites[data-open] [aria-pressed=true] .number { background: transparent; color: var(--on-mark); }
 .cites-nav { position: absolute; top: 8px; right: 44px; display: flex; opacity: 0; transform: translateX(12px); transition: transform 320ms var(--move), opacity 160ms ease-out; }
 .cites[data-open] .cites-nav { opacity: 1; transform: none; }
-.cites-card { position: relative; display: block; width: calc(100% - 12px); margin: 0 6px 6px; padding: 0; overflow: hidden; border-radius: 12px; background: var(--page); text-align: left; font-weight: 400; }
+.cites-card { position: relative; display: block; width: calc(100% - 12px); margin: 0 6px 6px; padding: 0; overflow: hidden; border-radius: 12px; background: var(--page); cursor: pointer; }
+/* Only its title is a button: text inside a button cannot be selected. */
+.cites-card q { cursor: text; }
 .cites-slide { display: block; padding: 12px 14px 14px; animation: arrive 320ms var(--move); }
 .cites-left { position: absolute; inset: 0; opacity: 0; animation: leave 200ms var(--out); }
-[data-open] .cites-card[aria-pressed=true] { box-shadow: 0 0 0 1.5px var(--ink); }
+[data-open] .cites-card:has([aria-pressed=true]) { box-shadow: 0 0 0 1.5px var(--ink); }
 .cites .more { margin: 0 6px 6px; }
 .cites-slide q[data-all] { display: block; white-space: pre-line; }
 @keyframes arrive { from { opacity: 0; transform: translateX(calc(var(--dir) * 40px)); } }
 @keyframes leave { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(calc(var(--dir) * -40px)); } }
 .cites-meta { display: flex; justify-content: space-between; font-size: 0.8125rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
-.cites-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 4px; line-height: 1.35; }
+.cites-title { width: 100%; min-height: 0; padding: 0; background: none; text-align: left; font-weight: 400; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 4px; line-height: 1.35; }
 .cites-title b { font-weight: 600; overflow-wrap: anywhere; }
 .to-file { color: var(--accent); transition: transform 200ms var(--out); }
 .cites-slide q { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; min-height: 4.5em; overflow: hidden; margin-top: 6px; font: 0.9375rem/1.5 var(--read); color: var(--quiet); quotes: none; overflow-wrap: anywhere; }
@@ -324,7 +326,7 @@ kbd { padding: 0 5px; border-radius: 4px; background: var(--soft); font: 0.75rem
 .text-table td { padding: 4px 8px; border: 1px solid var(--edge); vertical-align: top; }
 
 @media (hover: hover) and (pointer: fine) {
-  button:hover:not(:disabled, .primary, .send, .mic, .passage, .paper, .chip, [aria-pressed=true]) { background: color-mix(in srgb, var(--soft) 88%, var(--ink)); }
+  button:hover:not(:disabled, .primary, .send, .mic, .cites-title, .passage, .paper, .chip, [aria-pressed=true]) { background: color-mix(in srgb, var(--soft) 88%, var(--ink)); }
   :is(.icon-button, .zoom, .more, .theme, .colours button):hover:not(:disabled), .sidebar a:hover:not([aria-current]) { background: var(--soft); }
   .primary:hover, .send:hover:not([aria-disabled=true]) { background: color-mix(in srgb, var(--fill) 90%, black); }
   .chip:hover:not([aria-pressed=true]), .paper:hover:not([aria-pressed=true]) { box-shadow: 0 0 0 1px var(--edge); }

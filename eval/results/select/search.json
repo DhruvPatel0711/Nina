@@ -1,0 +1,11 @@
+{
+ "run": "search",
+ "date": "2026-12-29",
+ "commit": "a4ae103",
+ "uncommitted_changes": true,
+ "seed": 20261223,
+ "questions": 300,
+ "question alone": {"mean": 0.9267, "low": 0.8988, "high": 0.9544, "papers": 79, "questions": 300},
+ "answer among the five": {"here": {"one search with both": {"share": 0.9833, "gain": {"mean": 0.0567, "low": 0.0309, "high": 0.0825, "papers": 79, "questions": 300, "keep": true, "better": 18, "worse": 1}}, "two searches, joined": {"share": 0.97, "gain": {"mean": 0.0433, "low": 0.017, "high": 0.0707, "papers": 79, "questions": 300, "keep": true, "better": 15, "worse": 2}}, "question alone, selected passage first": {"share": 1.0, "gain": {"mean": 0.0733, "low": 0.0456, "high": 0.1012, "papers": 79, "questions": 300, "keep": true, "better": 22, "worse": 0}}}, "elsewhere": {"one search with both": {"share": 0.5233, "gain": {"mean": -0.4033, "low": -0.4636, "high": -0.343, "papers": 79, "questions": 300, "keep": false, "better": 3, "worse": 124}}, "two searches, joined": {"share": 0.6267, "gain": {"mean": -0.3, "low": -0.3558, "high": -0.2451, "papers": 79, "questions": 300, "keep": false, "better": 3, "worse": 93}}, "question alone, selected passage first": {"share": 0.9167, "gain": {"mean": -0.01, "low": -0.0224, "high": 0.0, "papers": 79, "questions": 300, "keep": false, "better": 0, "worse": 3}}}, "other paper": {"one search with both": {"share": 0.36, "gain": {"mean": -0.5667, "low": -0.6259, "high": -0.5079, "papers": 79, "questions": 300, "keep": false, "better": 2, "worse": 172}}, "two searches, joined": {"share": 0.87, "gain": {"mean": -0.0567, "low": -0.0847, "high": -0.0325, "papers": 79, "questions": 300, "keep": false, "better": 0, "worse": 17}}, "question alone, selected passage first": {"share": 0.9167, "gain": {"mean": -0.01, "low": -0.0224, "high": 0.0, "papers": 79, "questions": 300, "keep": false, "better": 0, "worse": 3}}}},
+ "selected passage among the five, Explain this.": {"here": {"mean": 0.98, "low": 0.9642, "high": 0.9934, "papers": 79, "questions": 300}, "elsewhere": {"mean": 0.95, "low": 0.9279, "high": 0.9711, "papers": 79, "questions": 300}, "other paper": {"mean": 0.9567, "low": 0.9365, "high": 0.9767, "papers": 79, "questions": 300}}
+}

@@ -265,6 +265,11 @@ class Store:
             WHERE words MATCH ? AND +rowid IN ({VISIBLE}) ORDER BY bm25(words) LIMIT ?""",
                               (words, embed_model, user_id, user_id, k)) if words else []
 
+    def passages(self, embed_model: str, user_id: str, doc_id: str | None = None, chunk_id: str | None = None) -> list[Evidence]:
+        """The passages of one document, or one passage by its ID, if this user may see them."""
+        return self._evidence("selected", f"""SELECT id, 0 AS score FROM chunks WHERE (chunk_id = ? OR (? IS NULL AND doc_id = ?))
+            AND id IN ({VISIBLE})""", (chunk_id, chunk_id, doc_id, embed_model, user_id, user_id))
+
     def _evidence(self, retriever: str, hits: str, values: tuple) -> list[Evidence]:
         rows = self.db.execute(f"""WITH hits AS ({hits}) SELECT c.chunk_id, c.text, c.sources, d.access, hits.score
             FROM hits JOIN chunks c USING(id) JOIN documents d USING(doc_id) ORDER BY hits.score DESC, c.id""", values).fetchall()

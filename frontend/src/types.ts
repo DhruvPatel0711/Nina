@@ -5,6 +5,8 @@ export type Locator = { kind: 'page'; page: number; bbox: BBox | null } | { kind
 export type Source = { doc_id: string; version: string; snippet: string; locator: Locator }
 /** One part of a file as Nina read it. */
 export type Block = { kind: string; text: string; table: string[][] | null; locator: Locator }
+/** Text the user selected, where it was, and whether it was cut to the API's limit. */
+export type Quote = { text: string; doc_id: string; chunk_id: string | null; from: string; cut: boolean }
 export type Evidence = { chunk: { chunk_id: string; text: string; sources: Source[] }; score: number }
 export type AskResult = { answer: { text: string; citations: Source[]; abstained: boolean }; evidence: Evidence[]; cited: number[]; memories: Memory[]; cited_memories: number[]; trace: Trace }
 /** Something the user told Nina. It is true from valid_from until valid_to; null: it still is. */

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from engine.core.contracts import Access, Answer, Block, Chunk, DataClass, Document, Evidence, Memory, ParseResult, Record, stable_id, where
+from engine.core.contracts import Access, Answer, Block, Chunk, DataClass, Document, Evidence, Memory, ParseResult, Quote, Record, stable_id, where
 from engine.core.models import Call, ModelClient
 from engine.core.store import DIMENSIONS, Store, restore
 from engine.docs import parse as docling
@@ -16,7 +16,7 @@ from engine.jobs import queue
 from engine.memory import notes
 from engine.memory.notes import Action
 from engine.rag import answer as rag
-from engine.rag.search import Plan, Step, search
+from engine.rag.search import Plan, Step, home, search
 
 STORAGE = Path(__file__).parents[1] / "storage"
 MAX_BYTES = 100_000_000
@@ -219,16 +219,32 @@ class Service:
     def _steps(self, query: str, user_id: str) -> list[Step]:
         return search(self.store, self.models, query, user_id, DataClass.PRIVATE, PLAN)
 
-    def ask(self, question: str, user_id: str) -> AskResult:
+    def _selected(self, quote: Quote, user_id: str, hits: list[Evidence]) -> Step | None:
+        """The passage the user selected text in, put before the others. The search alone often misses it (eval/results/select)."""
+        start = time.perf_counter()
+        among = self.store.passages(self.models.embed_model, user_id, quote.doc_id, quote.chunk_id) if quote.doc_id or quote.chunk_id else []
+        own = among[0] if quote.chunk_id and among else home(quote.text, among)
+        return Step(name="selected", seconds=time.perf_counter() - start,
+                    hits=[own, *(e for e in hits if e.chunk.chunk_id != own.chunk.chunk_id)]) if own else None
+
+    def ask(self, question: str | None, user_id: str, quote: Quote | None = None) -> AskResult:
+        """question: None asks to explain the selected text."""
         start = time.perf_counter()
         self.models.calls.clear()
-        steps = self._steps(question, user_id)
+        if question is None:
+            if not quote:
+                raise ValueError("nothing was asked")
+            steps, question = self._steps(f"{quote.text}\n{rag.EXPLAIN}", user_id), rag.EXPLAIN
+        else:  # Selected text in the search pulls it away from an answer that stands elsewhere, so only the question is searched.
+            steps = self._steps(question, user_id)
+        if quote and (own := self._selected(quote, user_id, steps[-1].hits)):
+            steps.append(own)
         found, searched = [], None
-        if self.store.memories(user_id):
+        if not quote and self.store.memories(user_id):  # A question about selected text is about papers.
             begun = time.perf_counter()
             found = notes.search(self.store, self.models, question, user_id, DataClass.PRIVATE, k=rag.NOTES)
             searched = TraceStep(name="notes", seconds=time.perf_counter() - begun, found=len(found), queries=[])
-        context = rag.assemble(question, user_id, steps[-1].hits[:rag.PASSAGES], found)
+        context = rag.assemble(question, user_id, steps[-1].hits[:rag.PASSAGES], found, quote=quote.text if quote else None)
         answer, cited = rag.answer(self.models, context, datetime.now().astimezone())
         papers = len(context.evidence)
         trace = Trace(steps=[TraceStep(name=s.name, seconds=s.seconds, found=len(s.hits), queries=s.queries) for s in steps],

@@ -1,0 +1,12 @@
+{
+ "run": "place",
+ "date": "2026-12-29",
+ "commit": "a4ae103",
+ "uncommitted_changes": true,
+ "seed": 20261223,
+ "selections": 108,
+ "a passage found": 108,
+ "on its own page": 108,
+ "control, text of another paper": 0,
+ "rules": {"place": true, "control": true}
+}
