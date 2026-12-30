@@ -1,6 +1,6 @@
 # Demo recording
 
-[nina-demo.mp4](nina-demo.mp4), 2 minutes 15 seconds, without sound. It shows the five moments of the [plan](PLAN.md).
+[nina-demo.mp4](nina-demo.mp4), 2 minutes 32 seconds, in dark mode, without sound. It shows the five moments of the [plan](PLAN.md).
 
 ## The papers
 
@@ -13,9 +13,9 @@ Both are licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so 
 
 ## How it was made
 
-Recorded on 2026-12-28 by a script that types and clicks in real Chrome, running without a visible window, on the computer named in the [README](../README.md#start). Nothing was sped up or cut, and the answers are the ones the local model gave. The mouse pointer was added. In step 5 a computer voice spoke the question, because the script has no microphone. The speech model wrote "grand deadline" for "grant deadline", and Nina found the note all the same. That was left in.
+Recorded on 2026-12-30 by a script that types and clicks in real Chrome, running without a visible window, on the computer named in the [README](../README.md#start). Nothing was sped up or cut, and the answers are the ones the local model gave. The mouse pointer was added. In step 5 a computer voice spoke the question, because the script has no microphone. This is the second take. In the first one the speech model wrote "grand deadline" for "grant deadline" and needed about 45 seconds, because it was not loaded yet. For the second, the question was spoken more clearly.
 
-Not shown: both papers were imported before, and one question was asked first so that the answer model was loaded. The first question after a start takes longer.
+Not shown: both papers were imported before, and one question and a silent recording were sent first so that the models were loaded. The first use after a start takes longer.
 
 To repeat it by hand, use a library of its own, so that no private paper or note can appear:
 
